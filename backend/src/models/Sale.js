@@ -22,6 +22,10 @@ const saleSchema = new mongoose.Schema(
 
     produto: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
 
+    // Cliente da venda (opcional). O nome é copiado para o histórico sobreviver à exclusão.
+    cliente: { type: mongoose.Schema.Types.ObjectId, ref: 'Client', default: null, index: true },
+    nomeCliente: { type: String, default: '' },
+
     // Copia do produto no momento da venda (sobrevive a edicoes e exclusoes).
     nomeProduto: { type: String, required: true },
     fotoProduto: { type: String, default: '' },

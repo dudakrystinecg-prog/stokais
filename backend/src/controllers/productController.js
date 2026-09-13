@@ -1,5 +1,6 @@
 import Product from '../models/Product.js';
 import Sale from '../models/Sale.js';
+import Client from '../models/Client.js';
 import { regexDeBusca } from '../utils/helpers.js';
 import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 import { CANAIS_VENDA, FORMAS_PAGAMENTO, normalizarOpcao } from '../utils/opcoesVenda.js';
@@ -147,6 +148,13 @@ export const registrarVenda = async (req, res, next) => {
       });
     }
 
+    // Cliente é opcional; se veio um id, confirma que é um cliente desta usuária.
+    let cliente = null;
+    if (req.body.clienteId) {
+      cliente = await Client.findOne({ _id: req.body.clienteId, dono: req.user._id }).lean();
+      if (!cliente) return res.status(400).json({ erro: 'Cliente não encontrado.' });
+    }
+
     produto.quantidadeEstoque -= quantidade;
     produto.quantidadeVendida += quantidade;
     await produto.save();
@@ -169,6 +177,8 @@ export const registrarVenda = async (req, res, next) => {
       lucro: faturamento - custoTotal,
       canalVenda: normalizarOpcao(req.body.canalVenda, CANAIS_VENDA),
       formaPagamento: normalizarOpcao(req.body.formaPagamento, FORMAS_PAGAMENTO),
+      cliente: cliente?._id || null,
+      nomeCliente: cliente?.nome || '',
       // Permite lancar uma venda de outro dia, se vier a data no pedido.
       data: req.body.data ? new Date(req.body.data) : new Date(),
       observacao: req.body.observacao || '',

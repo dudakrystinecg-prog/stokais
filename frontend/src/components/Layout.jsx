@@ -11,6 +11,7 @@ import Logo, { MarcaStokais } from './Logo.jsx';
 const ITENS_MENU = [
   { para: '/', icone: 'painel', texto: 'Painel', curto: 'Painel', fim: true },
   { para: '/produtos', icone: 'caixa', texto: 'Produtos', curto: 'Produtos' },
+  { para: '/clientes', icone: 'cliente', texto: 'Clientes', curto: 'Clientes' },
   { para: '/galeria', icone: 'imagem', texto: 'Galeria', curto: 'Galeria' },
   { para: '/comunidade', icone: 'grupos', texto: 'Comunidade', curto: 'Grupos' },
   { para: '/perfil', icone: 'loja', texto: 'Minha loja', curto: 'Loja' },

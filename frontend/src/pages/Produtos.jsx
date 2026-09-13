@@ -25,6 +25,8 @@ export default function Produtos() {
   const [qtdVenda, setQtdVenda] = useState('1');
   const [canalVenda, setCanalVenda] = useState(CANAIS_VENDA[0]);
   const [formaPagamento, setFormaPagamento] = useState(FORMAS_PAGAMENTO[0]);
+  const [clientes, setClientes] = useState([]);
+  const [clienteVenda, setClienteVenda] = useState('');
   const [excluindo, setExcluindo] = useState(null);
   const [cardDe, setCardDe] = useState(null);
 
@@ -42,6 +44,14 @@ export default function Produtos() {
   useEffect(() => {
     carregar();
   }, [carregar]);
+
+  /* Carrega os clientes uma vez, para o seletor na hora da venda. */
+  useEffect(() => {
+    api
+      .get('/clientes')
+      .then(({ data }) => setClientes(data.clientes))
+      .catch(() => {}); // sem clientes ainda, o seletor só não aparece
+  }, []);
 
   /* Mostra a mensagem verde por 3 segundos. */
   const avisar = (texto) => {
@@ -70,6 +80,7 @@ export default function Produtos() {
     setQtdVenda('1');
     setCanalVenda(CANAIS_VENDA[0]);
     setFormaPagamento(FORMAS_PAGAMENTO[0]);
+    setClienteVenda('');
     setVendendo(produto);
   };
 
@@ -79,6 +90,7 @@ export default function Produtos() {
         quantidade: Number(qtdVenda),
         canalVenda,
         formaPagamento,
+        clienteId: clienteVenda || undefined,
       });
       setVendendo(null);
       avisar(data.mensagem);
@@ -224,6 +236,20 @@ export default function Produtos() {
                 </select>
               </div>
             </div>
+
+            {clientes.length > 0 && (
+              <div className="campo">
+                <label>Cliente (opcional)</label>
+                <select value={clienteVenda} onChange={(e) => setClienteVenda(e.target.value)}>
+                  <option value="">Sem cliente</option>
+                  {clientes.map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {formaPagamento === 'Fiado (a prazo)' && (
               <div className="aviso aviso-info">

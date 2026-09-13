@@ -11,6 +11,7 @@ import * as publico from '../controllers/publicController.js';
 import * as galeria from '../controllers/galleryController.js';
 import * as comunidade from '../controllers/communityController.js';
 import * as admin from '../controllers/adminController.js';
+import * as clientes from '../controllers/clientController.js';
 
 const router = express.Router();
 
@@ -38,6 +39,13 @@ router.put('/produtos/:id', protegido, assinaturaAtiva, uploadProduto.single('fo
 router.delete('/produtos/:id', protegido, assinaturaAtiva, produtos.excluirProduto);
 router.post('/produtos/:id/vender', protegido, assinaturaAtiva, produtos.registrarVenda);
 router.post('/produtos/:id/repor', protegido, assinaturaAtiva, produtos.reporEstoque);
+
+// --- Clientes ---
+router.get('/clientes', protegido, assinaturaAtiva, clientes.listarClientes);
+router.post('/clientes', protegido, assinaturaAtiva, clientes.criarCliente);
+router.get('/clientes/:id', protegido, assinaturaAtiva, clientes.buscarCliente);
+router.put('/clientes/:id', protegido, assinaturaAtiva, clientes.atualizarCliente);
+router.delete('/clientes/:id', protegido, assinaturaAtiva, clientes.excluirCliente);
 
 // --- Dashboard ---
 router.get('/estatisticas', protegido, assinaturaAtiva, stats.estatisticas);
