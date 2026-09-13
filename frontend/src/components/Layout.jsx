@@ -1,34 +1,49 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { rotuloMes, mesAtual, diaDoMes } from '../utils/datas.js';
 import Icone from './Icone.jsx';
 import Logo, { MarcaStokais } from './Logo.jsx';
 
 /**
- * "texto" e o nome completo, usado no menu lateral do computador.
- * "curto" e a versão que cabe na barra de baixo do celular.
+ * Menu do app.
+ * - PRINCIPAIS: ficam sempre visíveis (barra de baixo no celular; topo da lateral no PC).
+ * - SECUNDARIOS: no PC aparecem logo abaixo; no celular ficam dentro do botão "Mais".
+ * "texto" = nome completo (PC); "curto" = versão que cabe na barra do celular.
  */
-const ITENS_MENU = [
+const PRINCIPAIS = [
   { para: '/', icone: 'painel', texto: 'Painel', curto: 'Painel', fim: true },
   { para: '/produtos', icone: 'caixa', texto: 'Produtos', curto: 'Produtos' },
   { para: '/clientes', icone: 'cliente', texto: 'Clientes', curto: 'Clientes' },
-  { para: '/galeria', icone: 'imagem', texto: 'Galeria', curto: 'Galeria' },
-  { para: '/comunidade', icone: 'grupos', texto: 'Comunidade', curto: 'Grupos' },
   { para: '/perfil', icone: 'loja', texto: 'Minha loja', curto: 'Loja' },
 ];
 
+const SECUNDARIOS = [
+  { para: '/gastos', icone: 'gasto', texto: 'Gastos', curto: 'Gastos' },
+  { para: '/galeria', icone: 'imagem', texto: 'Galeria', curto: 'Galeria' },
+  { para: '/comunidade', icone: 'grupos', texto: 'Comunidade', curto: 'Grupos' },
+];
+
 /**
- * A "moldura" do app: menu + area de conteúdo.
+ * A "moldura" do app: menu + área de conteúdo.
  * No celular o menu fica embaixo; no computador, na lateral.
  */
 export default function Layout() {
   const { usuario, sair } = useAuth();
+  const local = useLocation();
+  const [maisAberto, setMaisAberto] = useState(false);
+
   const agora = mesAtual();
   const mesPorExtenso = rotuloMes(agora.ano, agora.mes);
 
-  const itens = usuario?.isAdmin
-    ? [...ITENS_MENU, { para: '/admin', icone: 'ajustes', texto: 'Administração', curto: 'Admin' }]
-    : ITENS_MENU;
+  const secundarios = usuario?.isAdmin
+    ? [...SECUNDARIOS, { para: '/admin', icone: 'ajustes', texto: 'Administração', curto: 'Admin' }]
+    : SECUNDARIOS;
+
+  // "Mais" fica destacado quando você está numa das telas secundárias.
+  const emSecundaria = secundarios.some((s) => local.pathname.startsWith(s.para));
+
+  const linkClasse = ({ isActive }) => `menu-item ${isActive ? 'ativo' : ''}`;
 
   return (
     <div className="app">
@@ -60,18 +75,35 @@ export default function Layout() {
           </div>
         </div>
 
-        {itens.map((item) => (
-          <NavLink
-            key={item.para}
-            to={item.para}
-            end={item.fim}
-            className={({ isActive }) => `menu-item ${isActive ? 'ativo' : ''}`}
-          >
+        {/* Principais: barra do celular + topo da lateral no PC */}
+        {PRINCIPAIS.map((item) => (
+          <NavLink key={item.para} to={item.para} end={item.fim} className={linkClasse}>
             <Icone nome={item.icone} />
             <span className="rotulo-longo">{item.texto}</span>
             <span className="rotulo-curto">{item.curto}</span>
           </NavLink>
         ))}
+
+        {/* Botão "Mais" - só no celular */}
+        <button
+          className={`menu-item menu-mais-botao ${emSecundaria ? 'ativo' : ''}`}
+          onClick={() => setMaisAberto(true)}
+          aria-label="Mais opções"
+        >
+          <Icone nome="mais_menu" />
+          <span className="rotulo-curto">Mais</span>
+        </button>
+
+        {/* Secundários: no PC aparecem aqui; no celular ficam escondidos (vão para o "Mais") */}
+        <div className="menu-secundarios">
+          {secundarios.map((item) => (
+            <NavLink key={item.para} to={item.para} className={linkClasse}>
+              <Icone nome={item.icone} />
+              <span className="rotulo-longo">{item.texto}</span>
+              <span className="rotulo-curto">{item.curto}</span>
+            </NavLink>
+          ))}
+        </div>
 
         <div className="menu-rodape">
           <div className="menu-usuario">
@@ -84,6 +116,32 @@ export default function Layout() {
           </button>
         </div>
       </nav>
+
+      {/* Folha "Mais" - abre de baixo no celular */}
+      {maisAberto && (
+        <div className="mais-fundo" onClick={() => setMaisAberto(false)}>
+          <div className="mais-folha" onClick={(e) => e.stopPropagation()}>
+            <div className="mais-alca" />
+            <div className="mais-lista">
+              {secundarios.map((item) => (
+                <NavLink
+                  key={item.para}
+                  to={item.para}
+                  className={({ isActive }) => `mais-item ${isActive ? 'ativo' : ''}`}
+                  onClick={() => setMaisAberto(false)}
+                >
+                  <Icone nome={item.icone} />
+                  <span>{item.texto}</span>
+                </NavLink>
+              ))}
+              <button className="mais-item" onClick={sair}>
+                <Icone nome="sair" />
+                <span>Sair da conta</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="conteudo">
         <Outlet />

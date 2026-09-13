@@ -12,7 +12,6 @@ export const FORMAS_PAGAMENTO = [
   'Cartão de crédito',
   'Cartão de débito',
   'Transferência',
-  'Fiado (a prazo)',
   'Outro',
 ];
 
@@ -25,5 +24,3 @@ export const CATEGORIAS_GASTO = [
   'Taxas',
   'Outro',
 ];
-
-export const PAGAMENTO_FIADO = 'Fiado (a prazo)';

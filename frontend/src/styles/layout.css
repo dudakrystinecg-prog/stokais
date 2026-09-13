@@ -366,3 +366,106 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================
+   MENU "MAIS" (reorganização — menu limpo)
+   Celular: barra de baixo mostra 4 principais + botão "Mais".
+   PC: a lateral mostra tudo (principais + secundários).
+   ========================================================== */
+
+/* Botão "Mais" imita um item do menu, mas é um <button>. */
+.menu-mais-botao {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+/* No celular, os secundários ficam escondidos (vão para a folha "Mais"). */
+.menu-secundarios {
+  display: none;
+}
+
+/* Folha "Mais" que sobe de baixo (só no celular). */
+.mais-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--cor-sobreposicao);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+}
+.mais-folha {
+  width: 100%;
+  background: var(--cor-superficie);
+  border-radius: var(--raio-lg) var(--raio-lg) 0 0;
+  border-top: 1px solid var(--cor-linha);
+  padding: 10px 12px calc(16px + env(safe-area-inset-bottom));
+  animation: subir 0.18s ease-out;
+}
+@keyframes subir {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.mais-alca {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cor-superficie-3);
+  margin: 2px auto 12px;
+}
+.mais-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mais-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 12px;
+  border: none;
+  background: none;
+  border-radius: var(--raio-md);
+  font: inherit;
+  font-size: 15px;
+  color: var(--cor-texto);
+  cursor: pointer;
+  text-align: left;
+}
+.mais-item .icone-svg {
+  font-size: 20px;
+  color: var(--cor-texto-2);
+}
+.mais-item:hover {
+  background: var(--cor-superficie-2);
+}
+.mais-item.ativo {
+  color: var(--cor-primaria);
+}
+.mais-item.ativo .icone-svg {
+  color: var(--cor-primaria);
+}
+
+/* ---------- PC: mostra tudo na lateral, esconde o "Mais" ---------- */
+@media (min-width: 900px) {
+  .menu-mais-botao {
+    display: none;
+  }
+  .menu-secundarios {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--cor-linha);
+  }
+  .mais-fundo {
+    display: none;
+  }
+}

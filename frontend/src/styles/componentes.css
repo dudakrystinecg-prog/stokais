@@ -1646,3 +1646,48 @@
   font-size: 13.5px;
   color: var(--cor-texto-2);
 }
+
+/* ==========================================================
+   GASTOS
+   ========================================================== */
+.gasto-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.gasto-categoria {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  background: var(--cor-superficie-2);
+  border-radius: var(--raio-sm);
+}
+.gasto-categoria span {
+  font-size: 11.5px;
+  color: var(--cor-texto-3);
+}
+.gasto-categoria strong {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gasto-valor {
+  font-weight: 600;
+  color: var(--cor-negativo);
+  font-size: 14px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Total de gastos usa o "numero-destaque" fora do balanço: garante o empilhamento. */
+.numero-destaque > small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--cor-texto-2);
+}
+.numero-destaque > strong {
+  display: block;
+}

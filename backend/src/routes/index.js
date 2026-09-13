@@ -12,6 +12,7 @@ import * as galeria from '../controllers/galleryController.js';
 import * as comunidade from '../controllers/communityController.js';
 import * as admin from '../controllers/adminController.js';
 import * as clientes from '../controllers/clientController.js';
+import * as gastos from '../controllers/expenseController.js';
 
 const router = express.Router();
 
@@ -46,6 +47,12 @@ router.post('/clientes', protegido, assinaturaAtiva, clientes.criarCliente);
 router.get('/clientes/:id', protegido, assinaturaAtiva, clientes.buscarCliente);
 router.put('/clientes/:id', protegido, assinaturaAtiva, clientes.atualizarCliente);
 router.delete('/clientes/:id', protegido, assinaturaAtiva, clientes.excluirCliente);
+
+// --- Gastos operacionais ---
+router.get('/gastos', protegido, assinaturaAtiva, gastos.listarGastos);
+router.post('/gastos', protegido, assinaturaAtiva, gastos.criarGasto);
+router.put('/gastos/:id', protegido, assinaturaAtiva, gastos.atualizarGasto);
+router.delete('/gastos/:id', protegido, assinaturaAtiva, gastos.excluirGasto);
 
 // --- Dashboard ---
 router.get('/estatisticas', protegido, assinaturaAtiva, stats.estatisticas);

@@ -8,6 +8,7 @@ import Entrar from './pages/Entrar.jsx';
 import Painel from './pages/Painel.jsx';
 import Produtos from './pages/Produtos.jsx';
 import Clientes from './pages/Clientes.jsx';
+import Gastos from './pages/Gastos.jsx';
 import Galeria from './pages/Galeria.jsx';
 import Comunidade from './pages/Comunidade.jsx';
 import Perfil from './pages/Perfil.jsx';
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/" element={<Painel />} />
             <Route path="/produtos" element={<Produtos />} />
             <Route path="/clientes" element={<Clientes />} />
+            <Route path="/gastos" element={<Gastos />} />
             <Route path="/galeria" element={<Galeria />} />
             <Route path="/comunidade" element={<Comunidade />} />
             <Route path="/perfil" element={<Perfil />} />

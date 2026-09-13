@@ -14,7 +14,6 @@ export const FORMAS_PAGAMENTO = [
   'Cartão de crédito',
   'Cartão de débito',
   'Transferência',
-  'Fiado (a prazo)',
   'Outro',
 ];
 
@@ -27,9 +26,6 @@ export const CATEGORIAS_GASTO = [
   'Taxas',
   'Outro',
 ];
-
-/** Valor da forma de pagamento que indica venda fiado (liga as contas a receber, no item 3). */
-export const PAGAMENTO_FIADO = 'Fiado (a prazo)';
 
 /** Devolve o valor se estiver na lista; senão, 'Outro'. Evita lixo vindo de fora. */
 export const normalizarOpcao = (valor, lista) => {

@@ -251,13 +251,6 @@ export default function Produtos() {
               </div>
             )}
 
-            {formaPagamento === 'Fiado (a prazo)' && (
-              <div className="aviso aviso-info">
-                <Icone nome="alerta" />
-                <span>Em breve o fiado vira uma conta a receber, com data e parcelas. Por enquanto, só fica registrado.</span>
-              </div>
-            )}
-
             <div className="acoes-formulario">
               <button className="btn btn-secundario" onClick={() => setVendendo(null)}>
                 Cancelar
