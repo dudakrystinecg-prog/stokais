@@ -1,5 +1,6 @@
 import GalleryImage from '../models/GalleryImage.js';
 import { regexDeBusca } from '../utils/helpers.js';
+import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 
 /**
  * GALERIA COMPARTILHADA (funcionalidade 8)
@@ -30,11 +31,14 @@ export const listarGaleria = async (req, res, next) => {
 
 /** POST /api/galeria - qualquer usuário logado pode contribuir. */
 export const criarItemGaleria = async (req, res, next) => {
+  let imagem = null;
   try {
     const { titulo, legenda, categoria, tags } = req.body;
     if (!titulo || !titulo.trim()) {
       return res.status(400).json({ erro: 'Informe um titulo.' });
     }
+
+    imagem = req.file ? await salvarImagem(req.file.buffer, 'galeria') : null;
 
     const item = await GalleryImage.create({
       titulo: titulo.trim(),
@@ -46,12 +50,15 @@ export const criarItemGaleria = async (req, res, next) => {
             .map((t) => t.trim())
             .filter(Boolean)
         : [],
-      imagemUrl: req.file ? `/uploads/galeria/${req.file.filename}` : '',
+      imagemUrl: imagem?.url || '',
+      imagemId: imagem?.id || '',
       enviadoPor: req.user._id,
     });
 
-    res.status(201).json({ item, mensagem: 'Imagem adicionada a galeria!' });
+    item.imagemId = undefined;
+    res.status(201).json({ item, mensagem: 'Imagem adicionada à galeria!' });
   } catch (erro) {
+    if (imagem) await apagarImagem(imagem); // não deixa imagem órfã se o cadastro falhou
     next(erro);
   }
 };
@@ -69,7 +76,7 @@ export const contarCopia = async (req, res, next) => {
 /** DELETE /api/galeria/:id - o autor ou o admin podem apagar. */
 export const excluirItemGaleria = async (req, res, next) => {
   try {
-    const item = await GalleryImage.findById(req.params.id);
+    const item = await GalleryImage.findById(req.params.id).select('+imagemId');
     if (!item) return res.status(404).json({ erro: 'Item não encontrado.' });
 
     const ehDono = String(item.enviadoPor) === String(req.user._id);
@@ -78,6 +85,7 @@ export const excluirItemGaleria = async (req, res, next) => {
     }
 
     await item.deleteOne();
+    await apagarImagem({ id: item.imagemId, url: item.imagemUrl }); // antes, a foto ficava esquecida no disco
     res.json({ mensagem: 'Item removido da galeria.' });
   } catch (erro) {
     next(erro);

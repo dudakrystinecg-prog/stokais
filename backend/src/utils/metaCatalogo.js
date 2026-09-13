@@ -1,9 +1,7 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 import User from '../models/User.js';
 import Product from '../models/Product.js';
+import { lerImagem } from './armazenamento.js';
 
 /* ==========================================================
    PRÉ-VISUALIZAÇÃO DO LINK (Open Graph)
@@ -13,9 +11,6 @@ import Product from '../models/Product.js';
    e inseridas no HTML antes de ele sair.
    ========================================================== */
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PASTA_UPLOADS = path.join(__dirname, '..', '..', 'uploads');
-
 export const OG_LARGURA = 1200;
 export const OG_ALTURA = 630;
 const OG_LIMITE_BYTES = 280 * 1024; // o WhatsApp costuma ignorar imagens acima de ~300 KB
@@ -23,7 +18,12 @@ const OG_LIMITE_BYTES = 280 * 1024; // o WhatsApp costuma ignorar imagens acima 
 /** Endereço público do app (páginas) e da API (imagens). Sem barra no final. */
 const urlApp = () => (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
 const urlApi = () =>
-  (process.env.URL_PUBLICA_API || `http://localhost:${process.env.PORT || 5000}`).replace(/\/+$/, '');
+  (
+    process.env.URL_PUBLICA_API ||
+    // Em produção o mesmo servidor entrega site e API: a imagem usa o endereço público do site.
+    (process.env.NODE_ENV === 'production' ? process.env.CLIENT_URL : null) ||
+    `http://localhost:${process.env.PORT || 5000}`
+  ).replace(/\/+$/, '');
 
 /** Nome e descrição vêm do usuário: precisam ser escapados antes de ir para o HTML. */
 export const escapar = (texto) =>
@@ -147,15 +147,13 @@ export const imagemDoCatalogo = async (slug) => {
   if (cache.has(chave)) return cache.get(chave);
 
   let pipeline = null;
-  if (capa?.fotoUrl?.startsWith('/uploads/')) {
-    const arquivo = path.join(PASTA_UPLOADS, capa.fotoUrl.replace(/^\/uploads\//, ''));
-    // Garante que o caminho não escapa da pasta de uploads.
-    if (arquivo.startsWith(PASTA_UPLOADS) && fs.existsSync(arquivo)) {
-      pipeline = sharp(arquivo)
-        .rotate() // respeita a orientação de fotos tiradas no celular
-        .resize(OG_LARGURA, OG_ALTURA, { fit: 'cover', position: 'attention' })
-        .flatten({ background: '#121212' });
-    }
+  // A foto pode estar na pasta local ou no Cloudinary: o armazenamento resolve.
+  const original = await lerImagem(capa?.fotoUrl);
+  if (original) {
+    pipeline = sharp(original)
+      .rotate() // respeita a orientação de fotos tiradas no celular
+      .resize(OG_LARGURA, OG_ALTURA, { fit: 'cover', position: 'attention' })
+      .flatten({ background: '#121212' });
   }
   if (!pipeline) pipeline = capaSemFoto(dono.loja?.corTema).resize(OG_LARGURA, OG_ALTURA);
 

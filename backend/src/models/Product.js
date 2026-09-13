@@ -16,6 +16,7 @@ const productSchema = new mongoose.Schema(
     nome: { type: String, required: [true, 'O nome do produto é obrigatório'], trim: true },
     legenda: { type: String, default: '', trim: true }, // descrição / texto de marketing
     fotoUrl: { type: String, default: '' },
+    fotoId: { type: String, default: '', select: false }, // para apagar a foto (Cloudinary ou pasta local)
 
     precoCusto: { type: Number, required: true, min: 0, default: 0 },   // SIGILOSO
     precoVenda: { type: Number, required: true, min: 0, default: 0 },   // público

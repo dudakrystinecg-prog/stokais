@@ -9,21 +9,16 @@
  */
 import 'dotenv/config';
 import dns from 'dns';
-import fs from 'fs';
-import path from 'path';
 import zlib from 'zlib';
 import mongoose from 'mongoose';
-import { fileURLToPath } from 'url';
 
 import User from './src/models/User.js';
 import Product from './src/models/Product.js';
 import Sale from './src/models/Sale.js';
 import Community from './src/models/Community.js';
 import GalleryImage from './src/models/GalleryImage.js';
+import { salvarImagem, apagarImagem, descricaoDoArmazenamento } from './src/utils/armazenamento.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PASTA_PRODUTOS = path.join(__dirname, 'uploads', 'produtos');
-const PASTA_GALERIA = path.join(__dirname, 'uploads', 'galeria');
 
 /* ==========================================================
    GERADOR DE IMAGEM PNG
@@ -209,19 +204,18 @@ const conectar = async () => {
 };
 
 const limpar = async () => {
+  // Apaga as fotos primeiro (na nuvem ou na pasta local), usando o que está no banco.
+  const fotos = [
+    ...(await Product.find({ demo: true }).select('+fotoId fotoUrl').lean()).map((p) => ({ id: p.fotoId, url: p.fotoUrl })),
+    ...(await GalleryImage.find({ demo: true }).select('+imagemId imagemUrl').lean()).map((g) => ({ id: g.imagemId, url: g.imagemUrl })),
+  ].filter((f) => f.id || f.url);
+  for (const foto of fotos) await apagarImagem(foto);
+  const arquivos = fotos.length;
+
   const prods = await Product.deleteMany({ demo: true });
   const vendas = await Sale.deleteMany({ demo: true });
   const grupos = await Community.deleteMany({ demo: true });
   const galeria = await GalleryImage.deleteMany({ demo: true });
-
-  // Apaga as imagens geradas (todas comecam com "demo-").
-  let arquivos = 0;
-  for (const pasta of [PASTA_PRODUTOS, PASTA_GALERIA]) {
-    for (const nome of fs.readdirSync(pasta).filter((n) => n.startsWith('demo-'))) {
-      fs.unlinkSync(path.join(pasta, nome));
-      arquivos++;
-    }
-  }
 
   console.log(`\n🧹 Limpeza concluída:`);
   console.log(`   ${prods.deletedCount} produto(s), ${vendas.deletedCount} venda(s), ${grupos.deletedCount} grupo(s), ${galeria.deletedCount} item(ns) da galeria`);
@@ -239,22 +233,20 @@ const semear = async () => {
 
   await limpar(); // evita duplicar se rodar duas vezes
 
-  fs.mkdirSync(PASTA_PRODUTOS, { recursive: true });
-  fs.mkdirSync(PASTA_GALERIA, { recursive: true });
-
-  console.log('🎨 Gerando fotos dos produtos...');
-  const docs = PRODUTOS.map((p, i) => {
+  console.log(`🎨 Gerando fotos dos produtos (guardando em: ${descricaoDoArmazenamento()})...`);
+  const docs = [];
+  for (const [i, p] of PRODUTOS.entries()) {
     const [a, b] = PALETAS[p.categoria];
-    const arquivo = `demo-${i + 1}.png`;
-    fs.writeFileSync(path.join(PASTA_PRODUTOS, arquivo), gerarFoto(a, b, i + 1));
-    return {
+    const foto = await salvarImagem(gerarFoto(a, b, i + 1), 'produtos');
+    docs.push({
       ...p,
       dono: dono._id,
-      fotoUrl: `/uploads/produtos/${arquivo}`,
+      fotoUrl: foto.url,
+      fotoId: foto.id,
       visivelNoCatalogo: p.visivelNoCatalogo !== false,
       demo: true,
-    };
-  });
+    });
+  }
 
   const criados = await Product.insertMany(docs);
   console.log(`   ✅ ${docs.length} produtos criados`);
@@ -320,19 +312,20 @@ const semear = async () => {
   console.log(`   ✅ ${vendas.length} vendas registradas nos últimos ${MESES_ATRAS + 1} meses`);
 
   console.log('🖼️  Gerando a galeria de marketing...');
-  const itens = GALERIA.map((g, i) => {
-    const arquivo = `demo-galeria-${i + 1}.png`;
-    fs.writeFileSync(path.join(PASTA_GALERIA, arquivo), gerarFoto(g.cores[0], g.cores[1], i + 50));
-    return {
+  const itens = [];
+  for (const [i, g] of GALERIA.entries()) {
+    const imagem = await salvarImagem(gerarFoto(g.cores[0], g.cores[1], i + 50), 'galeria');
+    itens.push({
       titulo: g.titulo,
       legenda: g.legenda,
       categoria: g.categoria,
       tags: g.tags,
-      imagemUrl: `/uploads/galeria/${arquivo}`,
+      imagemUrl: imagem.url,
+      imagemId: imagem.id,
       enviadoPor: dono._id,
       demo: true,
-    };
-  });
+    });
+  }
   await GalleryImage.insertMany(itens);
   console.log(`   ✅ ${itens.length} itens na galeria`);
 

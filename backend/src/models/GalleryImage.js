@@ -9,6 +9,7 @@ const galleryImageSchema = new mongoose.Schema(
     titulo: { type: String, required: true, trim: true },
     legenda: { type: String, default: '', trim: true }, // texto pronto para copiar
     imagemUrl: { type: String, default: '' },
+    imagemId: { type: String, default: '', select: false }, // para apagar a imagem (Cloudinary ou pasta local)
     categoria: { type: String, default: 'Geral', trim: true },
     tags: [{ type: String, trim: true }],
 

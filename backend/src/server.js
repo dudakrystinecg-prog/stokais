@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 
 import { conectarBanco } from './config/db.js';
 import { montarMetaTags, inserirMetaTags } from './utils/metaCatalogo.js';
+import { descricaoDoArmazenamento } from './utils/armazenamento.js';
 import rotas from './routes/index.js';
 import { tratarErros, naoEncontrado } from './middleware/errorHandler.js';
 
@@ -25,6 +26,16 @@ if (!process.env.MONGO_URI) {
   process.exit(1);
 }
 
+/* --- Produção: exige o que evita perda de dados e links quebrados --- */
+if (process.env.NODE_ENV === 'production') {
+  const faltando = ['CLOUDINARY_URL', 'CLIENT_URL'].filter((v) => !process.env[v]);
+  if (faltando.length) {
+    console.error(`❌ Em produção, configure: ${faltando.join(', ')}.`);
+    console.error('   Sem CLOUDINARY_URL as fotos iriam para o disco do servidor e sumiriam na próxima atualização.');
+    process.exit(1);
+  }
+}
+
 const app = express();
 
 /* --- Liberacoes basicas --- */
@@ -32,7 +43,7 @@ app.use(cors({ origin: process.env.CLIENT_URL || '*' }));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-/* --- As fotos enviadas ficam acessiveis em http://localhost:5000/uploads/... --- */
+/* --- Fotos guardadas na pasta local (modo desenvolvimento, sem Cloudinary) --- */
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 /* --- Teste rápido para saber se a cozinha esta aberta --- */
@@ -77,6 +88,7 @@ conectarBanco().then(() => {
     console.log('');
     console.log('==================================================');
     console.log(`🚀 Stokais API rodando em http://localhost:${PORTA}`);
+    console.log(`   Fotos: ${descricaoDoArmazenamento()}`);
     console.log(`   Teste no navegador: http://localhost:${PORTA}/api/saude`);
     console.log('==================================================');
     console.log('');

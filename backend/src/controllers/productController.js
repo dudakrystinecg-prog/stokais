@@ -1,18 +1,8 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import Product from '../models/Product.js';
 import Sale from '../models/Sale.js';
 import { regexDeBusca } from '../utils/helpers.js';
+import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-/** Apaga a foto antiga do disco quando o produto e trocado ou excluído. */
-const apagarArquivo = (urlRelativa) => {
-  if (!urlRelativa) return;
-  const caminho = path.join(__dirname, '..', '..', urlRelativa.replace(/^\//, ''));
-  fs.promises.unlink(caminho).catch(() => {});
-};
 
 /** Converte "19,90" ou "19.90" em número. */
 const paraNumero = (valor, padrao = 0) => {
@@ -56,12 +46,16 @@ export const buscarProduto = async (req, res, next) => {
  * POST /api/produtos   (envia como formulário, porque tem foto junto)
  */
 export const criarProduto = async (req, res, next) => {
+  let foto = null;
   try {
     const { nome, legenda, precoCusto, precoVenda, quantidadeEstoque, categoria, visivelNoCatalogo } = req.body;
 
     if (!nome?.trim()) {
       return res.status(400).json({ erro: 'Informe o nome do produto.' });
     }
+
+    // Guarda a foto primeiro; se o cadastro falhar depois, ela é apagada (veja o catch).
+    foto = req.file ? await salvarImagem(req.file.buffer, 'produtos') : null;
 
     const produto = await Product.create({
       dono: req.user._id,
@@ -72,19 +66,23 @@ export const criarProduto = async (req, res, next) => {
       quantidadeEstoque: paraNumero(quantidadeEstoque),
       categoria: categoria?.trim() || 'Geral',
       visivelNoCatalogo: visivelNoCatalogo !== 'false' && visivelNoCatalogo !== false,
-      fotoUrl: req.file ? `/uploads/produtos/${req.file.filename}` : '',
+      fotoUrl: foto?.url || '',
+      fotoId: foto?.id || '',
     });
 
+    produto.fotoId = undefined;
     res.status(201).json({ produto, mensagem: 'Produto cadastrado!' });
   } catch (erro) {
+    if (foto) await apagarImagem(foto); // não deixa foto órfã se o cadastro falhou
     next(erro);
   }
 };
 
 /** PUT /api/produtos/:id */
 export const atualizarProduto = async (req, res, next) => {
+  let fotoNova = null;
   try {
-    const produto = await Product.findOne({ _id: req.params.id, dono: req.user._id });
+    const produto = await Product.findOne({ _id: req.params.id, dono: req.user._id }).select('+fotoId');
     if (!produto) return res.status(404).json({ erro: 'Produto não encontrado.' });
 
     const b = req.body;
@@ -98,14 +96,22 @@ export const atualizarProduto = async (req, res, next) => {
       produto.visivelNoCatalogo = b.visivelNoCatalogo !== 'false' && b.visivelNoCatalogo !== false;
     }
 
+    let fotoAntiga = null;
     if (req.file) {
-      apagarArquivo(produto.fotoUrl);
-      produto.fotoUrl = `/uploads/produtos/${req.file.filename}`;
+      fotoNova = await salvarImagem(req.file.buffer, 'produtos');
+      fotoAntiga = { id: produto.fotoId, url: produto.fotoUrl };
+      produto.fotoUrl = fotoNova.url;
+      produto.fotoId = fotoNova.id;
     }
 
     await produto.save();
+    fotoNova = null; // salvou: a nova foto agora pertence ao produto
+    // Só apaga a foto antiga depois de salvar a nova com sucesso.
+    if (fotoAntiga) await apagarImagem(fotoAntiga);
+    produto.fotoId = undefined;
     res.json({ produto, mensagem: 'Produto atualizado!' });
   } catch (erro) {
+    if (fotoNova) await apagarImagem(fotoNova); // não deixa foto órfã se a edição falhou
     next(erro);
   }
 };
@@ -113,9 +119,9 @@ export const atualizarProduto = async (req, res, next) => {
 /** DELETE /api/produtos/:id */
 export const excluirProduto = async (req, res, next) => {
   try {
-    const produto = await Product.findOneAndDelete({ _id: req.params.id, dono: req.user._id });
+    const produto = await Product.findOneAndDelete({ _id: req.params.id, dono: req.user._id }).select('+fotoId');
     if (!produto) return res.status(404).json({ erro: 'Produto não encontrado.' });
-    apagarArquivo(produto.fotoUrl);
+    await apagarImagem({ id: produto.fotoId, url: produto.fotoUrl });
     res.json({ mensagem: 'Produto excluído.' });
   } catch (erro) {
     next(erro);

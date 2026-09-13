@@ -1,6 +1,16 @@
 import axios from 'axios';
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+/**
+ * Endereço da API.
+ * - Desenvolvimento: a API roda separada, em localhost:5000.
+ * - Produção: site e API ficam no MESMO endereço (ex.: stokais.com.br),
+ *   então usamos caminhos relativos. Funciona no endereço provisório
+ *   do Render e no domínio próprio sem precisar recompilar.
+ * VITE_API_URL, se definida, sempre tem prioridade.
+ */
+export const API_URL = (
+  import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '' : 'http://localhost:5000')
+).replace(/\/+$/, '');
 
 /**
  * O "entregador" que leva e traz informações entre o app e a cozinha (backend).
