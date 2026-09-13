@@ -1,0 +1,72 @@
+# ==========================================================
+# STOKAIS — arquivos que o Git NUNCA deve salvar
+# ==========================================================
+
+# ---------- Senhas e configurações reais ----------
+# Todo .env fica de fora. Só os modelos .env.example (sem valores reais) entram.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# ---------- Arquivos de credencial ----------
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*credentials*.json
+*service-account*.json
+*secret*.json
+.npmrc
+
+# ---------- Bibliotecas instaladas (baixadas de novo com npm install) ----------
+node_modules/
+
+# ---------- Resultado de build (gerado de novo com npm run build) ----------
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# ---------- Fotos enviadas pelos usuários ----------
+# Ficam só no servidor. As pastas vazias são mantidas com .gitkeep.
+backend/uploads/**
+!backend/uploads/**/
+!backend/uploads/**/.gitkeep
+
+# ---------- Logs (podem conter dados de clientes) ----------
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- Sistema operacional ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# ---------- Editores e ferramentas ----------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+.claude/settings.local.json
+
+# ---------- Temporários ----------
+tmp/
+temp/
+*.tmp
+*.bak

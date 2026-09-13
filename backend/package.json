@@ -1,0 +1,29 @@
+{
+  "name": "stokais-backend",
+  "version": "1.0.0",
+  "description": "Stokais - API de gestao de estoque, vendas e lucros",
+  "homepage": "https://stokais.com.br",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "testar-banco": "node testar-banco.js",
+    "demo": "node semear-demo.js",
+    "demo:limpar": "node semear-demo.js --limpar"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.5.1",
+    "multer": "^2.3.0",
+    "nanoid": "^5.0.7",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  }
+}

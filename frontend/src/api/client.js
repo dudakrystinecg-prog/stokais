@@ -1,0 +1,49 @@
+import axios from 'axios';
+
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+/**
+ * O "entregador" que leva e traz informações entre o app e a cozinha (backend).
+ */
+export const api = axios.create({
+  baseURL: `${API_URL}/api`,
+});
+
+/* Antes de CADA pedido, anexa o crachá (token) de quem esta logado. */
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+/* Se a sessão expirar (401), desloga automaticamente. */
+api.interceptors.response.use(
+  (resposta) => resposta,
+  (erro) => {
+    const rotaDeLogin = erro.config?.url?.includes('/auth/login');
+    if (erro.response?.status === 401 && !rotaDeLogin) {
+      localStorage.removeItem('token');
+      if (!window.location.pathname.startsWith('/catalogo')) {
+        window.location.href = '/entrar';
+      }
+    }
+    return Promise.reject(erro);
+  }
+);
+
+/** Transforma o erro técnico do servidor em um texto legível. */
+export const lerErro = (erro) =>
+  erro?.response?.data?.erro || erro?.message || 'Algo deu errado. Tente novamente.';
+
+/** Monta o endereço completo de uma foto guardada no servidor. */
+export const urlImagem = (caminho) => {
+  if (!caminho) return '';
+  if (caminho.startsWith('http')) return caminho;
+  return `${API_URL}${caminho}`;
+};
+
+/** Formata número como dinheiro brasileiro: 19.9 -> "R$ 19,90" */
+export const dinheiro = (valor) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+    Number(valor) || 0
+  );

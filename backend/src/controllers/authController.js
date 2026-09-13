@@ -1,0 +1,162 @@
+import User from '../models/User.js';
+import { gerarToken, gerarCodigo, criarSlug, usuarioPublico } from '../utils/helpers.js';
+
+/**
+ * CADASTRO (funcionalidade 1)
+ * POST /api/auth/cadastrar
+ */
+export const cadastrar = async (req, res, next) => {
+  try {
+    const { nome, email, senha, nomeLoja, whatsapp, codigoIndicacao } = req.body;
+
+    if (!nome || !email || !senha) {
+      return res.status(400).json({ erro: 'Preencha nome, e-mail e senha.' });
+    }
+    if (senha.length < 6) {
+      return res.status(400).json({ erro: 'A senha precisa ter pelo menos 6 caracteres.' });
+    }
+
+    const jaExiste = await User.findOne({ email: email.toLowerCase() });
+    if (jaExiste) {
+      return res.status(400).json({ erro: 'Esse e-mail já está cadastrado.' });
+    }
+
+    // Qual o número desta pessoa na fila? (para a regra dos 100 primeiros)
+    const totalUsuarios = await User.countDocuments();
+    const numeroUsuario = totalUsuarios + 1;
+    const limitePioneiros = Number(process.env.LIMITE_USUARIOS_PIONEIROS || 100);
+    const diasTeste =
+      numeroUsuario <= limitePioneiros
+        ? Number(process.env.TRIAL_DIAS_PRIMEIROS || 30)
+        : Number(process.env.TRIAL_DIAS_PADRAO || 15);
+
+    const fimTeste = new Date();
+    fimTeste.setDate(fimTeste.getDate() + diasTeste);
+
+    // Quem indicou esta pessoa?
+    let quemIndicou = null;
+    if (codigoIndicacao) {
+      quemIndicou = await User.findOne({ codigoIndicacao: codigoIndicacao.trim().toLowerCase() });
+    }
+
+    // Monta um endereço único para o catálogo público.
+    const base = criarSlug(nomeLoja || nome) || 'loja';
+    let slug = base;
+    while (await User.findOne({ slug })) slug = `${base}-${gerarCodigo().slice(0, 4)}`;
+
+    const usuario = await User.create({
+      nome,
+      email: email.toLowerCase(),
+      senha,
+      slug,
+      codigoIndicacao: gerarCodigo(),
+      indicadoPor: quemIndicou?._id || null,
+      loja: { nome: nomeLoja || nome, whatsapp: whatsapp || '' },
+      plano: { tipo: 'teste', inicioTeste: new Date(), fimTeste, diasConcedidos: diasTeste, numeroUsuario },
+    });
+
+    // Recompensa de indicação: +7 dias para quem indicou.
+    if (quemIndicou) {
+      quemIndicou.totalIndicacoes += 1;
+      quemIndicou.diasBonus += 7;
+      if (quemIndicou.plano.fimTeste) {
+        quemIndicou.plano.fimTeste = new Date(
+          quemIndicou.plano.fimTeste.getTime() + 7 * 24 * 60 * 60 * 1000
+        );
+      }
+      await quemIndicou.save();
+    }
+
+    res.status(201).json({
+      token: gerarToken(usuario._id),
+      usuario: usuarioPublico(usuario),
+      mensagem: `Conta criada! Você tem ${diasTeste} dias de teste grátis.`,
+    });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/**
+ * LOGIN
+ * POST /api/auth/login
+ */
+export const login = async (req, res, next) => {
+  try {
+    const { email, senha } = req.body;
+    if (!email || !senha) {
+      return res.status(400).json({ erro: 'Informe e-mail e senha.' });
+    }
+
+    // "+senha" porque no modelo ela vem escondida por padrão.
+    const usuario = await User.findOne({ email: email.toLowerCase() }).select('+senha');
+    if (!usuario || !(await usuario.conferirSenha(senha))) {
+      return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
+    }
+
+    res.json({ token: gerarToken(usuario._id), usuario: usuarioPublico(usuario) });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/** GET /api/auth/eu - devolve os dados de quem esta logado. */
+export const meusDados = async (req, res) => {
+  res.json({ usuario: usuarioPublico(req.user) });
+};
+
+/** PUT /api/auth/perfil - atualiza o perfil da loja (funcionalidade 6). */
+export const atualizarPerfil = async (req, res, next) => {
+  try {
+    const { nome, loja, catalogoAtivo } = req.body;
+    const usuario = req.user;
+
+    if (nome) usuario.nome = nome;
+    if (typeof catalogoAtivo === 'boolean') usuario.catalogoAtivo = catalogoAtivo;
+
+    if (loja && typeof loja === 'object') {
+      // A cor vai parar no estilo da página pública: so aceita #RRGGBB, nada mais.
+      if (loja.corTema !== undefined) {
+        let cor = String(loja.corTema).trim();
+        if (/^#?[0-9a-f]{3}$/i.test(cor)) {
+          cor = `#${cor.replace('#', '').split('').map((c) => c + c).join('')}`;
+        }
+        if (!/^#[0-9a-f]{6}$/i.test(cor)) {
+          return res.status(400).json({ erro: 'Cor inválida. Use o formato #RRGGBB, por exemplo #00D4FF.' });
+        }
+        loja.corTema = cor.toUpperCase();
+      }
+
+      const permitidos = ['nome', 'whatsapp', 'telefone', 'instagram', 'descricao', 'corTema', 'logoUrl'];
+      permitidos.forEach((campo) => {
+        if (loja[campo] !== undefined) usuario.loja[campo] = loja[campo];
+      });
+    }
+
+    await usuario.save();
+    res.json({ usuario: usuarioPublico(usuario), mensagem: 'Perfil atualizado com sucesso!' });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/** PUT /api/auth/senha - troca a senha. */
+export const trocarSenha = async (req, res, next) => {
+  try {
+    const { senhaAtual, senhaNova } = req.body;
+    if (!senhaNova || senhaNova.length < 6) {
+      return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 6 caracteres.' });
+    }
+
+    const usuario = await User.findById(req.user._id).select('+senha');
+    if (!(await usuario.conferirSenha(senhaAtual || ''))) {
+      return res.status(401).json({ erro: 'A senha atual está incorreta.' });
+    }
+
+    usuario.senha = senhaNova;
+    await usuario.save();
+    res.json({ mensagem: 'Senha alterada com sucesso!' });
+  } catch (erro) {
+    next(erro);
+  }
+};

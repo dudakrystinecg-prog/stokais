@@ -1,0 +1,57 @@
+import jwt from 'jsonwebtoken';
+import { customAlphabet } from 'nanoid';
+
+const alfabeto = 'abcdefghijkmnopqrstuvwxyz23456789';
+export const gerarCodigo = customAlphabet(alfabeto, 8);
+
+/** Cria o "cracha" digital que prova quem e a pessoa. */
+export const gerarToken = (id) =>
+  jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES || '30d' });
+
+/** Transforma "Loja da Duda" em "loja-da-duda" para usar no link público. */
+export const criarSlug = (texto) =>
+  (texto || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 40);
+
+/**
+ * Transforma o que a pessoa digitou numa busca segura e sem acento.
+ * - Escapa caracteres especiais: "(" ou "*" nao quebram nem travam a busca.
+ * - Cada vogal aceita suas versoes acentuadas: "cilios" encontra "Cílios".
+ * - Limita o tamanho para evitar buscas abusivas.
+ */
+const VARIANTES = { a: 'aáàâãä', e: 'eéèêë', i: 'iíìîï', o: 'oóòôõö', u: 'uúùûü', c: 'cç' };
+
+export const regexDeBusca = (termo) => {
+  const base = String(termo ?? '')
+    .slice(0, 60)
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .trim();
+  const escapado = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const padrao = escapado.replace(/[aeiouc]/g, (letra) => `[${VARIANTES[letra]}]`);
+  return new RegExp(padrao, 'i');
+};
+
+/** Remove campos sigilosos antes de mandar o usuário para o frontend. */
+export const usuarioPublico = (u) => ({
+  id: u._id,
+  nome: u.nome,
+  email: u.email,
+  slug: u.slug,
+  loja: u.loja,
+  plano: u.plano,
+  catalogoAtivo: u.catalogoAtivo,
+  codigoIndicacao: u.codigoIndicacao,
+  totalIndicacoes: u.totalIndicacoes,
+  diasBonus: u.diasBonus,
+  isAdmin: u.isAdmin,
+  temAcesso: u.temAcesso(),
+});

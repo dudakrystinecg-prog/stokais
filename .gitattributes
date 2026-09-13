@@ -1,0 +1,14 @@
+# Padroniza as quebras de linha dos arquivos de texto.
+# Evita que o mesmo arquivo pareça "todo alterado" entre Windows e o servidor Linux do deploy.
+* text=auto eol=lf
+
+# Arquivos binários: nunca mexer.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

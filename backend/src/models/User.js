@@ -1,0 +1,87 @@
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+
+/**
+ * FICHA DO USUÁRIO
+ * Cada pessoa que se cadastra vira um documento com este formato.
+ */
+const userSchema = new mongoose.Schema(
+  {
+    nome: { type: String, required: [true, 'O nome é obrigatório'], trim: true },
+    email: {
+      type: String,
+      required: [true, 'O e-mail é obrigatório'],
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    // A senha NUNCA e guardada em texto puro - so o "embaralhado" (hash).
+    senha: { type: String, required: true, minlength: 6, select: false },
+
+    // ---------- PERFIL DA LOJA (funcionalidade 6) ----------
+    loja: {
+      nome: { type: String, default: '' },
+      whatsapp: { type: String, default: '' },
+      telefone: { type: String, default: '' },
+      instagram: { type: String, default: '' },
+      descricao: { type: String, default: '' },
+      // Cor de destaque do catálogo público e do PDF (as telas internas não mudam).
+      corTema: {
+        type: String,
+        default: '#00D4FF',
+        match: [/^#[0-9A-Fa-f]{6}$/, 'Cor inválida. Use o formato #RRGGBB.'],
+      },
+      logoUrl: { type: String, default: '' },
+    },
+
+    // Endereço único do catálogo público: /catalogo/<slug>
+    slug: { type: String, unique: true, index: true },
+    catalogoAtivo: { type: Boolean, default: true },
+
+    // ---------- MODELO DE NEGÓCIO (funcionalidade futura) ----------
+    plano: {
+      tipo: {
+        type: String,
+        enum: ['teste', 'ativo', 'vitalicio', 'expirado'],
+        default: 'teste',
+      },
+      inicioTeste: { type: Date, default: Date.now },
+      fimTeste: { type: Date },
+      diasConcedidos: { type: Number, default: 30 },
+      pagoAte: { type: Date },
+      numeroUsuario: { type: Number }, // 1, 2, 3... para saber quem são os 100 primeiros
+    },
+
+    // ---------- INDICAÇÕES ----------
+    codigoIndicacao: { type: String, unique: true, index: true },
+    indicadoPor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    totalIndicacoes: { type: Number, default: 0 },
+    diasBonus: { type: Number, default: 0 },
+
+    isAdmin: { type: Boolean, default: false },
+  },
+  { timestamps: true }
+);
+
+// Antes de salvar: embaralha a senha se ela mudou.
+userSchema.pre('save', async function (next) {
+  if (!this.isModified('senha')) return next();
+  this.senha = await bcrypt.hash(this.senha, 10);
+  next();
+});
+
+// Compara a senha digitada no login com a embaralhada.
+userSchema.methods.conferirSenha = function (senhaDigitada) {
+  return bcrypt.compare(senhaDigitada, this.senha);
+};
+
+// Diz se a pessoa ainda pode usar o sistema.
+userSchema.methods.temAcesso = function () {
+  const hoje = new Date();
+  if (this.plano.tipo === 'vitalicio') return true;
+  if (this.plano.tipo === 'ativo' && this.plano.pagoAte && this.plano.pagoAte > hoje) return true;
+  if (this.plano.tipo === 'teste' && this.plano.fimTeste && this.plano.fimTeste > hoje) return true;
+  return false;
+};
+
+export default mongoose.model('User', userSchema);

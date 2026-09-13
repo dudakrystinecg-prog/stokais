@@ -1,0 +1,330 @@
+import { useState } from 'react';
+import { api, lerErro, dinheiro } from '../api/client.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { gerarCatalogoPdf } from '../utils/gerarPdf.js';
+import { PALETA_DESTAQUE, COR_PADRAO, normalizarHex, temaDoCatalogo } from '../utils/cores.js';
+import Aviso from '../components/Aviso.jsx';
+import Icone from '../components/Icone.jsx';
+import CompartilharCatalogo from '../components/CompartilharCatalogo.jsx';
+
+/**
+ * SELETOR DA COR DE DESTAQUE
+ * Afeta SOMENTE o material que vai para os clientes (catálogo e PDF).
+ * As telas internas do Stokais continuam com a identidade fixa.
+ */
+function SeletorCor({ valor, aoMudar, nomeLoja }) {
+  const [texto, setTexto] = useState(valor);
+  const tema = temaDoCatalogo(valor);
+  const ehPronta = PALETA_DESTAQUE.some((c) => c.hex === valor);
+
+  const escolher = (hex) => {
+    setTexto(hex);
+    aoMudar(hex);
+  };
+
+  const digitar = (e) => {
+    const v = e.target.value;
+    setTexto(v);
+    const hex = normalizarHex(v);
+    if (hex) aoMudar(hex);
+  };
+
+  const foiAjustada = tema.destaque !== tema.escolhida || tema.destaqueComoTexto !== tema.escolhida;
+
+  return (
+    <>
+      <div className="seletor-cor" role="radiogroup" aria-label="Cor de destaque">
+        {PALETA_DESTAQUE.map((c) => {
+          const t = temaDoCatalogo(c.hex);
+          return (
+            <button
+              key={c.hex}
+              type="button"
+              role="radio"
+              aria-checked={valor === c.hex}
+              title={c.nome}
+              className={`amostra-cor ${valor === c.hex ? 'selecionada' : ''}`}
+              style={{ background: c.hex, color: t.textoSobreDestaque }}
+              onClick={() => escolher(c.hex)}
+            >
+              {valor === c.hex && <Icone nome="certo" />}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="cor-personalizada">
+        <input
+          type="color"
+          value={valor}
+          onChange={(e) => escolher(e.target.value.toUpperCase())}
+          aria-label="Escolher cor personalizada"
+        />
+        <input
+          type="text"
+          value={texto}
+          onChange={digitar}
+          maxLength={7}
+          placeholder="#00D4FF"
+          aria-label="Código da cor"
+        />
+        <span className="etiqueta">{ehPronta ? 'Pronta' : 'Personalizada'}</span>
+      </div>
+
+      {/* Prévia ao vivo, usando exatamente as mesmas regras do catálogo. */}
+      <div
+        className="previa-catalogo"
+        style={{
+          '--cat-fundo': tema.fundo,
+          '--cat-superficie': tema.superficie,
+          '--cat-destaque': tema.destaque,
+          '--cat-sobre-destaque': tema.textoSobreDestaque,
+          '--cat-preco': tema.destaqueComoTexto,
+        }}
+      >
+        <div className="previa-faixa">
+          <strong>{nomeLoja || 'Sua loja'}</strong>
+          <small>Prévia do catálogo</small>
+        </div>
+        <div className="previa-corpo">
+          <div className="previa-foto" />
+          <span>Produto exemplo</span>
+          <strong>{dinheiro(49.9)}</strong>
+        </div>
+      </div>
+
+      {foiAjustada && (
+        <p className="nota-ajuste">
+          Ajustamos levemente o tom nos textos para garantir leitura confortável sobre o fundo escuro.
+        </p>
+      )}
+    </>
+  );
+}
+
+/** PERFIL DA LOJA + link do catálogo + PDF */
+export default function Perfil() {
+  const { usuario, atualizarUsuario } = useAuth();
+
+  const [form, setForm] = useState({
+    nome: usuario?.nome || '',
+    nomeLoja: usuario?.loja?.nome || '',
+    whatsapp: usuario?.loja?.whatsapp || '',
+    telefone: usuario?.loja?.telefone || '',
+    instagram: usuario?.loja?.instagram || '',
+    descricao: usuario?.loja?.descricao || '',
+    corTema: normalizarHex(usuario?.loja?.corTema) || COR_PADRAO,
+    catalogoAtivo: usuario?.catalogoAtivo !== false,
+  });
+
+  const [erro, setErro] = useState('');
+  const [sucesso, setSucesso] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [copiado, setCopiado] = useState('');
+
+  const linkIndicacao = `${window.location.origin}/entrar?novo=1&indicacao=${usuario?.codigoIndicacao}`;
+
+  const mudar = (campo) => (e) => {
+    const valor = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    setForm((f) => ({ ...f, [campo]: valor }));
+  };
+
+  const salvar = async (e) => {
+    e.preventDefault();
+    setErro('');
+    setSucesso('');
+    setSalvando(true);
+
+    try {
+      const { data } = await api.put('/auth/perfil', {
+        nome: form.nome,
+        catalogoAtivo: form.catalogoAtivo,
+        loja: {
+          nome: form.nomeLoja,
+          whatsapp: form.whatsapp,
+          telefone: form.telefone,
+          instagram: form.instagram,
+          descricao: form.descricao,
+          corTema: form.corTema,
+        },
+      });
+      atualizarUsuario(data.usuario);
+      setSucesso(data.mensagem);
+      setTimeout(() => setSucesso(''), 3000);
+    } catch (e2) {
+      setErro(lerErro(e2));
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const copiar = async (texto, qual) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+    } catch {
+      const campo = document.createElement('textarea');
+      campo.value = texto;
+      document.body.appendChild(campo);
+      campo.select();
+      document.execCommand('copy');
+      campo.remove();
+    }
+    setCopiado(qual);
+    setTimeout(() => setCopiado(''), 2000);
+  };
+
+  /* O PDF usa os dados PÚBLICOS (sem custo/lucro) e a cor ESCOLHIDA agora,
+     mesmo que ainda não tenha sido salva - para testar antes de salvar. */
+  const baixarPdf = async () => {
+    setGerandoPdf(true);
+    setErro('');
+    try {
+      const { data } = await api.get(`/publico/catalogo/${usuario.slug}`);
+      if (data.produtos.length === 0) {
+        setErro('Cadastre produtos com estoque para gerar o catálogo.');
+        return;
+      }
+      await gerarCatalogoPdf({ ...data.loja, corTema: form.corTema }, data.produtos);
+    } catch (e) {
+      setErro(lerErro(e));
+    } finally {
+      setGerandoPdf(false);
+    }
+  };
+
+  const corMudouSemSalvar = form.corTema !== (normalizarHex(usuario?.loja?.corTema) || COR_PADRAO);
+
+  return (
+    <>
+      <div className="cabecalho-pagina">
+        <div>
+          <h1>Minha loja</h1>
+          <p>Dados exibidos no seu catálogo e no PDF enviado aos clientes.</p>
+        </div>
+      </div>
+
+      <Aviso tipo="erro">{erro}</Aviso>
+      <Aviso tipo="sucesso">{sucesso}</Aviso>
+
+      {/* ---------- COMPARTILHAR O CATÁLOGO ---------- */}
+      <CompartilharCatalogo aoBaixarPdf={baixarPdf} gerandoPdf={gerandoPdf} />
+
+      <form onSubmit={salvar}>
+        {/* ---------- COR DO CATÁLOGO ---------- */}
+        <section className="cartao" style={{ marginTop: 14 }}>
+          <h2 className="titulo-secao">
+            <Icone nome="paleta" /> Cor do catálogo
+          </h2>
+          <p className="texto-suave" style={{ marginBottom: 16 }}>
+            Aplicada no cabeçalho, nos preços e nos botões do catálogo e do PDF. O restante do material
+            fica neutro, e o texto se ajusta automaticamente para manter a leitura.
+          </p>
+
+          <SeletorCor
+            valor={form.corTema}
+            nomeLoja={form.nomeLoja}
+            aoMudar={(hex) => setForm((f) => ({ ...f, corTema: hex }))}
+          />
+
+          {corMudouSemSalvar && (
+            <p className="nota-ajuste" style={{ color: 'var(--cor-primaria)' }}>
+              Cor alterada. Salve para aplicar no link público. O botão Baixar PDF já usa a nova cor.
+            </p>
+          )}
+        </section>
+
+        {/* ---------- DADOS DA LOJA ---------- */}
+        <section className="cartao" style={{ marginTop: 14 }}>
+          <h2 className="titulo-secao">
+            <Icone nome="loja" /> Dados da loja
+          </h2>
+
+          <div className="linha-campos">
+            <div className="campo">
+              <label>Seu nome</label>
+              <input value={form.nome} onChange={mudar('nome')} />
+            </div>
+            <div className="campo">
+              <label>Nome da loja</label>
+              <input value={form.nomeLoja} onChange={mudar('nomeLoja')} placeholder="Ex: Loja da Maria" />
+            </div>
+          </div>
+
+          <div className="linha-campos">
+            <div className="campo">
+              <label>WhatsApp</label>
+              <input value={form.whatsapp} onChange={mudar('whatsapp')} placeholder="(11) 99999-9999" />
+            </div>
+            <div className="campo">
+              <label>Telefone</label>
+              <input value={form.telefone} onChange={mudar('telefone')} placeholder="(11) 3333-3333" />
+            </div>
+          </div>
+
+          <div className="campo">
+            <label>Instagram</label>
+            <input value={form.instagram} onChange={mudar('instagram')} placeholder="@sualoja" />
+          </div>
+
+          <div className="campo">
+            <label>Frase da loja</label>
+            <textarea
+              value={form.descricao}
+              onChange={mudar('descricao')}
+              placeholder="Ex: Maquiagem importada com o melhor preço da região"
+            />
+          </div>
+
+          <label className="caixa-marcar">
+            <input type="checkbox" checked={form.catalogoAtivo} onChange={mudar('catalogoAtivo')} />
+            <span>Catálogo público ativo</span>
+          </label>
+
+          <button type="submit" className="btn btn-primario btn-bloco" disabled={salvando}>
+            {salvando ? 'Salvando...' : 'Salvar alterações'}
+          </button>
+        </section>
+      </form>
+
+      {/* ---------- INDICAÇÕES ---------- */}
+      <section className="cartao" style={{ marginTop: 14 }}>
+        <h2 className="titulo-secao">
+          <Icone nome="presente" /> Indique e ganhe
+        </h2>
+        <p className="texto-suave" style={{ marginBottom: 14 }}>
+          Cada pessoa que criar conta pelo seu link adiciona <strong style={{ color: 'var(--cor-lucro)' }}>7 dias grátis</strong> ao seu plano.
+        </p>
+
+        <div className="caixa-link">
+          <code>{linkIndicacao}</code>
+          <button className="btn btn-primario btn-pequeno" onClick={() => copiar(linkIndicacao, 'indicacao')}>
+            <Icone nome={copiado === 'indicacao' ? 'certo' : 'copiar'} />
+            {copiado === 'indicacao' ? 'Copiado' : 'Copiar'}
+          </button>
+        </div>
+
+        <div className="grade-metricas" style={{ marginTop: 14, marginBottom: 0 }}>
+          <div className="cartao metrica" style={{ background: 'var(--cor-superficie-2)', boxShadow: 'none' }}>
+            <div className="metrica-topo">
+              <small>Pessoas indicadas</small>
+              <span className="metrica-icone">
+                <Icone nome="grupos" />
+              </span>
+            </div>
+            <strong>{usuario?.totalIndicacoes || 0}</strong>
+          </div>
+          <div className="cartao metrica positiva" style={{ background: 'var(--cor-superficie-2)', boxShadow: 'none' }}>
+            <div className="metrica-topo">
+              <small>Dias bônus ganhos</small>
+              <span className="metrica-icone">
+                <Icone nome="calendario" />
+              </span>
+            </div>
+            <strong>{usuario?.diasBonus || 0}</strong>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

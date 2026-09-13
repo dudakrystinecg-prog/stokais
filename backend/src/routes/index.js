@@ -1,0 +1,69 @@
+import express from 'express';
+
+import { protegido, somenteAdmin, assinaturaAtiva } from '../middleware/auth.js';
+import { uploadProduto, uploadGaleria } from '../middleware/upload.js';
+
+import * as auth from '../controllers/authController.js';
+import * as produtos from '../controllers/productController.js';
+import * as stats from '../controllers/statsController.js';
+import * as vendas from '../controllers/salesController.js';
+import * as publico from '../controllers/publicController.js';
+import * as galeria from '../controllers/galleryController.js';
+import * as comunidade from '../controllers/communityController.js';
+import * as admin from '../controllers/adminController.js';
+
+const router = express.Router();
+
+/* ============================================================
+   ROTAS PÚBLICAS - qualquer pessoa acessa, sem login
+   ============================================================ */
+router.post('/auth/cadastrar', auth.cadastrar);
+router.post('/auth/login', auth.login);
+router.get('/publico/catalogo/:slug', publico.catalogoPublico);
+router.get('/publico/catalogo/:slug/meta', publico.metaTagsCatalogo);
+router.get('/publico/catalogo/:slug/og.jpg', publico.imagemPreviaCatalogo);
+
+/* ============================================================
+   ROTAS PRIVADAS - precisam de login (o "protegido" e o porteiro)
+   ============================================================ */
+router.get('/auth/eu', protegido, auth.meusDados);
+router.put('/auth/perfil', protegido, auth.atualizarPerfil);
+router.put('/auth/senha', protegido, auth.trocarSenha);
+
+// --- Produtos (o upload.single('foto') recebe a imagem enviada) ---
+router.get('/produtos', protegido, assinaturaAtiva, produtos.listarProdutos);
+router.post('/produtos', protegido, assinaturaAtiva, uploadProduto.single('foto'), produtos.criarProduto);
+router.get('/produtos/:id', protegido, assinaturaAtiva, produtos.buscarProduto);
+router.put('/produtos/:id', protegido, assinaturaAtiva, uploadProduto.single('foto'), produtos.atualizarProduto);
+router.delete('/produtos/:id', protegido, assinaturaAtiva, produtos.excluirProduto);
+router.post('/produtos/:id/vender', protegido, assinaturaAtiva, produtos.registrarVenda);
+router.post('/produtos/:id/repor', protegido, assinaturaAtiva, produtos.reporEstoque);
+
+// --- Dashboard ---
+router.get('/estatisticas', protegido, assinaturaAtiva, stats.estatisticas);
+
+// --- Balanço mensal / histórico de vendas ---
+router.get('/vendas/balanco', protegido, assinaturaAtiva, vendas.balancoMensal);
+router.get('/vendas/meses', protegido, assinaturaAtiva, vendas.mesesComVendas);
+router.delete('/vendas/:id', protegido, assinaturaAtiva, vendas.excluirVenda);
+
+// --- Galeria compartilhada ---
+router.get('/galeria', protegido, galeria.listarGaleria);
+router.post('/galeria', protegido, uploadGaleria.single('imagem'), galeria.criarItemGaleria);
+router.post('/galeria/:id/copiar', protegido, galeria.contarCopia);
+router.delete('/galeria/:id', protegido, galeria.excluirItemGaleria);
+
+// --- Comunidade ---
+router.get('/comunidade', protegido, comunidade.listarGrupos);
+router.post('/comunidade', protegido, somenteAdmin, comunidade.criarGrupo);
+router.put('/comunidade/:id', protegido, somenteAdmin, comunidade.atualizarGrupo);
+router.delete('/comunidade/:id', protegido, somenteAdmin, comunidade.excluirGrupo);
+
+/* ============================================================
+   ROTAS DE ADMINISTRADOR
+   ============================================================ */
+router.get('/admin/usuarios', protegido, somenteAdmin, admin.listarUsuarios);
+router.put('/admin/usuarios/:id/plano', protegido, somenteAdmin, admin.alterarPlano);
+router.get('/admin/resumo', protegido, somenteAdmin, admin.resumoGeral);
+
+export default router;

@@ -1,0 +1,79 @@
+/* ==========================================================
+   STOKAIS — TOKENS DO TEMA
+   ----------------------------------------------------------
+   Este e o ÚNICO arquivo com cores, fontes e medidas do app.
+   Todos os outros arquivos de estilo apenas usam estas
+   variaveis. Mudou aqui, muda no app inteiro.
+
+   Contraste (WCAG 2.1) medido sobre --cor-superficie (#1A1A24):
+     texto principal   #F5F5F5 ....... 15.8 : 1
+     texto secundário  #A0A0A0 .......  6.6 : 1
+     texto terciário   #8A8A94 .......  5.0 : 1
+     primaria          #00D4FF .......  9.7 : 1
+     lucro             #00FA9A ....... 12.4 : 1
+     negativo          #FF5C77 .......  5.8 : 1
+   Texto sobre botões: primaria 10.7:1 | lucro 13.6:1 | negativo 6.6:1
+   Mínimo recomendado para texto: 4.5 : 1
+   Se trocar uma cor, confira o contraste antes de publicar.
+   ========================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---------- Superfícies ---------- */
+  --cor-fundo: #121212;          /* fundo principal */
+  --cor-superficie: #1A1A24;     /* cards */
+  --cor-superficie-2: #22222E;   /* campos, blocos dentro de cards */
+  --cor-superficie-3: #2A2A38;   /* hover, estados ativos */
+  --cor-linha: rgba(255, 255, 255, 0.06);        /* divisórias sutis */
+  --cor-linha-forte: rgba(255, 255, 255, 0.12);  /* contorno de campos */
+  --cor-sobreposicao: rgba(5, 5, 10, 0.72);      /* fundo de modais */
+  --cor-fundo-vidro: rgba(18, 18, 18, 0.85);     /* barra do topo no celular */
+  --cor-superficie-vidro: rgba(26, 26, 36, 0.92); /* menu de baixo no celular */
+
+  /* ---------- Marca ---------- */
+  --cor-primaria: #00D4FF;
+  --cor-primaria-hover: #4DE1FF;
+  --cor-primaria-suave: rgba(0, 212, 255, 0.12);
+  --cor-primaria-brilho: rgba(0, 212, 255, 0.28);
+  --cor-sobre-primaria: #041219;  /* texto em cima de botão azul */
+
+  /* ---------- Semânticas ---------- */
+  --cor-lucro: #00FA9A;
+  --cor-lucro-suave: rgba(0, 250, 154, 0.10);
+  --cor-sobre-lucro: #03150D;
+
+  --cor-negativo: #FF5C77;        /* prejuizo, esgotado, erros */
+  --cor-negativo-suave: rgba(255, 92, 119, 0.12);
+  --cor-sobre-negativo: #1A0508;
+
+  /* ---------- Texto ---------- */
+  --cor-texto: #F5F5F5;
+  --cor-texto-2: #A0A0A0;
+  --cor-texto-3: #8A8A94;         /* dicas, placeholders */
+
+  /* ---------- Tipografia ---------- */
+  --fonte: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --texto-xs: 11px;
+  --texto-sm: 13px;
+  --texto-md: 15px;
+  --texto-lg: 18px;
+  --texto-xl: 24px;
+  --texto-numero-md: 22px;        /* números em cards */
+  --texto-numero-lg: 32px;        /* número principal da tela */
+
+  /* ---------- Forma ---------- */
+  --raio-sm: 8px;
+  --raio-md: 12px;
+  --raio-lg: 16px;
+  --raio-pilula: 999px;
+
+  --sombra-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.35);
+  --sombra-modal: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --sombra-flutuante: 0 10px 30px rgba(0, 0, 0, 0.5);
+
+  /* ---------- Layout ---------- */
+  --altura-menu-mobile: 64px;
+  --largura-menu-desktop: 240px;
+}
