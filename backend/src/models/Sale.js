@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
 
 /**
  * FICHA DA VENDA
@@ -29,6 +30,10 @@ const saleSchema = new mongoose.Schema(
     quantidade: { type: Number, required: true, min: 1 },
     precoCustoUnitario: { type: Number, required: true, min: 0 },
     precoVendaUnitario: { type: Number, required: true, min: 0 },
+
+    // Como e por onde a venda aconteceu (alimenta os relatórios do Bloco A).
+    canalVenda: { type: String, enum: CANAIS_VENDA, default: 'Outro' },
+    formaPagamento: { type: String, enum: FORMAS_PAGAMENTO, default: 'Outro' },
 
     // Valores já calculados, para o balanço ficar rápido.
     faturamento: { type: Number, required: true }, // venda x quantidade

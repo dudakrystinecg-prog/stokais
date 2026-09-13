@@ -7,6 +7,7 @@ import CartaoProduto from '../components/CartaoProduto.jsx';
 import FormularioProduto from '../components/FormularioProduto.jsx';
 import Icone from '../components/Icone.jsx';
 import { contem } from '../utils/texto.js';
+import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
 import CompartilharCatalogo from '../components/CompartilharCatalogo.jsx';
 import CardProduto from '../components/CardProduto.jsx';
 
@@ -22,6 +23,8 @@ export default function Produtos() {
   const [editando, setEditando] = useState(null);
   const [vendendo, setVendendo] = useState(null);
   const [qtdVenda, setQtdVenda] = useState('1');
+  const [canalVenda, setCanalVenda] = useState(CANAIS_VENDA[0]);
+  const [formaPagamento, setFormaPagamento] = useState(FORMAS_PAGAMENTO[0]);
   const [excluindo, setExcluindo] = useState(null);
   const [cardDe, setCardDe] = useState(null);
 
@@ -63,13 +66,21 @@ export default function Produtos() {
     carregar();
   };
 
+  const abrirVenda = (produto) => {
+    setQtdVenda('1');
+    setCanalVenda(CANAIS_VENDA[0]);
+    setFormaPagamento(FORMAS_PAGAMENTO[0]);
+    setVendendo(produto);
+  };
+
   const confirmarVenda = async () => {
     try {
       const { data } = await api.post(`/produtos/${vendendo._id}/vender`, {
         quantidade: Number(qtdVenda),
+        canalVenda,
+        formaPagamento,
       });
       setVendendo(null);
-      setQtdVenda('1');
       avisar(data.mensagem);
       carregar();
     } catch (e) {
@@ -144,7 +155,7 @@ export default function Produtos() {
               key={produto._id}
               produto={produto}
               aoEditar={abrirEdicao}
-              aoVender={setVendendo}
+              aoVender={abrirVenda}
               aoExcluir={setExcluindo}
               aoGerarCard={setCardDe}
             />
@@ -190,6 +201,36 @@ export default function Produtos() {
                 onChange={(e) => setQtdVenda(e.target.value)}
               />
             </div>
+
+            <div className="linha-campos">
+              <div className="campo">
+                <label>Canal da venda</label>
+                <select value={canalVenda} onChange={(e) => setCanalVenda(e.target.value)}>
+                  {CANAIS_VENDA.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="campo">
+                <label>Forma de pagamento</label>
+                <select value={formaPagamento} onChange={(e) => setFormaPagamento(e.target.value)}>
+                  {FORMAS_PAGAMENTO.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {formaPagamento === 'Fiado (a prazo)' && (
+              <div className="aviso aviso-info">
+                <Icone nome="alerta" />
+                <span>Em breve o fiado vira uma conta a receber, com data e parcelas. Por enquanto, só fica registrado.</span>
+              </div>
+            )}
 
             <div className="acoes-formulario">
               <button className="btn btn-secundario" onClick={() => setVendendo(null)}>

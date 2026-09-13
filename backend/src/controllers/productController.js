@@ -2,6 +2,7 @@ import Product from '../models/Product.js';
 import Sale from '../models/Sale.js';
 import { regexDeBusca } from '../utils/helpers.js';
 import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
+import { CANAIS_VENDA, FORMAS_PAGAMENTO, normalizarOpcao } from '../utils/opcoesVenda.js';
 
 
 /** Converte "19,90" ou "19.90" em número. */
@@ -166,6 +167,8 @@ export const registrarVenda = async (req, res, next) => {
       faturamento,
       custoTotal,
       lucro: faturamento - custoTotal,
+      canalVenda: normalizarOpcao(req.body.canalVenda, CANAIS_VENDA),
+      formaPagamento: normalizarOpcao(req.body.formaPagamento, FORMAS_PAGAMENTO),
       // Permite lancar uma venda de outro dia, se vier a data no pedido.
       data: req.body.data ? new Date(req.body.data) : new Date(),
       observacao: req.body.observacao || '',
