@@ -1,5 +1,6 @@
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
+import Expense from '../models/Expense.js';
 
 /** Arredonda para centavos. */
 const arred = (n) => Number((n || 0).toFixed(2));
@@ -129,6 +130,70 @@ export const balancoMensal = async (req, res, next) => {
       melhorDia: melhorDia && melhorDia.lucro > 0 ? melhorDia : null,
       topProdutos,
       vendas: vendas.slice(0, 100),
+    });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/**
+ * RELATÓRIO DO MÊS (Bloco A, item 5)
+ * GET /api/vendas/relatorio?inicio=&fim=
+ * Lucro por canal, por forma de pagamento, e o lucro líquido (bruto − gastos).
+ */
+export const relatorioMensal = async (req, res, next) => {
+  try {
+    const { inicio, fim } = lerPeriodo(req.query);
+
+    const [vendas, gastos] = await Promise.all([
+      Sale.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim } })
+        .select('faturamento custoTotal lucro canalVenda formaPagamento')
+        .lean(),
+      Expense.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim } }).select('valor categoria').lean(),
+    ]);
+
+    const faturamento = vendas.reduce((s, v) => s + v.faturamento, 0);
+    const custo = vendas.reduce((s, v) => s + v.custoTotal, 0);
+    const lucroBruto = vendas.reduce((s, v) => s + v.lucro, 0);
+    const totalGastos = gastos.reduce((s, g) => s + g.valor, 0);
+
+    // Agrupa lucro e faturamento por um campo (canal ou forma de pagamento).
+    const agrupar = (campo) => {
+      const mapa = new Map();
+      for (const v of vendas) {
+        const chave = v[campo] || 'Outro';
+        const item = mapa.get(chave) || { rotulo: chave, lucro: 0, faturamento: 0, vendas: 0 };
+        item.lucro += v.lucro;
+        item.faturamento += v.faturamento;
+        item.vendas += 1;
+        mapa.set(chave, item);
+      }
+      return [...mapa.values()]
+        .map((i) => ({ ...i, lucro: arred(i.lucro), faturamento: arred(i.faturamento) }))
+        .sort((a, b) => b.lucro - a.lucro);
+    };
+
+    const gastosPorCategoria = (() => {
+      const mapa = new Map();
+      for (const g of gastos) mapa.set(g.categoria, (mapa.get(g.categoria) || 0) + g.valor);
+      return [...mapa.entries()]
+        .map(([rotulo, valor]) => ({ rotulo, valor: arred(valor) }))
+        .sort((a, b) => b.valor - a.valor);
+    })();
+
+    res.json({
+      periodo: { inicio, fim },
+      resumo: {
+        faturamento: arred(faturamento),
+        custo: arred(custo),
+        lucroBruto: arred(lucroBruto),
+        gastos: arred(totalGastos),
+        lucroLiquido: arred(lucroBruto - totalGastos),
+        numeroVendas: vendas.length,
+      },
+      porCanal: agrupar('canalVenda'),
+      porPagamento: agrupar('formaPagamento'),
+      gastosPorCategoria,
     });
   } catch (erro) {
     next(erro);

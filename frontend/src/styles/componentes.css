@@ -1691,3 +1691,88 @@
 .numero-destaque > strong {
   display: block;
 }
+
+/* ==========================================================
+   META DO MÊS + PRODUTOS PARADOS + BARRAS DE RELATÓRIO
+   ========================================================== */
+.meta-card {
+  display: flex;
+  flex-direction: column;
+}
+.meta-valores {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.meta-valores strong {
+  font-size: var(--texto-numero-md);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.meta-valores span {
+  font-size: 13px;
+  color: var(--cor-texto-3);
+}
+.meta-barra {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--cor-superficie-3);
+  overflow: hidden;
+}
+.meta-preenchida {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cor-primaria);
+  transition: width 0.4s ease;
+}
+.meta-preenchida.completa {
+  background: var(--cor-lucro);
+}
+.meta-legenda {
+  font-size: 13px;
+  color: var(--cor-texto-2);
+  margin-top: 8px;
+}
+.meta-vazia {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.valor-parado {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cor-negativo);
+  flex: none;
+}
+
+/* Barras horizontais dos relatórios */
+.barras-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.barra-topo-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 5px;
+  font-size: 13.5px;
+}
+.barra-topo-linha strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.barra-trilho {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--cor-superficie-3);
+  overflow: hidden;
+}
+.barra-cheia {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}

@@ -6,7 +6,7 @@ import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
 import BalancoMensal from '../components/BalancoMensal.jsx';
-import { hojePorExtenso } from '../utils/datas.js';
+import { hojePorExtenso, inicioDoMes, fimDoMes, mesAtual } from '../utils/datas.js';
 
 /** Card de número do painel. "positiva" pinta o valor de verde (lucro). */
 function Metrica({ icone, rotulo, valor, positiva = false }) {
@@ -31,8 +31,16 @@ export default function Painel() {
   const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
+    const { ano, mes } = mesAtual();
+    const inicioSemana = new Date(Date.now() - 7 * 86400000);
     api
-      .get('/estatisticas')
+      .get('/estatisticas', {
+        params: {
+          inicioMes: inicioDoMes(ano, mes).toISOString(),
+          fimMes: fimDoMes(ano, mes).toISOString(),
+          inicioSemana: inicioSemana.toISOString(),
+        },
+      })
       .then(({ data }) => setDados(data))
       .catch((e) => setErro(lerErro(e)));
   }, [recarga]);
@@ -47,11 +55,13 @@ export default function Painel() {
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>;
   if (!dados) return <Carregando texto="Calculando seus números..." />;
 
-  const { resumo, estoqueBaixo, maisLucrativos } = dados;
+  const { resumo, estoqueBaixo, maisLucrativos, meta, semana, produtosParados = [] } = dados;
 
   /* Quantos dias faltam do teste grátis? */
   const fim = usuario?.plano?.fimTeste ? new Date(usuario.plano.fimTeste) : null;
   const diasRestantes = fim ? Math.ceil((fim - new Date()) / 86400000) : null;
+
+  const pct = meta?.percentual ?? null;
 
   return (
     <>
@@ -71,14 +81,98 @@ export default function Painel() {
       {usuario?.plano?.tipo === 'teste' && diasRestantes !== null && diasRestantes <= 7 && (
         <Aviso tipo="alerta">
           <Icone nome="alerta" />
-          <span>
-            Seu teste grátis termina em {diasRestantes} dia(s). Cada pessoa indicada adiciona 7 dias.
-          </span>
+          <span>Seu teste grátis termina em {diasRestantes} dia(s). Cada pessoa indicada adiciona 7 dias.</span>
         </Aviso>
       )}
 
-      {/* O balanço do mês vem primeiro: e o que você olha todo dia. */}
+      {/* Meta do mês + resumo da semana */}
+      <div className="grade-dois" style={{ marginBottom: 14 }}>
+        <section className="cartao meta-card">
+          <h2 className="titulo-secao">
+            <Icone nome="grafico" /> Meta do mês
+          </h2>
+          {meta?.alvo > 0 ? (
+            <>
+              <div className="meta-valores">
+                <strong className="verde">{dinheiro(meta.lucroMes)}</strong>
+                <span>de {dinheiro(meta.alvo)}</span>
+              </div>
+              <div className="meta-barra">
+                <div
+                  className={`meta-preenchida ${pct >= 100 ? 'completa' : ''}`}
+                  style={{ width: `${Math.min(100, pct)}%` }}
+                />
+              </div>
+              <p className="meta-legenda">
+                {pct >= 100 ? '🎉 Meta batida!' : `${pct}% da meta — faltam ${dinheiro(Math.max(0, meta.alvo - meta.lucroMes))}`}
+              </p>
+            </>
+          ) : (
+            <div className="meta-vazia">
+              <p className="texto-suave">Você ainda não definiu uma meta de lucro para o mês.</p>
+              <Link to="/perfil" className="btn btn-secundario btn-pequeno">
+                <Icone nome="grafico" /> Definir meta
+              </Link>
+            </div>
+          )}
+        </section>
+
+        <section className="cartao">
+          <h2 className="titulo-secao">
+            <Icone nome="calendario" /> Últimos 7 dias
+          </h2>
+          <ul className="lista-dados">
+            <li>
+              <span>Lucro</span>
+              <strong className="verde">{dinheiro(semana?.lucro || 0)}</strong>
+            </li>
+            <li>
+              <span>Vendas</span>
+              <strong>{semana?.vendas || 0}</strong>
+            </li>
+            <li>
+              <span>Unidades vendidas</span>
+              <strong>{semana?.unidades || 0}</strong>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      {/* O balanço do mês */}
       <BalancoMensal />
+
+      {/* Produtos parados */}
+      {produtosParados.length > 0 && (
+        <section className="cartao" style={{ marginTop: 14 }}>
+          <h2 className="titulo-secao">
+            <Icone nome="alerta" /> Produtos parados
+            <span className="etiqueta etiqueta-negativo">{produtosParados.length}</span>
+          </h2>
+          <p className="texto-suave" style={{ marginBottom: 12 }}>
+            Com estoque, mas sem vender há {dados.diasProdutoParado}+ dias. Que tal uma promoção ou um post?
+          </p>
+          <div className="lista-ranking">
+            {produtosParados.map((p) => (
+              <div key={p.id} className="item-ranking">
+                {p.fotoUrl ? (
+                  <img src={urlImagem(p.fotoUrl)} alt={p.nome} />
+                ) : (
+                  <div className="sem-foto-mini">
+                    <Icone nome="camera" />
+                  </div>
+                )}
+                <div className="info-ranking">
+                  <strong>{p.nome}</strong>
+                  <small>{p.quantidadeEstoque} em estoque</small>
+                </div>
+                <span className="valor-parado">
+                  {p.nuncaVendido ? 'Nunca vendido' : `há ${p.diasSemVender} dias`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <h2 className="titulo-bloco">
         Desde o começo

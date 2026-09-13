@@ -38,6 +38,10 @@ const userSchema = new mongoose.Schema(
     slug: { type: String, unique: true, index: true },
     catalogoAtivo: { type: Boolean, default: true },
 
+    // ---------- PREFERÊNCIAS (Bloco A, item 5) ----------
+    metaLucroMensal: { type: Number, default: 0, min: 0 }, // 0 = sem meta definida
+    diasProdutoParado: { type: Number, default: 30, min: 1, max: 365 },
+
     // ---------- MODELO DE NEGÓCIO (funcionalidade futura) ----------
     plano: {
       tipo: {

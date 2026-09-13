@@ -19,6 +19,7 @@ const PRINCIPAIS = [
 ];
 
 const SECUNDARIOS = [
+  { para: '/relatorios', icone: 'grafico', texto: 'Relatórios', curto: 'Relatórios' },
   { para: '/gastos', icone: 'gasto', texto: 'Gastos', curto: 'Gastos' },
   { para: '/galeria', icone: 'imagem', texto: 'Galeria', curto: 'Galeria' },
   { para: '/comunidade', icone: 'grupos', texto: 'Comunidade', curto: 'Grupos' },

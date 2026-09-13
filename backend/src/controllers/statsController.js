@@ -1,13 +1,17 @@
 import Product from '../models/Product.js';
+import Sale from '../models/Sale.js';
 
 /**
  * DASHBOARD PRIVADO (funcionalidade 3)
- * GET /api/estatisticas
- * Somente o dono ve estes números - o filtro { dono: req.user._id } garante isso.
+ * GET /api/estatisticas?inicioMes=&fimMes=&inicioSemana=
+ * As datas vêm do frontend, calculadas no fuso de quem usa (mês/semana
+ * não "viram" na hora errada). Sem elas, o servidor calcula por conta própria.
+ * Somente o dono vê estes números - o filtro { dono: req.user._id } garante isso.
  */
 export const estatisticas = async (req, res, next) => {
   try {
-    const produtos = await Product.find({ dono: req.user._id });
+    const donoId = req.user._id;
+    const produtos = await Product.find({ dono: donoId });
 
     const inicio = {
       totalProdutos: 0,
@@ -59,6 +63,69 @@ export const estatisticas = async (req, res, next) => {
 
     const arred = (n) => Number(n.toFixed(2));
 
+    /* ---------- Datas (do frontend, no fuso do usuário; senão, do servidor) ---------- */
+    const agora = new Date();
+    const inicioMes = req.query.inicioMes
+      ? new Date(req.query.inicioMes)
+      : new Date(agora.getFullYear(), agora.getMonth(), 1);
+    const fimMes = req.query.fimMes
+      ? new Date(req.query.fimMes)
+      : new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
+    const inicioSemana = req.query.inicioSemana
+      ? new Date(req.query.inicioSemana)
+      : new Date(agora.getTime() - 7 * 86400000);
+
+    /* ---------- Meta do mês (em lucro) e resumo da semana ---------- */
+    const [vendasMes, vendasSemana] = await Promise.all([
+      Sale.find({ dono: donoId, data: { $gte: inicioMes, $lt: fimMes } }).select('lucro').lean(),
+      Sale.find({ dono: donoId, data: { $gte: inicioSemana } }).select('lucro quantidade').lean(),
+    ]);
+
+    const lucroMes = vendasMes.reduce((s, v) => s + v.lucro, 0);
+    const alvo = req.user.metaLucroMensal || 0;
+    const meta = {
+      alvo: arred(alvo),
+      lucroMes: arred(lucroMes),
+      percentual: alvo > 0 ? Math.min(999, Math.round((lucroMes / alvo) * 100)) : null,
+    };
+
+    const semana = {
+      desde: inicioSemana,
+      lucro: arred(vendasSemana.reduce((s, v) => s + v.lucro, 0)),
+      vendas: vendasSemana.length,
+      unidades: vendasSemana.reduce((s, v) => s + v.quantidade, 0),
+    };
+
+    /* ---------- Produtos parados (com estoque, sem vender há N dias) ---------- */
+    const diasParado = req.user.diasProdutoParado || 30;
+    const limite = new Date(agora.getTime() - diasParado * 86400000);
+
+    const comEstoque = produtos.filter((p) => p.quantidadeEstoque > 0);
+    const ultimasVendas = await Sale.aggregate([
+      { $match: { dono: donoId, produto: { $in: comEstoque.map((p) => p._id) } } },
+      { $group: { _id: '$produto', ultima: { $max: '$data' } } },
+    ]);
+    const mapaUltima = new Map(ultimasVendas.map((u) => [String(u._id), u.ultima]));
+
+    const produtosParados = comEstoque
+      .map((p) => {
+        const ultima = mapaUltima.get(String(p._id));
+        const referencia = ultima || p.createdAt; // nunca vendido: conta do cadastro
+        return {
+          id: p._id,
+          nome: p.nome,
+          fotoUrl: p.fotoUrl,
+          quantidadeEstoque: p.quantidadeEstoque,
+          nuncaVendido: !ultima,
+          diasSemVender: Math.floor((agora - new Date(referencia)) / 86400000),
+          referencia,
+        };
+      })
+      .filter((p) => new Date(p.referencia) < limite)
+      .sort((a, b) => b.diasSemVender - a.diasSemVender)
+      .slice(0, 10)
+      .map(({ referencia, ...resto }) => resto);
+
     res.json({
       resumo: {
         lucroTotal: arred(r.lucroRealizado),
@@ -73,6 +140,10 @@ export const estatisticas = async (req, res, next) => {
       },
       estoqueBaixo,
       maisLucrativos,
+      meta,
+      semana,
+      produtosParados,
+      diasProdutoParado: diasParado,
     });
   } catch (erro) {
     next(erro);

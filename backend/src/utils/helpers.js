@@ -49,6 +49,8 @@ export const usuarioPublico = (u) => ({
   loja: u.loja,
   plano: u.plano,
   catalogoAtivo: u.catalogoAtivo,
+  metaLucroMensal: u.metaLucroMensal || 0,
+  diasProdutoParado: u.diasProdutoParado || 30,
   codigoIndicacao: u.codigoIndicacao,
   totalIndicacoes: u.totalIndicacoes,
   diasBonus: u.diasBonus,

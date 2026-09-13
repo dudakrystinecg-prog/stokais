@@ -115,6 +115,8 @@ export default function Perfil() {
     descricao: usuario?.loja?.descricao || '',
     corTema: normalizarHex(usuario?.loja?.corTema) || COR_PADRAO,
     catalogoAtivo: usuario?.catalogoAtivo !== false,
+    metaLucroMensal: usuario?.metaLucroMensal ? String(usuario.metaLucroMensal).replace('.', ',') : '',
+    diasProdutoParado: usuario?.diasProdutoParado || 30,
   });
 
   const [erro, setErro] = useState('');
@@ -140,6 +142,8 @@ export default function Perfil() {
       const { data } = await api.put('/auth/perfil', {
         nome: form.nome,
         catalogoAtivo: form.catalogoAtivo,
+        metaLucroMensal: form.metaLucroMensal,
+        diasProdutoParado: form.diasProdutoParado,
         loja: {
           nome: form.nomeLoja,
           whatsapp: form.whatsapp,
@@ -280,6 +284,33 @@ export default function Perfil() {
             <input type="checkbox" checked={form.catalogoAtivo} onChange={mudar('catalogoAtivo')} />
             <span>Catálogo público ativo</span>
           </label>
+
+          <h3 className="titulo-secao" style={{ marginTop: 22 }}>
+            <Icone nome="grafico" /> Preferências do painel
+          </h3>
+          <div className="linha-campos">
+            <div className="campo">
+              <label>Meta de lucro do mês (R$)</label>
+              <input
+                inputMode="decimal"
+                value={form.metaLucroMensal}
+                onChange={mudar('metaLucroMensal')}
+                placeholder="Ex: 2000"
+              />
+              <p className="dica">Deixe vazio para não usar meta.</p>
+            </div>
+            <div className="campo">
+              <label>Produto "parado" após quantos dias sem vender?</label>
+              <input
+                type="number"
+                min="1"
+                max="365"
+                value={form.diasProdutoParado}
+                onChange={mudar('diasProdutoParado')}
+              />
+              <p className="dica">Só conta produtos que ainda têm estoque.</p>
+            </div>
+          </div>
 
           <button type="submit" className="btn btn-primario btn-bloco" disabled={salvando}>
             {salvando ? 'Salvando...' : 'Salvar alterações'}

@@ -114,6 +114,16 @@ export const atualizarPerfil = async (req, res, next) => {
     if (nome) usuario.nome = nome;
     if (typeof catalogoAtivo === 'boolean') usuario.catalogoAtivo = catalogoAtivo;
 
+    // Preferências (Bloco A, item 5): meta de lucro e dias para "produto parado".
+    if (req.body.metaLucroMensal !== undefined) {
+      const meta = Number(String(req.body.metaLucroMensal).replace(',', '.'));
+      usuario.metaLucroMensal = Number.isFinite(meta) && meta > 0 ? meta : 0;
+    }
+    if (req.body.diasProdutoParado !== undefined) {
+      const dias = parseInt(req.body.diasProdutoParado, 10);
+      if (Number.isFinite(dias)) usuario.diasProdutoParado = Math.min(365, Math.max(1, dias));
+    }
+
     if (loja && typeof loja === 'object') {
       // A cor vai parar no estilo da página pública: so aceita #RRGGBB, nada mais.
       if (loja.corTema !== undefined) {
