@@ -12,7 +12,7 @@ catálogo público compartilhável e catálogo em PDF para enviar por WhatsApp.
 ## Como o projeto está organizado
 
 ```
-meu-app-negocio/                (pasta local; o produto se chama Stokais)
+stokais/
 │
 ├── backend/                  ← A API (faz as contas, guarda os dados)
 │   ├── src/
