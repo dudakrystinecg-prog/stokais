@@ -5,18 +5,20 @@ import { gerarCatalogoPdf } from '../utils/gerarPdf.js';
 import { temaDoCatalogo } from '../utils/cores.js';
 import { contem } from '../utils/texto.js';
 import Carregando from '../components/Carregando.jsx';
+import Modal from '../components/Modal.jsx';
 import Icone from '../components/Icone.jsx';
 import { MarcaStokais } from '../components/Logo.jsx';
 
 /**
- * CATÁLOGO PÚBLICO
+ * CATÁLOGO PÚBLICO + CARRINHO (Bloco B, item 1)
  * Não exige login. É o que o cliente vê ao abrir o link.
- * Pensado primeiro para o celular: 2 produtos por linha, busca e
- * categorias fixas no topo e botão de WhatsApp sempre à mão.
  *
- * Visual: base neutra escura + a cor de destaque da loja SOMENTE na
- * faixa do topo, nos preços e nos botões de contato.
- * Os dados vêm da rota pública: nome, foto, preço de venda e descrição.
+ * O cliente monta um carrinho (vários itens, quantidades) e finaliza
+ * mandando UM pedido no WhatsApp da loja, com a lista, o total e uma
+ * observação opcional. Não há pagamento nem entrega na tela — isso a
+ * loja combina na conversa.
+ *
+ * O carrinho fica no navegador do cliente (localStorage), por loja.
  */
 export default function CatalogoPublico() {
   const { slug } = useParams();
@@ -25,6 +27,12 @@ export default function CatalogoPublico() {
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState('Todas');
   const [gerando, setGerando] = useState(false);
+
+  const [carrinho, setCarrinho] = useState([]); // [{ id, nome, preco, qtd }]
+  const [carrinhoAberto, setCarrinhoAberto] = useState(false);
+  const [observacao, setObservacao] = useState('');
+
+  const chaveCarrinho = `stokais:carrinho:${slug}`;
 
   useEffect(() => {
     api
@@ -36,10 +44,48 @@ export default function CatalogoPublico() {
       .catch((e) => setErro(lerErro(e)));
   }, [slug]);
 
+  /* Recupera o carrinho salvo neste navegador. */
+  useEffect(() => {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(chaveCarrinho) || '[]');
+      if (Array.isArray(salvo)) setCarrinho(salvo);
+    } catch {
+      /* sem carrinho salvo */
+    }
+  }, [chaveCarrinho]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(chaveCarrinho, JSON.stringify(carrinho));
+    } catch {
+      /* navegador sem armazenamento: segue sem salvar */
+    }
+  }, [carrinho, chaveCarrinho]);
+
   const categorias = useMemo(() => {
     const lista = [...new Set((dados?.produtos || []).map((p) => p.categoria).filter((c) => c && c !== 'Geral'))];
     return lista.length > 1 ? ['Todas', ...lista.sort((a, b) => a.localeCompare(b, 'pt-BR'))] : [];
   }, [dados]);
+
+  const qtdPorId = useMemo(() => Object.fromEntries(carrinho.map((i) => [i.id, i.qtd])), [carrinho]);
+  const totalItens = carrinho.reduce((s, i) => s + i.qtd, 0);
+  const totalValor = carrinho.reduce((s, i) => s + i.preco * i.qtd, 0);
+
+  const adicionar = (p) =>
+    setCarrinho((c) =>
+      c.some((i) => i.id === p._id)
+        ? c.map((i) => (i.id === p._id ? { ...i, qtd: i.qtd + 1 } : i))
+        : [...c, { id: p._id, nome: p.nome, preco: p.precoVenda, qtd: 1 }]
+    );
+
+  const mudarQtd = (id, delta) =>
+    setCarrinho((c) =>
+      c
+        .map((i) => (i.id === id ? { ...i, qtd: i.qtd + delta } : i))
+        .filter((i) => i.qtd > 0)
+    );
+
+  const removerItem = (id) => setCarrinho((c) => c.filter((i) => i.id !== id));
 
   if (erro) {
     return (
@@ -67,13 +113,19 @@ export default function CatalogoPublico() {
 
   const numeroWhats = String(loja.whatsapp || '').replace(/\D/g, '');
   const whatsComDdi = numeroWhats.length >= 12 ? numeroWhats : `55${numeroWhats}`;
-  const linkWhatsapp = (produto) => {
-    const texto = produto
-      ? `Olá! Tenho interesse no produto "${produto.nome}" (${dinheiro(produto.precoVenda)}).`
-      : `Olá! Vi seu catálogo e quero fazer um pedido.`;
-    return numeroWhats
+  const abrirWhatsapp = (texto) => {
+    const url = numeroWhats
       ? `https://wa.me/${whatsComDdi}?text=${encodeURIComponent(texto)}`
       : `https://wa.me/?text=${encodeURIComponent(texto)}`;
+    window.open(url, '_blank', 'noopener');
+  };
+
+  /* Monta a mensagem do pedido para o WhatsApp da loja. */
+  const finalizarPedido = () => {
+    const linhas = carrinho.map((i) => `• ${i.qtd}x ${i.nome} — ${dinheiro(i.preco * i.qtd)}`);
+    let texto = `Olá! Quero fazer um pedido na ${loja.nome}:\n\n${linhas.join('\n')}\n\n*Total: ${dinheiro(totalValor)}*`;
+    if (observacao.trim()) texto += `\n\nObservação: ${observacao.trim()}`;
+    abrirWhatsapp(texto);
   };
 
   const baixarPdf = async () => {
@@ -104,7 +156,7 @@ export default function CatalogoPublico() {
 
           <div className="catalogo-contatos">
             {loja.whatsapp && (
-              <a href={linkWhatsapp()} target="_blank" rel="noreferrer">
+              <a href={`https://wa.me/${whatsComDdi}`} target="_blank" rel="noreferrer">
                 <Icone nome="mensagem" /> {loja.whatsapp}
               </a>
             )}
@@ -206,9 +258,21 @@ export default function CatalogoPublico() {
                   {/* SOMENTE o preço de venda. Custo e lucro não existem nesta tela. */}
                   <div className="preco-publico">{dinheiro(p.precoVenda)}</div>
 
-                  <a href={linkWhatsapp(p)} target="_blank" rel="noreferrer" className="btn btn-destaque btn-pedir">
-                    <Icone nome="mensagem" /> <span>Pedir</span>
-                  </a>
+                  {qtdPorId[p._id] ? (
+                    <div className="qtd-stepper" aria-label={`Quantidade de ${p.nome}`}>
+                      <button onClick={() => mudarQtd(p._id, -1)} aria-label="Diminuir">
+                        <Icone nome="menos" />
+                      </button>
+                      <span>{qtdPorId[p._id]}</span>
+                      <button onClick={() => mudarQtd(p._id, 1)} aria-label="Aumentar">
+                        <Icone nome="mais" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button className="btn btn-destaque btn-pedir" onClick={() => adicionar(p)}>
+                      <Icone nome="mais" /> <span>Adicionar</span>
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -223,12 +287,91 @@ export default function CatalogoPublico() {
         </a>
       </footer>
 
-      {numeroWhats && (
-        <a className="whatsapp-flutuante" href={linkWhatsapp()} target="_blank" rel="noreferrer" aria-label="Falar no WhatsApp">
-          <Icone nome="mensagem" />
-          <span>Fazer pedido</span>
-        </a>
+      {/* Botão flutuante: carrinho (se tem itens) ou contato geral */}
+      {totalItens > 0 ? (
+        <button className="carrinho-flutuante" onClick={() => setCarrinhoAberto(true)}>
+          <span className="carrinho-contagem">
+            <Icone nome="carrinho" />
+            {totalItens}
+          </span>
+          <span>Ver pedido</span>
+          <strong>{dinheiro(totalValor)}</strong>
+        </button>
+      ) : (
+        numeroWhats && (
+          <button
+            className="whatsapp-flutuante"
+            onClick={() => abrirWhatsapp(`Olá! Vi o catálogo da ${loja.nome} e quero fazer um pedido.`)}
+          >
+            <Icone nome="mensagem" />
+            <span>Falar no WhatsApp</span>
+          </button>
+        )
       )}
+
+      {/* Carrinho */}
+      <Modal aberto={carrinhoAberto} titulo="Seu pedido" aoFechar={() => setCarrinhoAberto(false)}>
+        {carrinho.length === 0 ? (
+          <div className="vazio" style={{ padding: '24px 12px' }}>
+            <div className="vazio-icone">
+              <Icone nome="carrinho" />
+            </div>
+            <p>Seu carrinho está vazio.</p>
+          </div>
+        ) : (
+          <>
+            <div className="carrinho-lista">
+              {carrinho.map((i) => (
+                <div key={i.id} className="carrinho-item">
+                  <div className="carrinho-item-info">
+                    <strong>{i.nome}</strong>
+                    <small>{dinheiro(i.preco)} cada</small>
+                  </div>
+                  <div className="qtd-stepper pequeno">
+                    <button onClick={() => mudarQtd(i.id, -1)} aria-label="Diminuir">
+                      <Icone nome="menos" />
+                    </button>
+                    <span>{i.qtd}</span>
+                    <button onClick={() => mudarQtd(i.id, 1)} aria-label="Aumentar">
+                      <Icone nome="mais" />
+                    </button>
+                  </div>
+                  <span className="carrinho-item-total">{dinheiro(i.preco * i.qtd)}</span>
+                  <button className="desfazer" onClick={() => removerItem(i.id)} aria-label="Remover">
+                    <Icone nome="lixeira" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="campo" style={{ marginTop: 16 }}>
+              <label>Observação (opcional)</label>
+              <textarea
+                value={observacao}
+                onChange={(e) => setObservacao(e.target.value)}
+                placeholder='Ex: "quero para sexta", "tem em outra cor?"'
+                maxLength={500}
+                rows={2}
+              />
+            </div>
+
+            <div className="carrinho-total">
+              <span>Total</span>
+              <strong>{dinheiro(totalValor)}</strong>
+            </div>
+
+            <button className="btn btn-destaque btn-grande btn-bloco" onClick={finalizarPedido}>
+              <Icone nome="mensagem" /> Enviar pedido no WhatsApp
+            </button>
+            <p className="dica" style={{ textAlign: 'center' }}>
+              O pedido abre no WhatsApp para você conferir antes de enviar. Pagamento e entrega são combinados na conversa.
+            </p>
+            <button className="btn btn-fantasma btn-bloco btn-pequeno" onClick={() => setCarrinho([])}>
+              Limpar carrinho
+            </button>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }
