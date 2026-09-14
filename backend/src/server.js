@@ -88,7 +88,20 @@ app.get('/api/saude', (req, res) => {
 /* --- Diagnóstico: devolve o IP que o servidor enxerga para QUEM abriu (e só isso).
    Serve para conferir, depois de publicar, que o limite de tentativas e o aceite do
    regulamento estão lendo o IP verdadeiro da pessoa, e não o do Render. --- */
-app.get('/api/meu-ip', (req, res) => res.json({ ip: req.ip }));
+app.get('/api/meu-ip', (req, res) => {
+  // DIAGNÓSTICO TEMPORÁRIO: mostra a quem abriu por quais intermediários a requisição passou.
+  // Será trocado pela leitura correta do IP assim que a cadeia do Render for conhecida.
+  const h = req.headers;
+  res.json({
+    ip: req.ip,
+    ips: req.ips,
+    socket: req.socket.remoteAddress,
+    xForwardedFor: h['x-forwarded-for'] || null,
+    cfConnectingIp: h['cf-connecting-ip'] || null,
+    trueClientIp: h['true-client-ip'] || null,
+    xRealIp: h['x-real-ip'] || null,
+  });
+});
 
 /* --- Todas as rotas do app --- */
 app.use('/api', rotas);
