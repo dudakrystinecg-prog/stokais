@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { gerarCatalogoPdf } from '../utils/gerarPdf.js';
 import { PALETA_DESTAQUE, COR_PADRAO, normalizarHex, temaDoCatalogo } from '../utils/cores.js';
 import { MARCOS_INDICACAO, proximoMarco } from '../utils/marcos.js';
+import { plural } from '../utils/texto.js';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
 import CompartilharCatalogo from '../components/CompartilharCatalogo.jsx';
@@ -437,7 +438,7 @@ export default function Perfil() {
 
               {usuario?.bonusUpgradeMeses > 0 && (
                 <p className="dica" style={{ marginTop: 12 }}>
-                  Você tem {usuario.bonusUpgradeMeses} mês(es) de upgrade de plano guardado(s) — será
+                  Você tem {plural(usuario.bonusUpgradeMeses, 'mês', 'meses')} de upgrade de plano guardado — será
                   aplicado quando os planos entrarem.
                 </p>
               )}

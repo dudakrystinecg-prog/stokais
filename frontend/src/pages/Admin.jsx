@@ -3,6 +3,7 @@ import { api, lerErro } from '../api/client.js';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
+import { plural } from '../utils/texto.js';
 
 const ROTULO_PLANO = {
   teste: 'Em teste',
@@ -115,7 +116,7 @@ export default function Admin() {
           <Icone nome="parceiro" /> Parceiros
           {parceiros.some((p) => p.status === 'pendente') && (
             <span className="etiqueta etiqueta-primaria">
-              {parceiros.filter((p) => p.status === 'pendente').length} pendente(s)
+              {plural(parceiros.filter((p) => p.status === 'pendente').length, 'pendente', 'pendentes')}
             </span>
           )}
         </h2>

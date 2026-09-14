@@ -15,6 +15,10 @@
 .vermelho {
   color: var(--cor-negativo);
 }
+/* Mantém um grupo junto na mesma linha (ex.: "2 x R$ 27,90", "13/09 às 19:32"). */
+.sem-quebra {
+  white-space: nowrap;
+}
 
 .titulo-secao {
   font-size: 15px;
@@ -179,12 +183,16 @@
   min-width: 0;
 }
 .info-ranking strong {
-  display: block;
   font-size: 14px;
   font-weight: 500;
+  /* nome quebra em até 2 linhas; só corta com ... se passar disso */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 .info-ranking small {
   color: var(--cor-texto-3);
@@ -991,7 +999,8 @@
 }
 .galeria-acoes .btn {
   flex: 1;
-  min-width: 110px;
+  /* nunca menor que o próprio texto; se não couber, o botão desce de linha */
+  min-width: max-content;
 }
 
 /* ---------- TABELA DO ADMIN ---------- */
@@ -1303,12 +1312,16 @@
   min-width: 0;
 }
 .venda-info strong {
-  display: block;
   font-size: 14px;
   font-weight: 500;
+  /* nome quebra em até 2 linhas; só corta com ... se passar disso */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 .venda-info small {
   font-size: 12px;
@@ -1606,12 +1619,16 @@
   min-width: 0;
 }
 .cliente-texto strong {
-  display: block;
   font-size: 15px;
   font-weight: 600;
+  /* nome quebra em até 2 linhas; só corta com ... se passar disso */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 .cliente-texto small {
   display: block;
@@ -1877,12 +1894,16 @@
   min-width: 0;
 }
 .carrinho-item-info strong {
-  display: block;
   font-size: 14px;
   font-weight: 600;
+  /* nome quebra em até 2 linhas; só corta com ... se passar disso */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 .carrinho-item-info small {
   font-size: 12px;

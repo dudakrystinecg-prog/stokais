@@ -7,6 +7,8 @@ import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
 import BalancoMensal from '../components/BalancoMensal.jsx';
 import { hojePorExtenso, inicioDoMes, fimDoMes, mesAtual } from '../utils/datas.js';
+import { plural } from '../utils/texto.js';
+import { MARCOS_INDICACAO } from '../utils/marcos.js';
 
 /** Card de número do painel. "positiva" pinta o valor de verde (lucro). */
 function Metrica({ icone, rotulo, valor, positiva = false }) {
@@ -81,7 +83,10 @@ export default function Painel() {
       {usuario?.plano?.tipo === 'teste' && diasRestantes !== null && diasRestantes <= 7 && (
         <Aviso tipo="alerta">
           <Icone nome="alerta" />
-          <span>Seu teste grátis termina em {diasRestantes} dia(s). Cada pessoa indicada adiciona 7 dias.</span>
+          <span>
+            Seu teste grátis termina em {plural(diasRestantes, 'dia', 'dias')}. Indicando{' '}
+            {MARCOS_INDICACAO[0].indicados} pessoas você ganha {MARCOS_INDICACAO[0].rotulo}.
+          </span>
         </Aviso>
       )}
 

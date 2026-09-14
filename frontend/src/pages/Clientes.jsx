@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api, lerErro, dinheiro } from '../api/client.js';
-import { contem } from '../utils/texto.js';
+import { contem, plural } from '../utils/texto.js';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Modal from '../components/Modal.jsx';
@@ -109,7 +109,7 @@ export default function Clientes() {
       <div className="cabecalho-pagina">
         <div>
           <h1>Clientes</h1>
-          <p>{clientes.length} cliente(s) cadastrado(s)</p>
+          <p>{plural(clientes.length, 'cliente cadastrado', 'clientes cadastrados')}</p>
         </div>
         <button className="btn btn-primario" onClick={abrirNovo}>
           <Icone nome="mais" /> Novo cliente

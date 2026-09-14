@@ -5,6 +5,7 @@ import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Modal from '../components/Modal.jsx';
 import Icone from '../components/Icone.jsx';
+import { plural } from '../utils/texto.js';
 
 const FORM_VAZIO = { titulo: '', legenda: '', categoria: '', tags: '' };
 
@@ -204,7 +205,7 @@ export default function Galeria() {
                 </div>
 
                 {item.copias > 0 && (
-                  <small className="texto-suave">Copiada {item.copias} vez(es) pela comunidade</small>
+                  <small className="texto-suave">Copiada {plural(item.copias, 'vez', 'vezes')} pela comunidade</small>
                 )}
               </div>
             </article>

@@ -257,14 +257,14 @@
     white-space: nowrap;
   }
 
+  /* Em telas largas o conteúdo fica numa coluna de no máximo 1120px, centralizada
+     pelo PRÓPRIO espaçamento lateral da área (e não por margem automática em cada
+     bloco). Antes, qualquer bloco com "margin: 30px 0" anulava a centralização e
+     grudava na esquerda — foi o que aconteceu com os títulos "Desde o começo". */
   .conteudo {
     margin-left: var(--largura-menu-desktop);
-    padding: 32px 36px 56px;
+    padding: 32px max(36px, calc((100% - var(--largura-menu-desktop) - 1120px) / 2)) 56px;
     max-width: none;
-  }
-  .conteudo > * {
-    max-width: 1120px;
-    margin-inline: auto;
   }
 }
 

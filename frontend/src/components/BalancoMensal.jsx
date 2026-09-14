@@ -11,6 +11,7 @@ import {
   dataHora,
   diaDoMes,
 } from '../utils/datas.js';
+import { plural } from '../utils/texto.js';
 import Aviso from './Aviso.jsx';
 import Modal from './Modal.jsx';
 import Icone from './Icone.jsx';
@@ -230,7 +231,7 @@ export default function BalancoMensal() {
                     )}
                     <div className="info-ranking">
                       <strong>{p.nome}</strong>
-                      <small>{p.unidades} unidade(s)</small>
+                      <small>{plural(p.unidades, 'unidade', 'unidades')}</small>
                     </div>
                     <span className="valor-ranking">{dinheiro(p.lucro)}</span>
                   </div>
@@ -251,7 +252,8 @@ export default function BalancoMensal() {
                   <div className="venda-info">
                     <strong>{v.nomeProduto}</strong>
                     <small>
-                      {dataHora(v.data)} · {v.quantidade} x {dinheiro(v.precoVendaUnitario)}
+                      <span className="sem-quebra">{dataHora(v.data)}</span> ·{' '}
+                      <span className="sem-quebra">{v.quantidade} x {dinheiro(v.precoVendaUnitario)}</span>
                     </small>
                   </div>
                   <span className="venda-lucro">+{dinheiro(v.lucro)}</span>

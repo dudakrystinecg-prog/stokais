@@ -1,7 +1,7 @@
 import Product from '../models/Product.js';
 import Sale from '../models/Sale.js';
 import Client from '../models/Client.js';
-import { regexDeBusca } from '../utils/helpers.js';
+import { regexDeBusca, plural, reais } from '../utils/helpers.js';
 import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 import { CANAIS_VENDA, FORMAS_PAGAMENTO, normalizarOpcao } from '../utils/opcoesVenda.js';
 
@@ -144,7 +144,7 @@ export const registrarVenda = async (req, res, next) => {
 
     if (produto.quantidadeEstoque < quantidade) {
       return res.status(400).json({
-        erro: `Estoque insuficiente. Você tem apenas ${produto.quantidadeEstoque} unidade(s).`,
+        erro: `Estoque insuficiente. Você tem apenas ${plural(produto.quantidadeEstoque, 'unidade', 'unidades')}.`,
       });
     }
 
@@ -187,7 +187,7 @@ export const registrarVenda = async (req, res, next) => {
     res.json({
       produto,
       venda,
-      mensagem: `Venda registrada! Lucro desta venda: R$ ${(faturamento - custoTotal).toFixed(2)}`,
+      mensagem: `Venda registrada! Lucro desta venda: ${reais(faturamento - custoTotal)}`,
     });
   } catch (erro) {
     next(erro);

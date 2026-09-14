@@ -6,7 +6,7 @@ import Modal from '../components/Modal.jsx';
 import CartaoProduto from '../components/CartaoProduto.jsx';
 import FormularioProduto from '../components/FormularioProduto.jsx';
 import Icone from '../components/Icone.jsx';
-import { contem } from '../utils/texto.js';
+import { contem, plural } from '../utils/texto.js';
 import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
 import CompartilharCatalogo from '../components/CompartilharCatalogo.jsx';
 import CardProduto from '../components/CardProduto.jsx';
@@ -120,7 +120,7 @@ export default function Produtos() {
       <div className="cabecalho-pagina">
         <div>
           <h1>Meus produtos</h1>
-          <p>{produtos.length} produto(s) cadastrado(s)</p>
+          <p>{plural(produtos.length, 'produto cadastrado', 'produtos cadastrados')}</p>
         </div>
         <button className="btn btn-primario" onClick={abrirNovo}>
           <Icone nome="mais" /> Novo produto
@@ -199,7 +199,7 @@ export default function Produtos() {
               <strong>{vendendo.nome}</strong>
               <br />
               <small className="texto-suave">
-                {vendendo.quantidadeEstoque} unidade(s) disponível(is)
+                {plural(vendendo.quantidadeEstoque, 'unidade disponível', 'unidades disponíveis')}
               </small>
             </p>
 

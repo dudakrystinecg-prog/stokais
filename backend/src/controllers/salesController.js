@@ -1,6 +1,7 @@
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import Expense from '../models/Expense.js';
+import { plural } from '../utils/helpers.js';
 
 /** Arredonda para centavos. */
 const arred = (n) => Number((n || 0).toFixed(2));
@@ -255,7 +256,7 @@ export const excluirVenda = async (req, res, next) => {
     await venda.deleteOne();
     res.json({
       mensagem: produto
-        ? `Venda desfeita. ${venda.quantidade} unidade(s) voltaram para o estoque.`
+        ? `Venda desfeita. ${plural(venda.quantidade, 'unidade voltou', 'unidades voltaram')} para o estoque.`
         : 'Venda desfeita.',
     });
   } catch (erro) {

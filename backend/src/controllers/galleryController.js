@@ -35,7 +35,7 @@ export const criarItemGaleria = async (req, res, next) => {
   try {
     const { titulo, legenda, categoria, tags } = req.body;
     if (!titulo || !titulo.trim()) {
-      return res.status(400).json({ erro: 'Informe um titulo.' });
+      return res.status(400).json({ erro: 'Informe um título.' });
     }
 
     imagem = req.file ? await salvarImagem(req.file.buffer, 'galeria') : null;

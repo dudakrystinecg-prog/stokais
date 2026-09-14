@@ -63,7 +63,7 @@ export const dataHora = (data) => {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const hh = String(d.getHours()).padStart(2, '0');
   const mi = String(d.getMinutes()).padStart(2, '0');
-  return `${dd}/${mm} as ${hh}:${mi}`;
+  return `${dd}/${mm} às ${hh}:${mi}`;
 };
 
 /** Data de hoje por extenso: "sabado, 13 de setembro" */

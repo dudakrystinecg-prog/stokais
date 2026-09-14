@@ -184,7 +184,7 @@ export default function Gastos() {
                       <div className="venda-info">
                         <strong>{g.descricao}</strong>
                         <small>
-                          {dataHora(g.data)} · {g.categoria}
+                          <span className="sem-quebra">{dataHora(g.data)}</span> · {g.categoria}
                         </small>
                       </div>
                       <span className="gasto-valor">−{dinheiro(g.valor)}</span>

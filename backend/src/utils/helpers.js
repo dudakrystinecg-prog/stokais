@@ -59,3 +59,10 @@ export const usuarioPublico = (u) => ({
   isAdmin: u.isAdmin,
   temAcesso: u.temAcesso(),
 });
+
+/** Número com a palavra no singular ou plural certo: plural(3, 'unidade', 'unidades') -> "3 unidades". */
+export const plural = (n, singular, formaPlural) => `${n} ${Number(n) === 1 ? singular : formaPlural}`;
+
+/** Valor em reais no formato brasileiro: 37.8 -> "R$ 37,80". */
+export const reais = (valor) =>
+  (Number(valor) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
