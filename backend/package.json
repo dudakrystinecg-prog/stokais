@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "testar-banco": "node testar-banco.js",
     "demo": "node semear-demo.js",
-    "demo:limpar": "node semear-demo.js --limpar"
+    "demo:limpar": "node semear-demo.js --limpar",
+    "conferir-producao": "node conferir-banco-producao.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
