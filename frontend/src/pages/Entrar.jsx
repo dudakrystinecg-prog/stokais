@@ -37,7 +37,7 @@ export default function Entrar() {
       } else {
         await entrar(form.email, form.senha);
       }
-      navegar('/', { replace: true });
+      navegar('/painel', { replace: true });
     } catch (e2) {
       setErro(lerErro(e2));
     } finally {

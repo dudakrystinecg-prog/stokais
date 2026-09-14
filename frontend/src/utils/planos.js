@@ -1,0 +1,116 @@
+/* ==========================================================
+   PLANOS DO STOKAIS — ARQUIVO ÚNICO DE EDIÇÃO
+   ----------------------------------------------------------
+   Este é O LUGAR para mexer em preço, nome e recursos dos planos.
+   Ele alimenta ao mesmo tempo:
+     • a landing page (página pública, seção "Planos")
+     • a tela de Planos dentro do app
+
+   Mudou aqui, muda nos dois lugares.
+
+   OBSERVAÇÃO: o pagamento ainda NÃO está ativo. Os botões de
+   assinatura ficam como "em breve". Quando a cobrança entrar,
+   é só ligar o botão — o resto já está pronto.
+   ========================================================== */
+
+/** Dias de teste grátis (precisa bater com o .env do servidor). */
+export const TESTE_DIAS = 15;
+export const TESTE_DIAS_PIONEIRO = 30; // para os 100 primeiros cadastros
+
+export const PLANOS = [
+  {
+    id: 'essencial',
+    nome: 'Essencial',
+    preco: 10,
+    resumo: 'Para quem está organizando o negócio pela primeira vez.',
+    paraQuem: 'Comecei agora',
+    limites: { produtos: 100 },
+    recursos: [
+      'Até 100 produtos cadastrados',
+      'Vendas ilimitadas',
+      'Lucro calculado automaticamente',
+      'Controle de estoque',
+      'Cadastro de clientes',
+      'Gastos do negócio',
+      'Relatório do mês',
+      'Sua loja online com pedido pelo WhatsApp',
+      'Cards de produto para as redes',
+    ],
+  },
+  {
+    id: 'profissional',
+    nome: 'Profissional',
+    preco: 29,
+    destaque: true,
+    resumo: 'Para quem já vende todo mês e quer crescer com controle.',
+    paraQuem: 'Já tenho giro',
+    limites: { produtos: null }, // null = ilimitado
+    recursos: [
+      'Tudo do Essencial, mais:',
+      'Produtos ilimitados',
+      'Metas de lucro por mês',
+      'Relatórios completos por canal e forma de pagamento',
+      'Desempenho da sua loja online',
+      'Catálogo em PDF para enviar',
+      'Programa Parceiro (indique e ganhe comissão)',
+      'Suporte com prioridade',
+    ],
+  },
+];
+
+/** Linhas da tabela de comparação da landing. */
+export const COMPARACAO = [
+  { recurso: 'Produtos cadastrados', essencial: 'Até 100', profissional: 'Ilimitados' },
+  { recurso: 'Vendas registradas', essencial: 'Ilimitadas', profissional: 'Ilimitadas' },
+  { recurso: 'Lucro automático por venda', essencial: true, profissional: true },
+  { recurso: 'Controle de estoque', essencial: true, profissional: true },
+  { recurso: 'Cadastro de clientes', essencial: true, profissional: true },
+  { recurso: 'Gastos do negócio', essencial: true, profissional: true },
+  { recurso: 'Loja online com pedido no WhatsApp', essencial: true, profissional: true },
+  { recurso: 'Cards de produto para redes', essencial: true, profissional: true },
+  { recurso: 'Relatório do mês', essencial: true, profissional: true },
+  { recurso: 'Relatórios por canal e pagamento', essencial: false, profissional: true },
+  { recurso: 'Metas de lucro', essencial: false, profissional: true },
+  { recurso: 'Desempenho da loja online', essencial: false, profissional: true },
+  { recurso: 'Catálogo em PDF', essencial: false, profissional: true },
+  { recurso: 'Programa Parceiro', essencial: false, profissional: true },
+  { recurso: 'Suporte com prioridade', essencial: false, profissional: true },
+];
+
+/** Perguntas frequentes da landing. */
+export const PERGUNTAS = [
+  {
+    p: 'Preciso instalar alguma coisa?',
+    r: 'Não. O Stokais abre direto no navegador do celular ou do computador. Você pode adicionar o atalho na tela inicial e usar como se fosse um aplicativo.',
+  },
+  {
+    p: 'Posso testar antes de pagar?',
+    r: `Pode. Você tem ${TESTE_DIAS} dias grátis com tudo liberado, sem precisar cadastrar cartão. Se não gostar, é só não continuar.`,
+  },
+  {
+    p: 'Eu já uso uma planilha. Vale a pena mudar?',
+    r: 'A planilha guarda o que você digitou. O Stokais faz a conta: baixa o estoque, calcula o lucro de cada venda e mostra o resultado do mês sem você somar nada.',
+  },
+  {
+    p: 'Preciso ter CNPJ?',
+    r: 'Não. Você pode usar o Stokais vendendo como pessoa física. O CNPJ só é exigido em um caso específico: para entrar no programa Parceiro e receber comissões.',
+  },
+  {
+    p: 'Como minha cliente compra?',
+    r: 'Você manda o link da sua loja. Ela escolhe os produtos, monta o carrinho e finaliza — o pedido chega no seu WhatsApp como mensagem. A venda continua sendo fechada por você, na conversa.',
+  },
+  {
+    p: 'Meus dados ficam seguros?',
+    r: 'Ficam guardados em servidor com acesso protegido por senha. Só você enxerga os seus produtos, suas vendas e seus clientes.',
+  },
+  {
+    p: 'Posso cancelar quando quiser?',
+    r: 'Pode, a qualquer momento, sem multa e sem precisar ligar para ninguém.',
+  },
+];
+
+/** Acha um plano pelo id (ex.: para saber em qual o usuário está). */
+export const acharPlano = (id) => PLANOS.find((p) => p.id === id) || PLANOS[0];
+
+/** Preço formatado como "R$ 10". */
+export const precoTexto = (plano) => `R$ ${String(plano.preco).replace('.', ',')}`;

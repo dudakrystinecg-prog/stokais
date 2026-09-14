@@ -1,11 +1,14 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext.jsx';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 
 import Layout from './components/Layout.jsx';
 import RotaPrivada from './components/RotaPrivada.jsx';
+import Carregando from './components/Carregando.jsx';
 
+import Landing from './pages/Landing.jsx';
 import Entrar from './pages/Entrar.jsx';
 import Painel from './pages/Painel.jsx';
+import Planos from './pages/Planos.jsx';
 import Produtos from './pages/Produtos.jsx';
 import Clientes from './pages/Clientes.jsx';
 import Gastos from './pages/Gastos.jsx';
@@ -18,8 +21,21 @@ import Admin from './pages/Admin.jsx';
 import CatalogoPublico from './pages/CatalogoPublico.jsx';
 
 /**
+ * A porta de entrada do endereço "/".
+ * - Visitante (sem login): vê a página de apresentação do Stokais.
+ * - Quem já está logado: vai direto para o painel.
+ */
+function Inicio() {
+  const { usuario, carregando } = useAuth();
+
+  // Sem crachá guardado, o AuthContext responde na hora — o visitante não espera.
+  if (carregando) return <Carregando texto="Carregando..." />;
+  return usuario ? <Navigate to="/painel" replace /> : <Landing />;
+}
+
+/**
  * O "mapa" do app: cada endereço leva a uma tela.
- * - /entrar e /catalogo/:slug são públicos
+ * - /, /entrar e /catalogo/:slug são públicos
  * - o resto exige login (fica dentro de <RotaPrivada>)
  */
 export default function App() {
@@ -28,6 +44,7 @@ export default function App() {
       <AuthProvider>
         <Routes>
           {/* --- Públicas --- */}
+          <Route path="/" element={<Inicio />} />
           <Route path="/entrar" element={<Entrar />} />
           <Route path="/catalogo/:slug" element={<CatalogoPublico />} />
 
@@ -39,8 +56,9 @@ export default function App() {
               </RotaPrivada>
             }
           >
-            <Route path="/" element={<Painel />} />
+            <Route path="/painel" element={<Painel />} />
             <Route path="/produtos" element={<Produtos />} />
+            <Route path="/planos" element={<Planos />} />
             <Route path="/clientes" element={<Clientes />} />
             <Route path="/gastos" element={<Gastos />} />
             <Route path="/relatorios" element={<Relatorios />} />
