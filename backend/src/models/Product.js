@@ -26,6 +26,9 @@ const productSchema = new mongoose.Schema(
     categoria: { type: String, default: 'Geral', trim: true },
     visivelNoCatalogo: { type: Boolean, default: true },
 
+    // Quantas vezes o produto entrou num pedido feito pelo catálogo (Bloco B, item 2).
+    pedidosCatalogo: { type: Number, default: 0 },
+
     // Marca registros criados pelo script de demonstração (npm run demo).
     demo: { type: Boolean, default: false },
   },

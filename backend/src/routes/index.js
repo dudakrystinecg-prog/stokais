@@ -24,6 +24,8 @@ router.post('/auth/login', auth.login);
 router.get('/publico/catalogo/:slug', publico.catalogoPublico);
 router.get('/publico/catalogo/:slug/meta', publico.metaTagsCatalogo);
 router.get('/publico/catalogo/:slug/og.jpg', publico.imagemPreviaCatalogo);
+router.post('/publico/catalogo/:slug/visita', publico.registrarVisita);
+router.post('/publico/catalogo/:slug/pedido', publico.registrarPedido);
 
 /* ============================================================
    ROTAS PRIVADAS - precisam de login (o "protegido" e o porteiro)
@@ -56,6 +58,7 @@ router.delete('/gastos/:id', protegido, assinaturaAtiva, gastos.excluirGasto);
 
 // --- Dashboard ---
 router.get('/estatisticas', protegido, assinaturaAtiva, stats.estatisticas);
+router.get('/catalogo/estatisticas', protegido, assinaturaAtiva, stats.estatisticasCatalogo);
 
 // --- Balanço mensal / histórico de vendas ---
 router.get('/vendas/balanco', protegido, assinaturaAtiva, vendas.balancoMensal);

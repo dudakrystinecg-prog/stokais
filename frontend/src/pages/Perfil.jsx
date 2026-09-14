@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { api, lerErro, dinheiro } from '../api/client.js';
+import { useState, useEffect } from 'react';
+import { api, lerErro, dinheiro, urlImagem } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { gerarCatalogoPdf } from '../utils/gerarPdf.js';
 import { PALETA_DESTAQUE, COR_PADRAO, normalizarHex, temaDoCatalogo } from '../utils/cores.js';
@@ -127,6 +127,14 @@ export default function Perfil() {
 
   const linkIndicacao = `${window.location.origin}/entrar?novo=1&indicacao=${usuario?.codigoIndicacao}`;
 
+  const [analytics, setAnalytics] = useState(null);
+  useEffect(() => {
+    api
+      .get('/catalogo/estatisticas')
+      .then(({ data }) => setAnalytics(data))
+      .catch(() => {});
+  }, []);
+
   const mudar = (campo) => (e) => {
     const valor = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     setForm((f) => ({ ...f, [campo]: valor }));
@@ -213,6 +221,54 @@ export default function Perfil() {
 
       {/* ---------- COMPARTILHAR O CATÁLOGO ---------- */}
       <CompartilharCatalogo aoBaixarPdf={baixarPdf} gerandoPdf={gerandoPdf} />
+
+      {/* ---------- DESEMPENHO DO CATÁLOGO ---------- */}
+      {analytics && (analytics.visitas30 > 0 || analytics.pedidos30 > 0) && (
+        <section className="cartao" style={{ marginTop: 14 }}>
+          <h2 className="titulo-secao">
+            <Icone nome="grafico" /> Desempenho do catálogo
+            <span className="texto-suave" style={{ fontWeight: 400, fontSize: 12 }}>últimos 30 dias</span>
+          </h2>
+          <div className="balanco-linha">
+            <div>
+              <small>Visitas</small>
+              <strong>{analytics.visitas30}</strong>
+            </div>
+            <div>
+              <small>Pedidos iniciados</small>
+              <strong>{analytics.pedidos30}</strong>
+            </div>
+            <div>
+              <small>Conversão</small>
+              <strong>{analytics.conversao != null ? `${analytics.conversao}%` : '—'}</strong>
+            </div>
+          </div>
+
+          {analytics.maisPedidos.length > 0 && (
+            <div className="balanco-secao">
+              <h3>Produtos mais pedidos</h3>
+              <div className="lista-ranking">
+                {analytics.maisPedidos.map((p, i) => (
+                  <div key={p.id} className="item-ranking">
+                    <span className="posicao">{i + 1}</span>
+                    {p.fotoUrl ? (
+                      <img src={urlImagem(p.fotoUrl)} alt={p.nome} />
+                    ) : (
+                      <div className="sem-foto-mini">
+                        <Icone nome="camera" />
+                      </div>
+                    )}
+                    <div className="info-ranking">
+                      <strong>{p.nome}</strong>
+                    </div>
+                    <span className="valor-ranking">{p.pedidos}x</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       <form onSubmit={salvar}>
         {/* ---------- COR DO CATÁLOGO ---------- */}

@@ -1,5 +1,6 @@
 import Product from '../models/Product.js';
 import Sale from '../models/Sale.js';
+import CatalogStat from '../models/CatalogStat.js';
 
 /**
  * DASHBOARD PRIVADO (funcionalidade 3)
@@ -144,6 +145,48 @@ export const estatisticas = async (req, res, next) => {
       semana,
       produtosParados,
       diasProdutoParado: diasParado,
+    });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/** Dia no horário de Brasília (UTC-3), como 'AAAA-MM-DD'. */
+const diaBRT = (quando = Date.now()) => new Date(quando - 3 * 3600 * 1000).toISOString().slice(0, 10);
+
+/**
+ * DESEMPENHO DO CATÁLOGO (Bloco B, item 2)
+ * GET /api/catalogo/estatisticas
+ * Visitas e pedidos dos últimos 30 dias + produtos mais pedidos.
+ */
+export const estatisticasCatalogo = async (req, res, next) => {
+  try {
+    const donoId = req.user._id;
+    const hoje = diaBRT();
+    const ha30 = diaBRT(Date.now() - 29 * 86400000);
+
+    const dias = await CatalogStat.find({ dono: donoId, dia: { $gte: ha30, $lte: hoje } })
+      .sort('dia')
+      .lean();
+
+    const visitas30 = dias.reduce((s, d) => s + d.visitas, 0);
+    const pedidos30 = dias.reduce((s, d) => s + d.pedidos, 0);
+    const visitasHoje = dias.find((d) => d.dia === hoje)?.visitas || 0;
+
+    const maisPedidos = await Product.find({ dono: donoId, pedidosCatalogo: { $gt: 0 } })
+      .sort('-pedidosCatalogo')
+      .limit(5)
+      .select('nome fotoUrl pedidosCatalogo')
+      .lean();
+
+    res.json({
+      visitas30,
+      pedidos30,
+      visitasHoje,
+      // taxa de conversão: quantos % das visitas viraram pedido iniciado
+      conversao: visitas30 > 0 ? Number(((pedidos30 / visitas30) * 100).toFixed(1)) : null,
+      porDia: dias.map((d) => ({ dia: d.dia, visitas: d.visitas, pedidos: d.pedidos })),
+      maisPedidos: maisPedidos.map((p) => ({ id: p._id, nome: p.nome, fotoUrl: p.fotoUrl, pedidos: p.pedidosCatalogo })),
     });
   } catch (erro) {
     next(erro);

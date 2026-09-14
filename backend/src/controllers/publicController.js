@@ -1,6 +1,10 @@
 import User from '../models/User.js';
 import Product from '../models/Product.js';
+import CatalogStat from '../models/CatalogStat.js';
 import { montarMetaTags, imagemDoCatalogo } from '../utils/metaCatalogo.js';
+
+/** Dia de hoje no horário de Brasília (UTC-3), como 'AAAA-MM-DD'. */
+export const diaBRT = (quando = Date.now()) => new Date(quando - 3 * 3600 * 1000).toISOString().slice(0, 10);
 
 /**
  * CATÁLOGO PÚBLICO (funcionalidade 4)
@@ -75,6 +79,61 @@ export const imagemPreviaCatalogo = async (req, res, next) => {
       .set('Content-Length', String(imagem.length))
       .set('Cache-Control', 'public, max-age=86400')
       .send(imagem);
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/** Acha o dono do catálogo pelo slug (loja ativa). Devolve o id ou null. */
+const donoDoCatalogo = async (slug) => {
+  const dono = await User.findOne({ slug, catalogoAtivo: true }).select('_id').lean();
+  return dono?._id || null;
+};
+
+/**
+ * REGISTRAR VISITA (Bloco B, item 2)
+ * POST /api/publico/catalogo/:slug/visita
+ * Só conta. A repetição no mesmo dia é evitada no navegador do cliente.
+ */
+export const registrarVisita = async (req, res, next) => {
+  try {
+    const donoId = await donoDoCatalogo(req.params.slug);
+    if (!donoId) return res.status(404).json({ erro: 'Catálogo não encontrado.' });
+
+    await CatalogStat.updateOne(
+      { dono: donoId, dia: diaBRT() },
+      { $inc: { visitas: 1 } },
+      { upsert: true }
+    );
+    res.json({ ok: true });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/**
+ * REGISTRAR PEDIDO INICIADO
+ * POST /api/publico/catalogo/:slug/pedido   body: { itens: [{ id, qtd }] }
+ * Conta o pedido e soma o interesse em cada produto (para "mais pedidos").
+ */
+export const registrarPedido = async (req, res, next) => {
+  try {
+    const donoId = await donoDoCatalogo(req.params.slug);
+    if (!donoId) return res.status(404).json({ erro: 'Catálogo não encontrado.' });
+
+    await CatalogStat.updateOne(
+      { dono: donoId, dia: diaBRT() },
+      { $inc: { pedidos: 1 } },
+      { upsert: true }
+    );
+
+    // Soma o interesse por produto (no máximo 50 itens, só os desta loja).
+    const itens = Array.isArray(req.body.itens) ? req.body.itens.slice(0, 50) : [];
+    const ids = itens.map((i) => i.id).filter((id) => /^[a-f0-9]{24}$/i.test(String(id)));
+    if (ids.length) {
+      await Product.updateMany({ _id: { $in: ids }, dono: donoId }, { $inc: { pedidosCatalogo: 1 } });
+    }
+    res.json({ ok: true });
   } catch (erro) {
     next(erro);
   }

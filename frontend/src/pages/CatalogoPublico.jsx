@@ -44,6 +44,22 @@ export default function CatalogoPublico() {
       .catch((e) => setErro(lerErro(e)));
   }, [slug]);
 
+  /* Conta a visita — uma vez por dia por navegador, e não conta se for a
+     própria dona olhando (quem está logada tem token). Só contagem, nada pessoal. */
+  useEffect(() => {
+    if (!slug) return;
+    try {
+      if (localStorage.getItem('token')) return; // é a dona vendo o próprio catálogo
+      const hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+      const chave = `stokais:visitou:${slug}:${hoje}`;
+      if (localStorage.getItem(chave)) return;
+      localStorage.setItem(chave, '1');
+    } catch {
+      /* sem armazenamento: registra mesmo assim */
+    }
+    api.post(`/publico/catalogo/${slug}/visita`).catch(() => {});
+  }, [slug]);
+
   /* Recupera o carrinho salvo neste navegador. */
   useEffect(() => {
     try {
@@ -125,6 +141,8 @@ export default function CatalogoPublico() {
     const linhas = carrinho.map((i) => `• ${i.qtd}x ${i.nome} — ${dinheiro(i.preco * i.qtd)}`);
     let texto = `Olá! Quero fazer um pedido na ${loja.nome}:\n\n${linhas.join('\n')}\n\n*Total: ${dinheiro(totalValor)}*`;
     if (observacao.trim()) texto += `\n\nObservação: ${observacao.trim()}`;
+    // Conta o pedido e o interesse por produto (sem nada pessoal do cliente).
+    api.post(`/publico/catalogo/${slug}/pedido`, { itens: carrinho.map((i) => ({ id: i.id, qtd: i.qtd })) }).catch(() => {});
     abrirWhatsapp(texto);
   };
 
