@@ -13,6 +13,7 @@ import * as comunidade from '../controllers/communityController.js';
 import * as admin from '../controllers/adminController.js';
 import * as clientes from '../controllers/clientController.js';
 import * as gastos from '../controllers/expenseController.js';
+import * as parceiro from '../controllers/partnerController.js';
 
 const router = express.Router();
 
@@ -72,17 +73,26 @@ router.post('/galeria', protegido, uploadGaleria.single('imagem'), galeria.criar
 router.post('/galeria/:id/copiar', protegido, galeria.contarCopia);
 router.delete('/galeria/:id', protegido, galeria.excluirItemGaleria);
 
-// --- Comunidade ---
+// --- Comunidade (grupos oficiais + do parceiro que indicou) ---
 router.get('/comunidade', protegido, comunidade.listarGrupos);
 router.post('/comunidade', protegido, somenteAdmin, comunidade.criarGrupo);
 router.put('/comunidade/:id', protegido, somenteAdmin, comunidade.atualizarGrupo);
 router.delete('/comunidade/:id', protegido, somenteAdmin, comunidade.excluirGrupo);
+
+// --- Programa Parceiro (Nível 2) ---
+router.get('/parceiro', protegido, assinaturaAtiva, parceiro.meuParceiro);
+router.post('/parceiro/solicitar', protegido, assinaturaAtiva, parceiro.solicitarParceiro);
+router.post('/parceiro/grupos', protegido, assinaturaAtiva, parceiro.criarGrupoParceiro);
+router.put('/parceiro/grupos/:id', protegido, assinaturaAtiva, parceiro.atualizarGrupoParceiro);
+router.delete('/parceiro/grupos/:id', protegido, assinaturaAtiva, parceiro.excluirGrupoParceiro);
 
 /* ============================================================
    ROTAS DE ADMINISTRADOR
    ============================================================ */
 router.get('/admin/usuarios', protegido, somenteAdmin, admin.listarUsuarios);
 router.put('/admin/usuarios/:id/plano', protegido, somenteAdmin, admin.alterarPlano);
+router.get('/admin/parceiros', protegido, somenteAdmin, admin.listarParceiros);
+router.put('/admin/parceiros/:id', protegido, somenteAdmin, admin.atualizarParceiro);
 router.get('/admin/resumo', protegido, somenteAdmin, admin.resumoGeral);
 
 export default router;

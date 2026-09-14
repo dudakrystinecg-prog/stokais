@@ -23,6 +23,7 @@ const SECUNDARIOS = [
   { para: '/gastos', icone: 'gasto', texto: 'Gastos', curto: 'Gastos' },
   { para: '/galeria', icone: 'imagem', texto: 'Galeria', curto: 'Galeria' },
   { para: '/comunidade', icone: 'grupos', texto: 'Comunidade', curto: 'Grupos' },
+  { para: '/parceiro', icone: 'parceiro', texto: 'Parceiro', curto: 'Parceiro' },
 ];
 
 /**

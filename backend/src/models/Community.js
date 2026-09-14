@@ -1,11 +1,15 @@
 import mongoose from 'mongoose';
 
 /**
- * COMUNIDADE (funcionalidade 7)
- * Links dos grupos de WhatsApp. O admin cadastra, todos os usuários veem.
+ * COMUNIDADE — grupos de WhatsApp em dois níveis (C2):
+ * - parceiro = null  -> grupo OFICIAL do Stokais (admin cadastra, todos veem).
+ * - parceiro = <id>  -> grupo de um Parceiro (só quem foi indicado por ele vê).
  */
 const communitySchema = new mongoose.Schema(
   {
+    // Dono do grupo: null = oficial do Stokais; senão, o Parceiro.
+    parceiro: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+
     titulo: { type: String, required: true, trim: true },
     descricao: { type: String, default: '', trim: true },
     link: { type: String, required: true, trim: true },

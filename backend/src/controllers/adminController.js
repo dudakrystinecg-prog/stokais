@@ -1,6 +1,8 @@
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import { usuarioPublico } from '../utils/helpers.js';
+import { ehNivelValido } from '../config/planos.js';
+import { formatarCNPJ } from '../utils/documentos.js';
 
 /** GET /api/admin/usuarios - lista todo mundo (somente admin). */
 export const listarUsuarios = async (req, res, next) => {
@@ -25,6 +27,8 @@ export const alterarPlano = async (req, res, next) => {
 
     if (tipo) usuario.plano.tipo = tipo;
     if (pagoAte) usuario.plano.pagoAte = new Date(pagoAte);
+    // Nível do plano (essencial/profissional) — libera o programa Parceiro.
+    if (req.body.nivel && ehNivelValido(req.body.nivel)) usuario.plano.nivel = req.body.nivel;
 
     if (diasExtras) {
       const agora = new Date();
@@ -35,6 +39,56 @@ export const alterarPlano = async (req, res, next) => {
 
     await usuario.save();
     res.json({ usuario: usuarioPublico(usuario), mensagem: 'Plano atualizado!' });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/** GET /api/admin/parceiros - solicitações e parceiros ativos. */
+export const listarParceiros = async (req, res, next) => {
+  try {
+    const usuarios = await User.find({ 'parceiro.status': { $in: ['pendente', 'ativo', 'recusado'] } })
+      .sort({ 'parceiro.solicitadoEm': -1 })
+      .lean();
+
+    res.json({
+      total: usuarios.length,
+      parceiros: usuarios.map((u) => ({
+        id: u._id,
+        nome: u.nome,
+        loja: u.loja?.nome || '',
+        email: u.email,
+        nivel: u.plano?.nivel || 'essencial',
+        status: u.parceiro?.status || 'nenhum',
+        aptoReceber: !!u.parceiro?.aptoReceber,
+        cnpj: u.parceiro?.cnpj ? formatarCNPJ(u.parceiro.cnpj) : '',
+        regulamentoVersao: u.parceiro?.regulamentoVersao || '',
+        solicitadoEm: u.parceiro?.solicitadoEm || null,
+      })),
+    });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/**
+ * PUT /api/admin/parceiros/:id
+ * body: { status?: 'ativo'|'recusado'|'pendente', aptoReceber?: bool }
+ */
+export const atualizarParceiro = async (req, res, next) => {
+  try {
+    const usuario = await User.findById(req.params.id);
+    if (!usuario) return res.status(404).json({ erro: 'Usuário não encontrado.' });
+
+    const { status, aptoReceber } = req.body;
+    if (status && ['ativo', 'recusado', 'pendente', 'nenhum'].includes(status)) {
+      usuario.parceiro.status = status;
+      if (status === 'ativo' && !usuario.parceiro.aprovadoEm) usuario.parceiro.aprovadoEm = new Date();
+    }
+    if (typeof aptoReceber === 'boolean') usuario.parceiro.aptoReceber = aptoReceber;
+
+    await usuario.save();
+    res.json({ mensagem: 'Parceiro atualizado!' });
   } catch (erro) {
     next(erro);
   }

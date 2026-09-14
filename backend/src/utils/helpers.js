@@ -55,6 +55,7 @@ export const usuarioPublico = (u) => ({
   totalIndicacoes: u.totalIndicacoes,
   diasBonus: u.diasBonus,
   bonusUpgradeMeses: u.bonusUpgradeMeses || 0,
+  parceiroStatus: u.parceiro?.status || 'nenhum',
   isAdmin: u.isAdmin,
   temAcesso: u.temAcesso(),
 });

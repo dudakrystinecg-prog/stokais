@@ -49,11 +49,25 @@ const userSchema = new mongoose.Schema(
         enum: ['teste', 'ativo', 'vitalicio', 'expirado'],
         default: 'teste',
       },
+      // Qual plano (nível). O mais alto libera o programa Parceiro. Ver config/planos.js.
+      nivel: { type: String, default: 'essencial' },
       inicioTeste: { type: Date, default: Date.now },
       fimTeste: { type: Date },
       diasConcedidos: { type: Number, default: 30 },
       pagoAte: { type: Date },
       numeroUsuario: { type: Number }, // 1, 2, 3... para saber quem são os 100 primeiros
+    },
+
+    // ---------- PROGRAMA PARCEIRO (Nível 2 — C2) ----------
+    parceiro: {
+      status: { type: String, enum: ['nenhum', 'pendente', 'ativo', 'recusado'], default: 'nenhum' },
+      aptoReceber: { type: Boolean, default: false }, // o admin libera antes de qualquer pagamento
+      cnpj: { type: String, default: '' },
+      regulamentoVersao: { type: String, default: '' },
+      regulamentoAceitoEm: { type: Date },
+      regulamentoIp: { type: String, default: '' },
+      solicitadoEm: { type: Date },
+      aprovadoEm: { type: Date },
     },
 
     // ---------- INDICAÇÕES ----------

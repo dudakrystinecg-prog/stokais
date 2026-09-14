@@ -42,6 +42,7 @@ const DESENHOS = {
   grafico: <><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 6-6" /></>,
   presente: <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" /></>,
   escudo: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></>,
+  parceiro: <><circle cx="12" cy="8" r="5" /><path d="m8.5 7.5 2.2 2.2 4-4.2" /><path d="M7 14.5 5 22l7-3 7 3-2-7.5" /></>,
   cadeado: <><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
   raio: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
   voltar: <><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></>,

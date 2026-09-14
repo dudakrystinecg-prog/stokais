@@ -10,27 +10,33 @@ const ROTULO_PLANO = {
   vitalicio: 'Grátis vitalício',
   expirado: 'Expirado',
 };
-
 const ESTILO_PLANO = {
   teste: 'etiqueta-primaria',
   ativo: 'etiqueta-lucro',
   vitalicio: 'etiqueta-lucro',
   expirado: 'etiqueta-negativo',
 };
+const STATUS_PARCEIRO = {
+  pendente: { rotulo: 'Pendente', estilo: 'etiqueta-primaria' },
+  ativo: { rotulo: 'Ativo', estilo: 'etiqueta-lucro' },
+  recusado: { rotulo: 'Recusado', estilo: 'etiqueta-negativo' },
+};
 
-/** PAINEL DO ADMIN - controla quem tem acesso gratuito permanente. */
+/** PAINEL DO ADMIN - assinaturas, níveis de plano e programa Parceiro. */
 export default function Admin() {
   const [usuarios, setUsuarios] = useState([]);
+  const [parceiros, setParceiros] = useState([]);
   const [resumo, setResumo] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
 
   const carregar = () => {
-    Promise.all([api.get('/admin/usuarios'), api.get('/admin/resumo')])
-      .then(([u, r]) => {
+    Promise.all([api.get('/admin/usuarios'), api.get('/admin/resumo'), api.get('/admin/parceiros')])
+      .then(([u, r, p]) => {
         setUsuarios(u.data.usuarios);
         setResumo(r.data);
+        setParceiros(p.data.parceiros);
       })
       .catch((e) => setErro(lerErro(e)))
       .finally(() => setCarregando(false));
@@ -38,11 +44,25 @@ export default function Admin() {
 
   useEffect(carregar, []);
 
-  const alterar = async (id, corpo) => {
+  const avisar = (t) => {
+    setSucesso(t);
+    setTimeout(() => setSucesso(''), 2500);
+  };
+
+  const alterarPlano = async (id, corpo) => {
     try {
       await api.put(`/admin/usuarios/${id}/plano`, corpo);
-      setSucesso('Plano atualizado!');
-      setTimeout(() => setSucesso(''), 2500);
+      avisar('Usuário atualizado!');
+      carregar();
+    } catch (e) {
+      setErro(lerErro(e));
+    }
+  };
+
+  const alterarParceiro = async (id, corpo) => {
+    try {
+      await api.put(`/admin/parceiros/${id}`, corpo);
+      avisar('Parceiro atualizado!');
       carregar();
     } catch (e) {
       setErro(lerErro(e));
@@ -56,7 +76,7 @@ export default function Admin() {
       <div className="cabecalho-pagina">
         <div>
           <h1>Painel do administrador</h1>
-          <p>Gerencie assinaturas e acessos gratuitos.</p>
+          <p>Assinaturas, níveis de plano e programa Parceiro.</p>
         </div>
       </div>
 
@@ -89,7 +109,78 @@ export default function Admin() {
         </div>
       )}
 
+      {/* PARCEIROS */}
       <section className="cartao">
+        <h2 className="titulo-secao">
+          <Icone nome="parceiro" /> Parceiros
+          {parceiros.some((p) => p.status === 'pendente') && (
+            <span className="etiqueta etiqueta-primaria">
+              {parceiros.filter((p) => p.status === 'pendente').length} pendente(s)
+            </span>
+          )}
+        </h2>
+        {parceiros.length === 0 ? (
+          <p className="texto-suave">Nenhuma solicitação de Parceiro ainda.</p>
+        ) : (
+          <div className="tabela-rolavel">
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>CNPJ</th>
+                  <th>Status</th>
+                  <th>Apto a receber</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parceiros.map((p) => {
+                  const s = STATUS_PARCEIRO[p.status] || {};
+                  return (
+                    <tr key={p.id}>
+                      <td>
+                        {p.nome}
+                        <br />
+                        <small className="texto-suave">{p.loja || p.email}</small>
+                      </td>
+                      <td className="texto-suave">{p.cnpj || '—'}</td>
+                      <td>
+                        <span className={`etiqueta ${s.estilo || ''}`}>{s.rotulo || p.status}</span>
+                      </td>
+                      <td>{p.aptoReceber ? '✅' : '—'}</td>
+                      <td>
+                        <div className="acoes-tabela">
+                          {p.status !== 'ativo' && (
+                            <button className="btn btn-sucesso btn-pequeno" onClick={() => alterarParceiro(p.id, { status: 'ativo' })}>
+                              Aprovar
+                            </button>
+                          )}
+                          {p.status === 'pendente' && (
+                            <button className="btn btn-perigo btn-pequeno" onClick={() => alterarParceiro(p.id, { status: 'recusado' })}>
+                              Recusar
+                            </button>
+                          )}
+                          {p.status === 'ativo' && (
+                            <button
+                              className="btn btn-secundario btn-pequeno"
+                              onClick={() => alterarParceiro(p.id, { aptoReceber: !p.aptoReceber })}
+                            >
+                              {p.aptoReceber ? 'Tirar apto' : 'Marcar apto'}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* USUÁRIOS */}
+      <section className="cartao" style={{ marginTop: 14 }}>
         <h2 className="titulo-secao">Usuários</h2>
 
         <div className="tabela-rolavel">
@@ -98,9 +189,9 @@ export default function Admin() {
               <tr>
                 <th>#</th>
                 <th>Nome</th>
-                <th>E-mail</th>
                 <th>Plano</th>
-                <th>Indicações</th>
+                <th>Nível</th>
+                <th>Indic.</th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -108,26 +199,38 @@ export default function Admin() {
               {usuarios.map((u) => (
                 <tr key={u.id}>
                   <td>{u.plano?.numeroUsuario ?? '-'}</td>
-                  <td>{u.nome}</td>
-                  <td className="texto-suave">{u.email}</td>
+                  <td>
+                    {u.nome}
+                    <br />
+                    <small className="texto-suave">{u.email}</small>
+                  </td>
                   <td>
                     <span className={`etiqueta ${ESTILO_PLANO[u.plano?.tipo] || ''}`}>
                       {ROTULO_PLANO[u.plano?.tipo] || u.plano?.tipo}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`etiqueta ${u.plano?.nivel === 'profissional' ? 'etiqueta-lucro' : ''}`}>
+                      {u.plano?.nivel === 'profissional' ? 'Profissional' : 'Essencial'}
                     </span>
                   </td>
                   <td>{u.totalIndicacoes || 0}</td>
                   <td>
                     <div className="acoes-tabela">
                       <button
-                        className="btn btn-sucesso btn-pequeno"
-                        onClick={() => alterar(u.id, { tipo: 'vitalicio' })}
+                        className="btn btn-secundario btn-pequeno"
+                        onClick={() =>
+                          alterarPlano(u.id, {
+                            nivel: u.plano?.nivel === 'profissional' ? 'essencial' : 'profissional',
+                          })
+                        }
                       >
+                        {u.plano?.nivel === 'profissional' ? '→ Essencial' : '→ Profissional'}
+                      </button>
+                      <button className="btn btn-sucesso btn-pequeno" onClick={() => alterarPlano(u.id, { tipo: 'vitalicio' })}>
                         Grátis vitalício
                       </button>
-                      <button
-                        className="btn btn-secundario btn-pequeno"
-                        onClick={() => alterar(u.id, { tipo: 'teste', diasExtras: 30 })}
-                      >
+                      <button className="btn btn-secundario btn-pequeno" onClick={() => alterarPlano(u.id, { tipo: 'teste', diasExtras: 30 })}>
                         +30 dias
                       </button>
                     </div>
