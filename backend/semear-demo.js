@@ -201,6 +201,15 @@ const conectar = async () => {
     dns.setServers(['8.8.8.8', '1.1.1.1']);
   }
   await mongoose.connect(process.env.MONGO_URI);
+
+  // TRAVA: dados de demonstração nunca entram no banco de produção.
+  // Vale mesmo que o .env do computador seja apontado para lá por engano.
+  const banco = mongoose.connection.name || '';
+  if (process.env.NODE_ENV === 'production' || /prod/i.test(banco)) {
+    console.error(`❌ Recusado: "${banco}" parece ser o banco de PRODUÇÃO. Dados de demonstração só no banco de desenvolvimento.`);
+    await mongoose.disconnect();
+    process.exit(1);
+  }
 };
 
 const limpar = async () => {

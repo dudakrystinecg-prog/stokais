@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import { gerarToken, gerarCodigo, criarSlug, usuarioPublico } from '../utils/helpers.js';
 import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
+import { situacaoCadastro, conviteValido, ehEmailAdmin } from '../config/cadastro.js';
 
 /**
  * CADASTRO (funcionalidade 1)
@@ -8,7 +9,19 @@ import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
  */
 export const cadastrar = async (req, res, next) => {
   try {
-    const { nome, email, senha, nomeLoja, whatsapp, codigoIndicacao } = req.body;
+    const { nome, email, senha, nomeLoja, whatsapp, codigoIndicacao, codigoConvite } = req.body;
+
+    // TRAVA DE CADASTRO: conferida antes de qualquer outra coisa (ver config/cadastro.js).
+    const situacao = situacaoCadastro();
+    if (situacao === 'fechado') {
+      return res.status(403).json({ erro: 'Os cadastros estão fechados no momento.', codigo: 'CADASTRO_FECHADO' });
+    }
+    if (situacao === 'convite' && !conviteValido(codigoConvite)) {
+      return res.status(403).json({
+        erro: 'Código de convite inválido. Confira com quem te convidou.',
+        codigo: 'CONVITE_INVALIDO',
+      });
+    }
 
     if (!nome || !email || !senha) {
       return res.status(400).json({ erro: 'Preencha nome, e-mail e senha.' });
@@ -53,6 +66,7 @@ export const cadastrar = async (req, res, next) => {
       codigoIndicacao: gerarCodigo(),
       indicadoPor: quemIndicou?._id || null,
       loja: { nome: nomeLoja || nome, whatsapp: whatsapp || '' },
+      isAdmin: ehEmailAdmin(email),
       plano: { tipo: 'teste', inicioTeste: new Date(), fimTeste, diasConcedidos: diasTeste, numeroUsuario },
     });
 
@@ -89,6 +103,12 @@ export const login = async (req, res, next) => {
     const usuario = await User.findOne({ email: email.toLowerCase() }).select('+senha');
     if (!usuario || !(await usuario.conferirSenha(senha))) {
       return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
+    }
+
+    // Quem está em ADMIN_EMAIL vira administrador ao entrar (útil num banco novo).
+    if (!usuario.isAdmin && ehEmailAdmin(usuario.email)) {
+      usuario.isAdmin = true;
+      await usuario.save();
     }
 
     res.json({ token: gerarToken(usuario._id), usuario: usuarioPublico(usuario) });

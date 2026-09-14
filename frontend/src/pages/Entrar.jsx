@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { lerErro } from '../api/client.js';
+import { api, lerErro } from '../api/client.js';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
 import Logo from '../components/Logo.jsx';
@@ -17,12 +17,26 @@ export default function Entrar() {
     nomeLoja: '',
     whatsapp: '',
     codigoIndicacao: params.get('indicacao') || '',
+    // Um link com ?convite=CODIGO já chega com o código preenchido.
+    codigoConvite: params.get('convite') || '',
   });
+  // 'aberto' | 'convite' | 'fechado' — quem decide é o servidor (variável CADASTRO_ABERTO).
+  const [situacaoCadastro, setSituacaoCadastro] = useState(null);
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
 
   const { entrar, cadastrar } = useAuth();
   const navegar = useNavigate();
+
+  useEffect(() => {
+    api
+      .get('/publico/cadastro')
+      .then(({ data }) => setSituacaoCadastro(data.situacao))
+      .catch(() => setSituacaoCadastro('convite')); // na dúvida, pede o código
+  }, []);
+
+  const pedeConvite = modoCadastro && situacaoCadastro === 'convite';
+  const cadastroFechado = modoCadastro && situacaoCadastro === 'fechado';
 
   const mudar = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }));
 
@@ -65,7 +79,34 @@ export default function Entrar() {
             <Aviso tipo="sucesso">Código de indicação {form.codigoIndicacao} aplicado.</Aviso>
           )}
 
+          {pedeConvite && (
+            <p className="dica" style={{ marginBottom: 14 }}>
+              O Stokais está em fase de testes. Para criar sua conta, use o código de convite que
+              você recebeu.
+            </p>
+          )}
+
+          {cadastroFechado && (
+            <Aviso tipo="alerta">Os cadastros estão fechados no momento. Se você já tem conta, é só entrar.</Aviso>
+          )}
+
           <form onSubmit={enviar}>
+            {pedeConvite && (
+              <div className="campo">
+                <label htmlFor="convite">Código de convite</label>
+                <input
+                  id="convite"
+                  value={form.codigoConvite}
+                  onChange={mudar('codigoConvite')}
+                  placeholder="Digite o código que você recebeu"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                />
+              </div>
+            )}
+
             {modoCadastro && (
               <div className="campo">
                 <label htmlFor="nome">Seu nome</label>
@@ -127,7 +168,7 @@ export default function Entrar() {
               </>
             )}
 
-            <button type="submit" className="btn btn-primario btn-bloco" disabled={enviando}>
+            <button type="submit" className="btn btn-primario btn-bloco" disabled={enviando || cadastroFechado}>
               {enviando ? 'Aguarde...' : modoCadastro ? 'Criar conta' : 'Entrar'}
             </button>
           </form>

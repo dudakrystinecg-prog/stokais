@@ -21,7 +21,9 @@ import sharp from 'sharp';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const PASTA_UPLOADS = path.join(__dirname, '..', '..', 'uploads');
 
-const PASTA_NUVEM = 'stokais';
+// Pasta no Cloudinary. Em produção use outra (ex.: stokais-producao) para não misturar
+// as fotos de teste do computador com as fotos reais das usuárias.
+const PASTA_NUVEM = (process.env.CLOUDINARY_PASTA || 'stokais').trim();
 const LADO_MAXIMO = 1600; // fotos de celular chegam com 4000px+; 1600 sobra para catálogo, card e PDF
 
 export const usaNuvem = () => Boolean(process.env.CLOUDINARY_URL);

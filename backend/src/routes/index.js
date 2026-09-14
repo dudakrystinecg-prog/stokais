@@ -22,6 +22,7 @@ const router = express.Router();
    ============================================================ */
 router.post('/auth/cadastrar', auth.cadastrar);
 router.post('/auth/login', auth.login);
+router.get('/publico/cadastro', publico.situacaoDoCadastro);
 router.get('/publico/catalogo/:slug', publico.catalogoPublico);
 router.get('/publico/catalogo/:slug/meta', publico.metaTagsCatalogo);
 router.get('/publico/catalogo/:slug/og.jpg', publico.imagemPreviaCatalogo);

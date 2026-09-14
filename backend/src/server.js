@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { conectarBanco } from './config/db.js';
 import { montarMetaTags, inserirMetaTags } from './utils/metaCatalogo.js';
 import { descricaoDoArmazenamento } from './utils/armazenamento.js';
+import { situacaoCadastro } from './config/cadastro.js';
 import rotas from './routes/index.js';
 import { tratarErros, naoEncontrado } from './middleware/errorHandler.js';
 
@@ -38,6 +39,10 @@ if (process.env.NODE_ENV === 'production') {
 
 const app = express();
 
+/* --- No Render o app fica atrás de um intermediário (proxy). Sem isto, o IP
+   registrado no aceite do regulamento do Parceiro seria o do Render, não o da pessoa. --- */
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
 /* --- Liberacoes basicas --- */
 app.use(cors({ origin: process.env.CLIENT_URL || '*' }));
 app.use(express.json({ limit: '5mb' }));
@@ -64,16 +69,21 @@ if (fs.existsSync(path.join(PASTA_SITE, 'index.html'))) {
   app.get('/catalogo/:slug', async (req, res, next) => {
     try {
       const tags = await montarMetaTags(req.params.slug);
-      res.type('html').send(inserirMetaTags(htmlBase(), tags));
+      res.set('Cache-Control', 'no-cache').type('html').send(inserirMetaTags(htmlBase(), tags));
     } catch (erro) {
       next(erro);
     }
   });
 
+  // Arquivos de /assets têm nome novo a cada versão: podem ficar guardados no celular por 1 ano.
+  app.use('/assets', express.static(path.join(PASTA_SITE, 'assets'), { maxAge: '365d', immutable: true }));
   app.use(express.static(PASTA_SITE, { index: false }));
   // Rotas do app (/produtos, /perfil...) recebem a página. Arquivos inexistentes (.js, .png) dão 404,
   // senão o navegador recebe HTML no lugar de um script e mostra erros confusos após atualizações.
-  app.get(/^\/(?!api\/|uploads\/)(?!.*\.[a-z0-9]{1,8}$).*/i, (req, res) => res.type('html').send(htmlBase()));
+  app.get(/^\/(?!api\/|uploads\/)(?!.*\.[a-z0-9]{1,8}$).*/i, (req, res) =>
+    // A página em si nunca fica guardada: assim quem instalou o app recebe a versão nova.
+    res.set('Cache-Control', 'no-cache').type('html').send(htmlBase())
+  );
   console.log('🌐 Servindo o site a partir de frontend/dist');
 }
 
@@ -82,6 +92,11 @@ app.use(naoEncontrado);
 app.use(tratarErros);
 
 const PORTA = process.env.PORT || 5000;
+const ROTULO_CADASTRO = {
+  aberto: 'ABERTO para qualquer pessoa',
+  convite: 'somente com código de convite',
+  fechado: 'FECHADO (CODIGO_CONVITE não configurado)',
+};
 
 conectarBanco().then(() => {
   app.listen(PORTA, () => {
@@ -89,6 +104,10 @@ conectarBanco().then(() => {
     console.log('==================================================');
     console.log(`🚀 Stokais API rodando em http://localhost:${PORTA}`);
     console.log(`   Fotos: ${descricaoDoArmazenamento()}`);
+    console.log(`   Cadastro: ${ROTULO_CADASTRO[situacaoCadastro()]}`);
+    if (situacaoCadastro() === 'convite' && (process.env.CODIGO_CONVITE || '').trim().length < 8) {
+      console.log('   ⚠️  CODIGO_CONVITE curto demais: use pelo menos 8 caracteres.');
+    }
     console.log(`   Teste no navegador: http://localhost:${PORTA}/api/saude`);
     console.log('==================================================');
     console.log('');

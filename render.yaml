@@ -43,6 +43,20 @@ services:
         sync: false
       - key: CLIENT_URL         # endereço público: primeiro o do Render, depois https://stokais.com.br
         sync: false
+      - key: ADMIN_EMAIL        # seu e-mail: essa conta vira administradora
+        sync: false
+      - key: CODIGO_CONVITE     # código que as testadoras usam para criar conta (8+ caracteres)
+        sync: false
+
+      # ----- Cadastro -----
+      # "nao" = só com código de convite. Troque para "sim" quando abrir ao público.
+      - key: CADASTRO_ABERTO
+        value: "nao"
+
+      # ----- Fotos -----
+      # Pasta separada da de desenvolvimento, para não misturar fotos de teste com as reais.
+      - key: CLOUDINARY_PASTA
+        value: stokais-producao
 
       # ----- Regras do negócio -----
       - key: TRIAL_DIAS_PRIMEIROS

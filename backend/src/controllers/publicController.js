@@ -1,3 +1,4 @@
+import { situacaoCadastro } from '../config/cadastro.js';
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import CatalogStat from '../models/CatalogStat.js';
@@ -137,4 +138,13 @@ export const registrarPedido = async (req, res, next) => {
   } catch (erro) {
     next(erro);
   }
+};
+
+/**
+ * GET /api/publico/cadastro
+ * Diz à tela de cadastro se precisa pedir o código de convite.
+ * Nunca devolve o código em si.
+ */
+export const situacaoDoCadastro = (req, res) => {
+  res.json({ situacao: situacaoCadastro() });
 };
