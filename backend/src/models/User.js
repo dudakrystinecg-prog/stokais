@@ -61,6 +61,10 @@ const userSchema = new mongoose.Schema(
     indicadoPor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     totalIndicacoes: { type: Number, default: 0 },
     diasBonus: { type: Number, default: 0 },
+    // Marcos (3/5/10) já concedidos, para não repetir. E créditos de upgrade
+    // de plano ganhos por indicação, aplicados quando os planos entrarem.
+    marcosResgatados: { type: [Number], default: [] },
+    bonusUpgradeMeses: { type: Number, default: 0 },
 
     isAdmin: { type: Boolean, default: false },
   },

@@ -3,6 +3,7 @@ import { api, lerErro, dinheiro, urlImagem } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { gerarCatalogoPdf } from '../utils/gerarPdf.js';
 import { PALETA_DESTAQUE, COR_PADRAO, normalizarHex, temaDoCatalogo } from '../utils/cores.js';
+import { MARCOS_INDICACAO, proximoMarco } from '../utils/marcos.js';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
 import CompartilharCatalogo from '../components/CompartilharCatalogo.jsx';
@@ -380,7 +381,8 @@ export default function Perfil() {
           <Icone nome="presente" /> Indique e ganhe
         </h2>
         <p className="texto-suave" style={{ marginBottom: 14 }}>
-          Cada pessoa que criar conta pelo seu link adiciona <strong style={{ color: 'var(--cor-lucro)' }}>7 dias grátis</strong> ao seu plano.
+          Compartilhe seu link. A cada número de amigas que criarem conta por ele, você ganha
+          recompensas em dias grátis.
         </p>
 
         <div className="caixa-link">
@@ -391,26 +393,57 @@ export default function Perfil() {
           </button>
         </div>
 
-        <div className="grade-metricas" style={{ marginTop: 14, marginBottom: 0 }}>
-          <div className="cartao metrica" style={{ background: 'var(--cor-superficie-2)', boxShadow: 'none' }}>
-            <div className="metrica-topo">
-              <small>Pessoas indicadas</small>
-              <span className="metrica-icone">
-                <Icone nome="grupos" />
-              </span>
-            </div>
-            <strong>{usuario?.totalIndicacoes || 0}</strong>
-          </div>
-          <div className="cartao metrica positiva" style={{ background: 'var(--cor-superficie-2)', boxShadow: 'none' }}>
-            <div className="metrica-topo">
-              <small>Dias bônus ganhos</small>
-              <span className="metrica-icone">
-                <Icone nome="calendario" />
-              </span>
-            </div>
-            <strong>{usuario?.diasBonus || 0}</strong>
-          </div>
-        </div>
+        {(() => {
+          const indicados = usuario?.totalIndicacoes || 0;
+          const prox = proximoMarco(indicados);
+          const anterior = [...MARCOS_INDICACAO].reverse().find((m) => indicados >= m.indicados);
+          const piso = anterior ? anterior.indicados : 0;
+          const teto = prox ? prox.indicados : piso;
+          const pct = prox ? Math.round(((indicados - piso) / (teto - piso)) * 100) : 100;
+          return (
+            <>
+              <div className="marco-progresso">
+                <div className="meta-valores">
+                  <strong className="verde">{indicados}</strong>
+                  <span>{indicados === 1 ? 'pessoa indicada' : 'pessoas indicadas'}</span>
+                </div>
+                <div className="meta-barra">
+                  <div className="meta-preenchida" style={{ width: `${pct}%` }} />
+                </div>
+                <p className="meta-legenda">
+                  {prox
+                    ? `Faltam ${prox.indicados - indicados} para ganhar ${prox.rotulo}.`
+                    : '🎉 Você alcançou todos os marcos!'}
+                </p>
+              </div>
+
+              <div className="marcos-lista">
+                {MARCOS_INDICACAO.map((m) => {
+                  const conquistado = indicados >= m.indicados;
+                  return (
+                    <div key={m.indicados} className={`marco-item ${conquistado ? 'conquistado' : ''}`}>
+                      <span className="marco-icone">
+                        <Icone nome={conquistado ? 'certo' : 'presente'} />
+                      </span>
+                      <div className="marco-texto">
+                        <strong>{m.indicados} indicados</strong>
+                        <small>{m.rotulo}</small>
+                      </div>
+                      {conquistado && <span className="etiqueta etiqueta-lucro">Conquistado</span>}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {usuario?.bonusUpgradeMeses > 0 && (
+                <p className="dica" style={{ marginTop: 12 }}>
+                  Você tem {usuario.bonusUpgradeMeses} mês(es) de upgrade de plano guardado(s) — será
+                  aplicado quando os planos entrarem.
+                </p>
+              )}
+            </>
+          );
+        })()}
       </section>
     </>
   );

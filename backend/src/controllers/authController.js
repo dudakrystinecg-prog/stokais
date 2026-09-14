@@ -1,5 +1,6 @@
 import User from '../models/User.js';
 import { gerarToken, gerarCodigo, criarSlug, usuarioPublico } from '../utils/helpers.js';
+import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
 
 /**
  * CADASTRO (funcionalidade 1)
@@ -55,15 +56,11 @@ export const cadastrar = async (req, res, next) => {
       plano: { tipo: 'teste', inicioTeste: new Date(), fimTeste, diasConcedidos: diasTeste, numeroUsuario },
     });
 
-    // Recompensa de indicação: +7 dias para quem indicou.
+    // Recompensa de indicação (Nível 1): marcos de 3 / 5 / 10 indicados.
+    // Ver os valores em config/programaIndicacao.js.
     if (quemIndicou) {
       quemIndicou.totalIndicacoes += 1;
-      quemIndicou.diasBonus += 7;
-      if (quemIndicou.plano.fimTeste) {
-        quemIndicou.plano.fimTeste = new Date(
-          quemIndicou.plano.fimTeste.getTime() + 7 * 24 * 60 * 60 * 1000
-        );
-      }
+      aplicarMarcosIndicacao(quemIndicou);
       await quemIndicou.save();
     }
 
