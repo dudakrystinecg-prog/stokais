@@ -39,9 +39,17 @@ if (process.env.NODE_ENV === 'production') {
 
 const app = express();
 
-/* --- No Render o app fica atrás de um intermediário (proxy). Sem isto, o IP
-   registrado no aceite do regulamento do Parceiro seria o do Render, não o da pessoa. --- */
-if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+/* --- IP verdadeiro da pessoa ---
+   No Render a requisição passa por 3 intermediários antes de chegar no app (medido em
+   produção em 14/09/2026): Cloudflare → intermediário público → intermediário interno.
+   Cada um acrescenta um IP no fim do cabeçalho X-Forwarded-For, então o IP da pessoa é
+   o 3º contando do fim. O que vier antes dele pode ter sido inventado por quem mandou a
+   requisição e é ignorado. Sem isto, o limite de tentativas valeria para TODAS as
+   usuárias juntas e o aceite do regulamento gravaria o IP do Render.
+   Se o Render mudar a estrutura, ajuste PROXIES_CONFIAVEIS no painel (e confira em /api/meu-ip). */
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', Number(process.env.PROXIES_CONFIAVEIS || 3));
+}
 
 /* --- Cabeçalhos de segurança (valem para o site e para a API) --- */
 app.disable('x-powered-by'); // não anuncia qual tecnologia o servidor usa
@@ -88,20 +96,7 @@ app.get('/api/saude', (req, res) => {
 /* --- Diagnóstico: devolve o IP que o servidor enxerga para QUEM abriu (e só isso).
    Serve para conferir, depois de publicar, que o limite de tentativas e o aceite do
    regulamento estão lendo o IP verdadeiro da pessoa, e não o do Render. --- */
-app.get('/api/meu-ip', (req, res) => {
-  // DIAGNÓSTICO TEMPORÁRIO: mostra a quem abriu por quais intermediários a requisição passou.
-  // Será trocado pela leitura correta do IP assim que a cadeia do Render for conhecida.
-  const h = req.headers;
-  res.json({
-    ip: req.ip,
-    ips: req.ips,
-    socket: req.socket.remoteAddress,
-    xForwardedFor: h['x-forwarded-for'] || null,
-    cfConnectingIp: h['cf-connecting-ip'] || null,
-    trueClientIp: h['true-client-ip'] || null,
-    xRealIp: h['x-real-ip'] || null,
-  });
-});
+app.get('/api/meu-ip', (req, res) => res.json({ ip: req.ip }));
 
 /* --- Todas as rotas do app --- */
 app.use('/api', rotas);
