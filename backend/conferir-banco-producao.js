@@ -96,12 +96,22 @@ if (!banco) {
 /* ---------- 3. Separado do desenvolvimento ---------- */
 try {
   const dev = new URL(process.env.MONGO_URI || '');
-  if (dev.hostname === url.hostname) {
+  const mesmoCluster = dev.hostname === url.hostname;
+  if (mesmoCluster) {
     aviso('É o MESMO cluster do desenvolvimento. O recomendado é um projeto/cluster novo no Atlas.');
   } else {
     ok('Cluster diferente do banco de desenvolvimento');
   }
-  if (dev.username && dev.username === url.username) aviso('Usa o MESMO usuário do desenvolvimento. Crie um usuário só para produção.');
+  // No Atlas cada projeto tem os próprios usuários: nome igual em outro projeto é OUTRO usuário.
+  // O que importa de verdade é não reaproveitar a senha.
+  if (mesmoCluster && dev.username && dev.username === url.username) {
+    aviso('Usa o MESMO usuário do desenvolvimento. Crie um usuário só para produção.');
+  }
+  if (dev.password && decodeURIComponent(dev.password) === decodeURIComponent(url.password)) {
+    aviso('A senha é a MESMA do banco de desenvolvimento. Gere outra no Atlas (Database Access → Edit Password).');
+  } else if (dev.password) {
+    ok('Senha diferente da do banco de desenvolvimento');
+  }
 } catch {
   /* sem .env de desenvolvimento para comparar */
 }
