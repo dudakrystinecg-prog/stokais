@@ -43,10 +43,39 @@ const app = express();
    registrado no aceite do regulamento do Parceiro seria o do Render, não o da pessoa. --- */
 if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
+/* --- Cabeçalhos de segurança (valem para o site e para a API) --- */
+app.disable('x-powered-by'); // não anuncia qual tecnologia o servidor usa
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff', // o navegador não "adivinha" o tipo de arquivo
+    'X-Frame-Options': 'SAMEORIGIN', // ninguém coloca o Stokais dentro de outro site para enganar cliques
+    'Referrer-Policy': 'strict-origin-when-cross-origin', // links externos não recebem o endereço completo
+  });
+  // Em produção: o navegador passa a usar sempre HTTPS (conexão com cadeado) neste domínio.
+  if (process.env.NODE_ENV === 'production') res.set('Strict-Transport-Security', 'max-age=15552000');
+  next();
+});
+
 /* --- Liberacoes basicas --- */
 app.use(cors({ origin: process.env.CLIENT_URL || '*' }));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
+
+/* --- Nenhum dado enviado pode ter campos que começam com "$" ---
+   No MongoDB, "$" indica um comando (ex.: {"$ne": ""} quer dizer "qualquer valor").
+   O app nunca envia isso; quem envia está tentando enganar uma busca. */
+const temComando = (valor, fundo = 0) =>
+  Boolean(valor) &&
+  typeof valor === 'object' &&
+  fundo < 20 &&
+  Object.keys(valor).some((chave) => chave.startsWith('$') || temComando(valor[chave], fundo + 1));
+
+app.use((req, res, next) => {
+  if (temComando(req.body) || temComando(req.query)) {
+    return res.status(400).json({ erro: 'Dados inválidos.' });
+  }
+  next();
+});
 
 /* --- Fotos guardadas na pasta local (modo desenvolvimento, sem Cloudinary) --- */
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
@@ -55,6 +84,11 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 app.get('/api/saude', (req, res) => {
   res.json({ ok: true, app: 'Stokais', mensagem: 'API funcionando!', hora: new Date().toISOString() });
 });
+
+/* --- Diagnóstico: devolve o IP que o servidor enxerga para QUEM abriu (e só isso).
+   Serve para conferir, depois de publicar, que o limite de tentativas e o aceite do
+   regulamento estão lendo o IP verdadeiro da pessoa, e não o do Render. --- */
+app.get('/api/meu-ip', (req, res) => res.json({ ip: req.ip }));
 
 /* --- Todas as rotas do app --- */
 app.use('/api', rotas);

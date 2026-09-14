@@ -17,7 +17,11 @@ export const tratarErros = (err, req, res, next) => {
     return res.status(400).json({ erro: 'A imagem é muito grande. Envie um arquivo de até 5 MB.' });
   }
 
-  res.status(err.status || 500).json({ erro: err.message || 'Erro interno no servidor.' });
+  // Erros previstos (com status, ex.: 400) têm mensagem feita para a pessoa.
+  // Erros inesperados podem conter detalhes técnicos: em produção, nunca vão para a tela.
+  const status = err.status || err.statusCode || 500;
+  const esconder = status >= 500 && process.env.NODE_ENV === 'production';
+  res.status(status).json({ erro: esconder ? 'Algo deu errado do nosso lado. Tente de novo em instantes.' : err.message || 'Erro interno no servidor.' });
 };
 
 export const naoEncontrado = (req, res) => {

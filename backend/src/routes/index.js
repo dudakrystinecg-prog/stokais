@@ -14,27 +14,28 @@ import * as admin from '../controllers/adminController.js';
 import * as clientes from '../controllers/clientController.js';
 import * as gastos from '../controllers/expenseController.js';
 import * as parceiro from '../controllers/partnerController.js';
+import { limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores } from '../middleware/limites.js';
 
 const router = express.Router();
 
 /* ============================================================
    ROTAS PÚBLICAS - qualquer pessoa acessa, sem login
    ============================================================ */
-router.post('/auth/cadastrar', auth.cadastrar);
-router.post('/auth/login', auth.login);
+router.post('/auth/cadastrar', limiteCadastro, auth.cadastrar);
+router.post('/auth/login', limiteLogin, auth.login);
 router.get('/publico/cadastro', publico.situacaoDoCadastro);
 router.get('/publico/catalogo/:slug', publico.catalogoPublico);
 router.get('/publico/catalogo/:slug/meta', publico.metaTagsCatalogo);
 router.get('/publico/catalogo/:slug/og.jpg', publico.imagemPreviaCatalogo);
-router.post('/publico/catalogo/:slug/visita', publico.registrarVisita);
-router.post('/publico/catalogo/:slug/pedido', publico.registrarPedido);
+router.post('/publico/catalogo/:slug/visita', limiteContadores, publico.registrarVisita);
+router.post('/publico/catalogo/:slug/pedido', limiteContadores, publico.registrarPedido);
 
 /* ============================================================
    ROTAS PRIVADAS - precisam de login (o "protegido" e o porteiro)
    ============================================================ */
 router.get('/auth/eu', protegido, auth.meusDados);
 router.put('/auth/perfil', protegido, auth.atualizarPerfil);
-router.put('/auth/senha', protegido, auth.trocarSenha);
+router.put('/auth/senha', protegido, limiteTrocaSenha, auth.trocarSenha);
 
 // --- Produtos (o upload.single('foto') recebe a imagem enviada) ---
 router.get('/produtos', protegido, assinaturaAtiva, produtos.listarProdutos);

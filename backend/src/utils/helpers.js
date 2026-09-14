@@ -6,7 +6,7 @@ export const gerarCodigo = customAlphabet(alfabeto, 8);
 
 /** Cria o "cracha" digital que prova quem e a pessoa. */
 export const gerarToken = (id) =>
-  jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES || '30d' });
+  jwt.sign({ id }, process.env.JWT_SECRET, { algorithm: 'HS256', expiresIn: process.env.JWT_EXPIRES || '30d' });
 
 /** Transforma "Loja da Duda" em "loja-da-duda" para usar no link público. */
 export const criarSlug = (texto) =>

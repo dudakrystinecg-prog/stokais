@@ -13,7 +13,7 @@ export const protegido = async (req, res, next) => {
     }
 
     const token = cabecalho.split(' ')[1];
-    const dados = jwt.verify(token, process.env.JWT_SECRET);
+    const dados = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
 
     const usuario = await User.findById(dados.id);
     if (!usuario) {
