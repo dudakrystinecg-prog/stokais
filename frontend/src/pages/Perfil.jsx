@@ -67,7 +67,7 @@ function SeletorCor({ valor, aoMudar, nomeLoja }) {
           value={texto}
           onChange={digitar}
           maxLength={7}
-          placeholder="#00D4FF"
+          placeholder="#35C7C7"
           aria-label="Código da cor"
         />
         <span className="etiqueta">{ehPronta ? 'Pronta' : 'Personalizada'}</span>

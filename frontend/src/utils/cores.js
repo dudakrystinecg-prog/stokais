@@ -7,7 +7,7 @@
 
 /** Cores prontas oferecidas no Perfil. Todas testadas sobre fundo escuro. */
 export const PALETA_DESTAQUE = [
-  { nome: 'Azul elétrico', hex: '#00D4FF' },
+  { nome: 'Turquesa', hex: '#35C7C7' },
   { nome: 'Esmeralda', hex: '#00FA9A' },
   { nome: 'Violeta', hex: '#976CF7' },
   { nome: 'Magenta', hex: '#FF2E88' },
@@ -19,13 +19,13 @@ export const PALETA_DESTAQUE = [
   { nome: 'Cobre', hex: '#C8773E' },
 ];
 
-export const COR_PADRAO = '#00D4FF';
+export const COR_PADRAO = '#35C7C7';
 
 /** Fundo neutro do material compartilhado (catálogo e PDF). */
-export const FUNDO_CATALOGO = '#121212';
-export const SUPERFICIE_CATALOGO = '#1A1A24';
+export const FUNDO_CATALOGO = '#04181B';
+export const SUPERFICIE_CATALOGO = '#174451';
 export const TEXTO_CLARO = '#F5F5F5';
-export const TEXTO_ESCURO = '#121212';
+export const TEXTO_ESCURO = '#04181B';
 
 /** Aceita "#abc", "#aabbcc" (com ou sem #). Devolve "#AABBCC" ou null. */
 export const normalizarHex = (valor) => {
@@ -131,8 +131,8 @@ export const temaDoCatalogo = (corEscolhida) => {
     fundo: FUNDO_CATALOGO,
     superficie: SUPERFICIE_CATALOGO,
     texto: TEXTO_CLARO,
-    textoSecundario: '#A0A0A0',
-    textoTerciario: '#8A8A94',
-    fotoVazia: '#22222E',
+    textoSecundario: '#AEBABA',
+    textoTerciario: '#93A3A3',
+    fotoVazia: '#0F343D',
   };
 };
