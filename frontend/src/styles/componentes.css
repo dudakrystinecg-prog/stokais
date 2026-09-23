@@ -1524,6 +1524,28 @@
   flex-direction: column;
   gap: 12px;
 }
+.card-formatos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--cor-superficie-2);
+}
+.card-formatos button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cor-texto-2);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.card-formatos button.ativo {
+  background: var(--cor-primaria);
+  color: #101014;
+}
 .card-previa {
   width: 100%;
   aspect-ratio: 1 / 1;
@@ -1535,6 +1557,11 @@
   width: 100%;
   height: 100%;
   display: block;
+}
+.card-previa.card-previa-story {
+  width: min(100%, 315px);
+  aspect-ratio: 9 / 16;
+  align-self: center;
 }
 .card-previa-estado {
   width: 100%;

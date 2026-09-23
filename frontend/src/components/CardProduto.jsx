@@ -25,6 +25,7 @@ export default function CardProduto({ produto, aoFechar }) {
   const [card, setCard] = useState(null);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
+  const [formato, setFormato] = useState('quadrado');
   const urlAtual = useRef(null);
 
   const aberto = !!produto;
@@ -36,7 +37,7 @@ export default function CardProduto({ produto, aoFechar }) {
     setErro('');
     setAviso('');
 
-    gerarCardProduto(produto, loja)
+    gerarCardProduto(produto, loja, formato)
       .then((resultado) => {
         if (cancelado) return URL.revokeObjectURL(resultado.url);
         urlAtual.current = resultado.url;
@@ -52,7 +53,7 @@ export default function CardProduto({ produto, aoFechar }) {
       if (urlAtual.current) URL.revokeObjectURL(urlAtual.current);
       urlAtual.current = null;
     };
-  }, [produto, loja]);
+  }, [produto, loja, formato]);
 
   const linkCatalogo = `${window.location.origin}/catalogo/${usuario?.slug}`;
   const textoProduto = produto
@@ -74,7 +75,16 @@ export default function CardProduto({ produto, aoFechar }) {
     <Modal aberto={aberto} titulo="Card do produto" aoFechar={aoFechar}>
       {produto && (
         <div className="card-produto-modal">
-          <div className="card-previa">
+          <div className="card-formatos" role="group" aria-label="Formato do card">
+            <button type="button" className={formato === 'quadrado' ? 'ativo' : ''} onClick={() => setFormato('quadrado')}>
+              Quadrado
+            </button>
+            <button type="button" className={formato === 'story' ? 'ativo' : ''} onClick={() => setFormato('story')}>
+              Story 9:16
+            </button>
+          </div>
+
+          <div className={`card-previa ${formato === 'story' ? 'card-previa-story' : ''}`}>
             {card ? (
               <img src={card.url} alt={`Card de ${produto.nome}`} />
             ) : erro ? (
@@ -91,7 +101,7 @@ export default function CardProduto({ produto, aoFechar }) {
 
           {card && (
             <p className="card-info">
-              Imagem quadrada {card.largura}×{card.altura} · pronta para WhatsApp, Status e Instagram
+              {formato === 'story' ? 'Story' : 'Imagem quadrada'} {card.largura}×{card.altura} · pronta para compartilhar
             </p>
           )}
 
