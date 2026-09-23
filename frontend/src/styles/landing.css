@@ -194,14 +194,14 @@
 .lp-caderno {
   width: 100%;
   max-width: 330px;
-  background: #16292E;
+  background: #20202b;
   border: 1px solid var(--cor-linha-forte);
   border-radius: var(--raio-md);
   padding: 20px 22px 18px;
   transform: rotate(-2.5deg);
   box-shadow: var(--sombra-flutuante);
   font-family: var(--lp-caderno);
-  color: #C6D2D2;
+  color: #cfcfd6;
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
@@ -213,7 +213,7 @@
 .lp-caderno-titulo {
   font-size: 23px;
   font-weight: 700;
-  color: #EAF1F1;
+  color: #e8e8ee;
   margin-bottom: 10px;
   border-bottom: 1px solid var(--cor-linha-forte);
   padding-bottom: 6px;
@@ -244,7 +244,7 @@
   gap: 10px;
   font-size: 20px;
   font-weight: 700;
-  color: #EAF1F1;
+  color: #e8e8ee;
 }
 .lp-interrogacao {
   color: var(--cor-negativo);
@@ -343,7 +343,7 @@
   font-family: var(--lp-caderno);
   font-size: 20px;
   line-height: 1.35;
-  color: #D3DEDE;
+  color: #d6d6de;
 }
 .lp-dor-marca {
   flex-shrink: 0;
@@ -466,8 +466,8 @@
 .lp-telefone {
   width: 100%;
   max-width: 248px;
-  background: #020D0F;
-  border: 8px solid #174451;
+  background: #0b0b10;
+  border: 8px solid #26262f;
   border-radius: 30px;
   padding: 12px 10px;
   box-shadow: var(--sombra-modal);

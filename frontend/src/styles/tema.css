@@ -5,22 +5,14 @@
    Todos os outros arquivos de estilo apenas usam estas
    variaveis. Mudou aqui, muda no app inteiro.
 
-   Identidade: turquesa/água sobre fundo escuro esverdeado,
-   com gradientes suaves (turquesa -> azul profundo) nos
-   elementos de destaque. Sem verde: valores positivos usam
-   a própria família turquesa.
-
-   Contraste (WCAG 2.1) medido sobre --cor-fundo (#04181B):
-     texto principal   #F5F5F5 ...... 17.0 : 1
-     texto secundário  #AEBABA ......  9.0 : 1
-     texto terciário   #93A3A3 ......  7.0 : 1
-     primaria          #35C7C7 ......  8.9 : 1
-     lucro             #5FDDD3 ...... 11.2 : 1
-   Sobre --cor-superficie (cards, #174451):
-     texto principal   #F5F5F5 ......  9.7 : 1
-     texto secundário  #AEBABA ......  5.1 : 1
-     lucro             #5FDDD3 ......  6.4 : 1
-   Texto escuro sobre botão turquesa (#35C7C7): 8.9 : 1
+   Contraste (WCAG 2.1) medido sobre --cor-superficie (#1A1A24):
+     texto principal   #F5F5F5 ....... 15.8 : 1
+     texto secundário  #A0A0A0 .......  6.6 : 1
+     texto terciário   #8A8A94 .......  5.0 : 1
+     primaria          #00D4FF .......  9.7 : 1
+     lucro             #00FA9A ....... 12.4 : 1
+     negativo          #FF5C77 .......  5.8 : 1
+   Texto sobre botões: primaria 10.7:1 | lucro 13.6:1 | negativo 6.6:1
    Mínimo recomendado para texto: 4.5 : 1
    Se trocar uma cor, confira o contraste antes de publicar.
    ========================================================== */
@@ -29,43 +21,36 @@
   color-scheme: dark;
 
   /* ---------- Superfícies ---------- */
-  --cor-fundo: #04181B;          /* fundo principal (escuro esverdeado) */
-  --cor-superficie: #174451;     /* cards / superfície elevada */
-  --cor-superficie-2: #0F343D;   /* campos, blocos dentro de cards (inset) */
-  --cor-superficie-3: #245E70;   /* hover, estados ativos (accent secundário) */
-  --cor-linha: rgba(255, 255, 255, 0.08);        /* divisórias sutis */
-  --cor-linha-forte: rgba(255, 255, 255, 0.16);  /* contorno de campos */
-  --cor-sobreposicao: rgba(2, 10, 12, 0.72);     /* fundo de modais */
-  --cor-fundo-vidro: rgba(4, 24, 27, 0.85);      /* barra do topo no celular */
-  --cor-superficie-vidro: rgba(23, 68, 81, 0.92); /* menu de baixo no celular */
+  --cor-fundo: #121212;          /* fundo principal */
+  --cor-superficie: #1A1A24;     /* cards */
+  --cor-superficie-2: #22222E;   /* campos, blocos dentro de cards */
+  --cor-superficie-3: #2A2A38;   /* hover, estados ativos */
+  --cor-linha: rgba(255, 255, 255, 0.06);        /* divisórias sutis */
+  --cor-linha-forte: rgba(255, 255, 255, 0.12);  /* contorno de campos */
+  --cor-sobreposicao: rgba(5, 5, 10, 0.72);      /* fundo de modais */
+  --cor-fundo-vidro: rgba(18, 18, 18, 0.85);     /* barra do topo no celular */
+  --cor-superficie-vidro: rgba(26, 26, 36, 0.92); /* menu de baixo no celular */
 
   /* ---------- Marca ---------- */
-  --cor-primaria: #35C7C7;       /* turquesa */
-  --cor-primaria-hover: #5AD6D6;
-  --cor-primaria-suave: rgba(53, 199, 199, 0.14);
-  --cor-primaria-brilho: rgba(53, 199, 199, 0.30);
-  --cor-sobre-primaria: #04181B; /* texto/ícone em cima de botão turquesa */
-
-  --cor-secundaria: #245E70;     /* azul profundo (segundo tom do gradiente) */
-  --cor-fundo-claro: #EBF2F2;    /* uso pontual, superfícies claras */
-
-  /* Gradiente de destaque: botões principais, gráficos, cards em evidência */
-  --gradiente-marca: linear-gradient(135deg, #35C7C7 0%, #245E70 100%);
+  --cor-primaria: #00D4FF;
+  --cor-primaria-hover: #4DE1FF;
+  --cor-primaria-suave: rgba(0, 212, 255, 0.12);
+  --cor-primaria-brilho: rgba(0, 212, 255, 0.28);
+  --cor-sobre-primaria: #041219;  /* texto em cima de botão azul */
 
   /* ---------- Semânticas ---------- */
-  /* Lucro e valores positivos: subtom mais claro da própria paleta (nunca verde) */
-  --cor-lucro: #5FDDD3;
-  --cor-lucro-suave: rgba(95, 221, 211, 0.14);
-  --cor-sobre-lucro: #04181B;
+  --cor-lucro: #00FA9A;
+  --cor-lucro-suave: rgba(0, 250, 154, 0.10);
+  --cor-sobre-lucro: #03150D;
 
   --cor-negativo: #FF5C77;        /* prejuizo, esgotado, erros */
-  --cor-negativo-suave: rgba(255, 92, 119, 0.14);
+  --cor-negativo-suave: rgba(255, 92, 119, 0.12);
   --cor-sobre-negativo: #1A0508;
 
   /* ---------- Texto ---------- */
   --cor-texto: #F5F5F5;
-  --cor-texto-2: #AEBABA;
-  --cor-texto-3: #93A3A3;         /* dicas, placeholders */
+  --cor-texto-2: #A0A0A0;
+  --cor-texto-3: #8A8A94;         /* dicas, placeholders */
 
   /* ---------- Tipografia ---------- */
   --fonte: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

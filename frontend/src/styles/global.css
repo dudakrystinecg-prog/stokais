@@ -94,11 +94,11 @@ strong,
 }
 
 .btn-primario {
-  background: var(--gradiente-marca);
+  background: var(--cor-primaria);
   color: var(--cor-sobre-primaria);
 }
 .btn-primario:hover:not(:disabled) {
-  filter: brightness(1.06);
+  background: var(--cor-primaria-hover);
   box-shadow: 0 0 0 4px var(--cor-primaria-suave);
 }
 
