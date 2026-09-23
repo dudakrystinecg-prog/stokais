@@ -13,17 +13,24 @@ const baixar = async (url) => {
 };
 
 const migrarColecao = async ({ nome, Model, campoUrl, campoId, pasta }) => {
-  const registros = await Model.find({ [campoUrl]: cloudinary }).select(`+${campoId}`);
-  console.log(`${nome}: ${registros.length} imagem(ns) para migrar.`);
+  const registros = await Model.find({
+    $or: [
+      { [campoUrl]: cloudinary },
+      { [campoId]: /^imagekit:(?!webp:)/ },
+    ],
+  }).select(`+${campoId}`);
+  console.log(`${nome}: ${registros.length} imagem(ns) para migrar ou otimizar.`);
   let migradas = 0;
   for (const registro of registros) {
     let nova = null;
     try {
+      const antiga = { id: registro[campoId], url: registro[campoUrl] };
       nova = await salvarImagem(await baixar(registro[campoUrl]), pasta);
       registro[campoUrl] = nova.url;
       registro[campoId] = nova.id;
       await registro.save();
       nova = null;
+      if (antiga.id?.startsWith('imagekit:')) await apagarImagem(antiga);
       migradas += 1;
       console.log(`  OK ${registro._id}`);
     } catch (erro) {

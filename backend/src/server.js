@@ -95,6 +95,7 @@ app.get('/api/saude', (req, res) => {
     app: 'Stokais',
     mensagem: 'API funcionando!',
     armazenamento: descricaoDoArmazenamento(),
+    otimizacaoImagens: 'WebP 82% (produtos 1200x1200)',
     hora: new Date().toISOString(),
   });
 });

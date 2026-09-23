@@ -21,16 +21,33 @@ const imagekit = usaNuvem() ? new ImageKit({ privateKey: IMAGEKIT_PRIVATE_KEY })
 export const descricaoDoArmazenamento = () =>
   usaNuvem() ? `ImageKit (${IMAGEKIT_URL_ENDPOINT})` : 'pasta uploads/ no computador';
 
-const FORMATOS = { jpeg: '.jpg', png: '.png', webp: '.webp', gif: '.gif' };
+const FORMATOS = new Set(['jpeg', 'png', 'webp', 'gif']);
 
 const conferirImagem = async (conteudo) => {
   const erroFormato = Object.assign(new Error('Arquivo invalido. Envie uma foto jpg, png, webp ou gif.'), { status: 400 });
   const info = await sharp(conteudo).metadata().catch(() => null);
-  if (!info || !FORMATOS[info.format]) throw erroFormato;
+  if (!info || !FORMATOS.has(info.format)) throw erroFormato;
   if (info.width * info.height > 60_000_000) {
     throw Object.assign(new Error('A imagem tem resolucao grande demais.'), { status: 400 });
   }
-  return info.format;
+  return info;
+};
+
+const otimizarImagem = async (conteudo, pasta) => {
+  await conferirImagem(conteudo);
+  const imagem = sharp(conteudo).rotate();
+
+  if (pasta === 'produtos') {
+    return imagem
+      .resize(LADO_PRODUTO, LADO_PRODUTO, { fit: 'cover', position: 'centre' })
+      .webp({ quality: 82, effort: 4, smartSubsample: true })
+      .toBuffer();
+  }
+
+  return imagem
+    .resize(LADO_MAXIMO, LADO_MAXIMO, { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82, effort: 4, smartSubsample: true })
+    .toBuffer();
 };
 
 const urlDeEntrega = (urlOriginal, pasta) => {
@@ -40,23 +57,22 @@ const urlDeEntrega = (urlOriginal, pasta) => {
 
 export const salvarImagem = async (conteudo, pasta) => {
   if (!['produtos', 'galeria'].includes(pasta)) throw new Error(`Pasta de imagem invalida: ${pasta}`);
-  const formato = await conferirImagem(conteudo);
+  const otimizada = await otimizarImagem(conteudo, pasta);
+  const nome = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.webp`;
 
   if (usaNuvem()) {
-    const nome = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${FORMATOS[formato]}`;
     const resultado = await imagekit.files.upload({
-      file: await toFile(conteudo, nome),
+      file: await toFile(otimizada, nome),
       fileName: nome,
       folder: `${PASTA_NUVEM}/${pasta}`,
       useUniqueFileName: true,
     });
-    return { url: urlDeEntrega(resultado.url, pasta), id: `imagekit:${resultado.fileId}` };
+    return { url: urlDeEntrega(resultado.url, pasta), id: `imagekit:webp:${resultado.fileId}` };
   }
 
-  const nome = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${FORMATOS[formato]}`;
   const destino = path.join(PASTA_UPLOADS, pasta);
   await fs.promises.mkdir(destino, { recursive: true });
-  await fs.promises.writeFile(path.join(destino, nome), conteudo);
+  await fs.promises.writeFile(path.join(destino, nome), otimizada);
   return { url: `/uploads/${pasta}/${nome}`, id: `local:${pasta}/${nome}` };
 };
 
@@ -64,7 +80,7 @@ export const apagarImagem = async ({ id, url } = {}) => {
   try {
     if (id?.startsWith('imagekit:')) {
       if (!usaNuvem()) return;
-      await imagekit.files.delete(id.slice('imagekit:'.length));
+      await imagekit.files.delete(id.replace(/^imagekit:(?:webp:)?/, ''));
       return;
     }
 
