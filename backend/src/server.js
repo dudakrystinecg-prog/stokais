@@ -90,7 +90,13 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 /* --- Teste rápido para saber se a cozinha esta aberta --- */
 app.get('/api/saude', (req, res) => {
-  res.json({ ok: true, app: 'Stokais', mensagem: 'API funcionando!', hora: new Date().toISOString() });
+  res.json({
+    ok: true,
+    app: 'Stokais',
+    mensagem: 'API funcionando!',
+    armazenamento: descricaoDoArmazenamento(),
+    hora: new Date().toISOString(),
+  });
 });
 
 /* --- Diagnóstico: devolve o IP que o servidor enxerga para QUEM abriu (e só isso).
