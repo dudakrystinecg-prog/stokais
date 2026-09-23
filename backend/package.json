@@ -11,11 +11,12 @@
     "testar-banco": "node testar-banco.js",
     "demo": "node semear-demo.js",
     "demo:limpar": "node semear-demo.js --limpar",
-    "conferir-producao": "node conferir-banco-producao.js"
+    "conferir-producao": "node conferir-banco-producao.js",
+    "migrar:imagekit": "node scripts/migrar-cloudinary-imagekit.js"
   },
   "dependencies": {
+    "@imagekit/nodejs": "^7.12.1",
     "bcryptjs": "^2.4.3",
-    "cloudinary": "^2.11.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",

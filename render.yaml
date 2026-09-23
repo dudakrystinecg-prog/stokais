@@ -39,7 +39,7 @@ services:
       # ----- Segredos: digitados no painel do Render -----
       - key: MONGO_URI          # endereço do MongoDB Atlas (banco de PRODUÇÃO)
         sync: false
-      - key: CLOUDINARY_URL     # cloudinary://CHAVE:SEGREDO@NOME-DA-CONTA
+      - key: IMAGEKIT_PRIVATE_KEY
         sync: false
       - key: CLIENT_URL         # endereço público: primeiro o do Render, depois https://stokais.com.br
         sync: false
@@ -55,8 +55,12 @@ services:
 
       # ----- Fotos -----
       # Pasta separada da de desenvolvimento, para não misturar fotos de teste com as reais.
-      - key: CLOUDINARY_PASTA
-        value: stokais-producao
+      - key: IMAGEKIT_ID
+        value: stokais
+      - key: IMAGEKIT_URL_ENDPOINT
+        value: https://ik.imagekit.io/stokais
+      - key: IMAGEKIT_PASTA
+        value: stokais
 
       # ----- Regras do negócio -----
       - key: TRIAL_DIAS_PRIMEIROS

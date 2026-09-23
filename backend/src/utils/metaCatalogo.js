@@ -147,7 +147,7 @@ export const imagemDoCatalogo = async (slug) => {
   if (cache.has(chave)) return cache.get(chave);
 
   let pipeline = null;
-  // A foto pode estar na pasta local ou no Cloudinary: o armazenamento resolve.
+  // A foto pode estar na pasta local, no ImageKit ou no Cloudinary durante a migracao.
   const original = await lerImagem(capa?.fotoUrl);
   if (original) {
     pipeline = sharp(original)

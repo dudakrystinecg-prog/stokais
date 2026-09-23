@@ -3,7 +3,7 @@ import multer from 'multer';
 /* ==========================================================
    RECEBIMENTO DE FOTOS
    A foto chega e fica na memória só até ser guardada pelo
-   módulo de armazenamento (Cloudinary ou pasta uploads/).
+   módulo de armazenamento (ImageKit ou pasta uploads/).
    Veja src/utils/armazenamento.js.
    ========================================================== */
 

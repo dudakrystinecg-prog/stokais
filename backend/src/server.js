@@ -29,10 +29,10 @@ if (!process.env.MONGO_URI) {
 
 /* --- Produção: exige o que evita perda de dados e links quebrados --- */
 if (process.env.NODE_ENV === 'production') {
-  const faltando = ['CLOUDINARY_URL', 'CLIENT_URL'].filter((v) => !process.env[v]);
+  const faltando = ['IMAGEKIT_PRIVATE_KEY', 'IMAGEKIT_URL_ENDPOINT', 'CLIENT_URL'].filter((v) => !process.env[v]);
   if (faltando.length) {
     console.error(`❌ Em produção, configure: ${faltando.join(', ')}.`);
-    console.error('   Sem CLOUDINARY_URL as fotos iriam para o disco do servidor e sumiriam na próxima atualização.');
+    console.error('   Sem ImageKit as fotos iriam para o disco do servidor e sumiriam na próxima atualização.');
     process.exit(1);
   }
 }
@@ -85,7 +85,7 @@ app.use((req, res, next) => {
   next();
 });
 
-/* --- Fotos guardadas na pasta local (modo desenvolvimento, sem Cloudinary) --- */
+/* --- Fotos guardadas na pasta local (modo desenvolvimento, sem ImageKit) --- */
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 /* --- Teste rápido para saber se a cozinha esta aberta --- */
