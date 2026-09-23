@@ -365,6 +365,7 @@ select option {
   max-width: 520px;
   max-height: 92vh;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 24px;
   margin: auto;
 }
@@ -396,6 +397,14 @@ select option {
 }
 
 @media (max-width: 560px) {
+  .modal-fundo {
+    padding: 8px;
+  }
+  .modal-caixa {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    padding: 16px;
+  }
   .linha-campos {
     grid-template-columns: 1fr;
     gap: 0;

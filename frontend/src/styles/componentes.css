@@ -1523,6 +1523,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  overflow-x: hidden;
 }
 .card-formatos {
   display: grid;
@@ -1559,9 +1561,12 @@
   display: block;
 }
 .card-previa.card-previa-story {
-  width: min(100%, 315px);
+  width: auto;
+  height: min(52vh, 520px);
+  max-width: 100%;
   aspect-ratio: 9 / 16;
   align-self: center;
+  flex: 0 0 auto;
 }
 .card-previa-estado {
   width: 100%;
@@ -1587,6 +1592,21 @@
 }
 .card-acoes .btn {
   flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .card-previa.card-previa-story {
+    height: min(38vh, 360px);
+  }
+  .card-acoes {
+    gap: 8px;
+  }
+  .card-acoes .btn {
+    padding-inline: 10px;
+    font-size: 13px;
+    white-space: normal;
+  }
 }
 .card-dica {
   text-align: center;

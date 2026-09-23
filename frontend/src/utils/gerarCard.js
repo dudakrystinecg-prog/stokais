@@ -131,52 +131,37 @@ const desenharStory = (ctx, produto, loja, tema, foto) => {
   ctx.fillStyle = tema.fundo;
   ctx.fillRect(0, 0, 1080, 1920);
   const [r, g, b] = hexParaRgb(tema.escolhida);
-  const brilho = ctx.createRadialGradient(900, 120, 0, 900, 120, 780);
-  brilho.addColorStop(0, `rgba(${r},${g},${b},.24)`);
+  const brilho = ctx.createRadialGradient(540, 700, 0, 540, 700, 1100);
+  brilho.addColorStop(0, `rgba(${r},${g},${b},.28)`);
   brilho.addColorStop(1, `rgba(${r},${g},${b},0)`);
   ctx.fillStyle = brilho;
   ctx.fillRect(0, 0, 1080, 1920);
 
-  ctx.font = `800 38px ${FONTE}`;
-  ctx.fillStyle = tema.texto;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(loja?.nome || 'Minha loja', 64, 91, 760);
-  ctx.fillStyle = tema.destaque;
-  ctx.beginPath();
-  ctx.arc(1000, 91, 12, 0, Math.PI * 2);
-  ctx.fill();
-
-  desenharFotoCover(ctx, foto, 48, 154, 984, 1050, 40, tema.fotoVazia, (produto.nome || '?')[0].toUpperCase());
-  const sombra = ctx.createLinearGradient(0, 920, 0, 1260);
-  sombra.addColorStop(0, 'rgba(18,18,18,0)');
-  sombra.addColorStop(1, tema.fundo);
-  ctx.fillStyle = sombra;
-  ctx.fillRect(48, 900, 984, 380);
-
-  let y = desenharTexto(ctx, produto.nome, 64, 1150, 952, {
-    fonte: `700 72px ${FONTE}`, cor: tema.texto, alturaLinha: 82, maxLinhas: 2,
-  });
-  const legenda = String(produto.legenda || '').trim();
-  if (legenda) y = desenharTexto(ctx, legenda, 64, y + 20, 952, {
-    fonte: `400 34px ${FONTE}`, cor: tema.textoSecundario, alturaLinha: 48, maxLinhas: 3,
-  });
-
-  ctx.font = `800 112px ${FONTE}`;
-  ctx.fillStyle = tema.destaqueComoTexto;
-  ctx.textBaseline = 'bottom';
-  ctx.textAlign = 'left';
-  ctx.fillText(dinheiro(produto.precoVenda), 64, 1690);
-
-  caminhoArredondado(ctx, 64, 1740, 952, 112, 56);
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = tema.destaqueComoTexto;
-  ctx.stroke();
-  ctx.font = `700 28px ${FONTE}`;
+  // Área segura do Instagram: conteúdo principal entre y=250 e y=1580.
+  // O topo e o rodapé ficam livres para os controles e adesivos do Story.
+  ctx.font = `800 36px ${FONTE}`;
   ctx.fillStyle = tema.texto;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('ADICIONE O LINK AQUI', 540, 1796);
+  ctx.fillText(loja?.nome || 'Minha loja', 540, 278, 850);
+
+  // Composição inspirada no compartilhamento do Spotify: arte central e informações enxutas.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.42)';
+  ctx.shadowBlur = 42;
+  ctx.shadowOffsetY = 18;
+  desenharFotoCover(ctx, foto, 110, 330, 860, 860, 36, tema.fotoVazia, (produto.nome || '?')[0].toUpperCase());
+  ctx.restore();
+
+  desenharTexto(ctx, produto.nome, 110, 1236, 860, {
+    fonte: `700 62px ${FONTE}`, cor: tema.texto, alturaLinha: 72, maxLinhas: 2,
+  });
+
+  ctx.font = `800 96px ${FONTE}`;
+  ctx.fillStyle = tema.destaqueComoTexto;
+  ctx.textBaseline = 'bottom';
+  ctx.textAlign = 'left';
+  ctx.fillText(dinheiro(produto.precoVenda), 110, 1530);
 };
 
 export const contatoDaLoja = (loja) => {
