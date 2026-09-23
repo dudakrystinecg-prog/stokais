@@ -7,7 +7,7 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node scripts/migrar-cloudinary-imagekit.js && node src/server.js",
+    "start": "node src/server.js",
     "testar-banco": "node testar-banco.js",
     "demo": "node semear-demo.js",
     "demo:limpar": "node semear-demo.js --limpar",
