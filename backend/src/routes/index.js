@@ -17,6 +17,7 @@ import * as gastos from '../controllers/expenseController.js';
 import * as parceiro from '../controllers/partnerController.js';
 import * as inicio from '../controllers/homeController.js';
 import * as financeiro from '../controllers/financeController.js';
+import * as pedidos from '../controllers/orderController.js';
 import * as cadastros from '../controllers/registryController.js';
 import { limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores } from '../middleware/limites.js';
 
@@ -67,6 +68,11 @@ router.get('/cadastros', protegido, assinaturaAtiva, cadastros.listarCadastros);
 router.post('/cadastros/:tipo', protegido, assinaturaAtiva, cadastros.criarCadastro);
 router.put('/cadastros/:tipo/:id', protegido, assinaturaAtiva, cadastros.atualizarCadastro);
 router.delete('/cadastros/:tipo/:id', protegido, assinaturaAtiva, cadastros.excluirCadastro);
+
+// --- Pedidos do catálogo ---
+router.get('/pedidos', protegido, assinaturaAtiva, pedidos.listarPedidos);
+router.put('/pedidos/:id/status', protegido, assinaturaAtiva, pedidos.atualizarStatusPedido);
+router.delete('/pedidos/:id', protegido, assinaturaAtiva, pedidos.excluirPedido);
 
 // --- Gastos operacionais ---
 router.get('/gastos', protegido, assinaturaAtiva, gastos.listarGastos);

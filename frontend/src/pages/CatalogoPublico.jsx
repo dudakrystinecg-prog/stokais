@@ -33,6 +33,7 @@ export default function CatalogoPublico() {
   const [carrinho, setCarrinho] = useState([]); // [{ id, nome, preco, qtd }]
   const [carrinhoAberto, setCarrinhoAberto] = useState(false);
   const [observacao, setObservacao] = useState('');
+  const [nomeCliente, setNomeCliente] = useState('');
 
   const chaveCarrinho = `stokais:carrinho:${slug}`;
 
@@ -149,11 +150,16 @@ export default function CatalogoPublico() {
 
   /* Monta a mensagem do pedido para o WhatsApp da loja. */
   const finalizarPedido = () => {
+    const nome = nomeCliente.trim();
+    if (!nome) return;
     const linhas = carrinho.map((i) => `• ${i.qtd}x ${i.nome} — ${dinheiro(i.preco * i.qtd)}`);
-    let texto = `Olá! Quero fazer um pedido na ${loja.nome}:\n\n${linhas.join('\n')}\n\n*Total: ${dinheiro(totalValor)}*`;
+    let texto = `Olá! Sou ${nome} e quero fazer um pedido na ${loja.nome}:\n\n${linhas.join('\n')}\n\n*Total: ${dinheiro(totalValor)}*`;
     if (observacao.trim()) texto += `\n\nObservação: ${observacao.trim()}`;
-    // Conta o pedido e o interesse por produto (sem nada pessoal do cliente).
-    api.post(`/publico/catalogo/${slug}/pedido`, { itens: carrinho.map((i) => ({ id: i.produtoId || i.id, varianteId: i.varianteId, qtd: i.qtd })) }).catch(() => {});
+    // Guarda o pedido para a loja acompanhar (envia só o nome, nada mais pessoal).
+    api.post(`/publico/catalogo/${slug}/pedido`, {
+      nomeCliente: nome,
+      itens: carrinho.map((i) => ({ id: i.produtoId || i.id, varianteId: i.varianteId, qtd: i.qtd })),
+    }).catch(() => {});
     abrirWhatsapp(texto);
   };
 
@@ -381,6 +387,16 @@ export default function CatalogoPublico() {
             </div>
 
             <div className="campo" style={{ marginTop: 16 }}>
+              <label>Seu nome *</label>
+              <input
+                value={nomeCliente}
+                onChange={(e) => setNomeCliente(e.target.value)}
+                placeholder="Como a loja vai te chamar"
+                maxLength={100}
+              />
+            </div>
+
+            <div className="campo">
               <label>Observação (opcional)</label>
               <textarea
                 value={observacao}
@@ -396,9 +412,10 @@ export default function CatalogoPublico() {
               <strong>{dinheiro(totalValor)}</strong>
             </div>
 
-            <button className="btn btn-destaque btn-grande btn-bloco" onClick={finalizarPedido}>
+            <button className="btn btn-destaque btn-grande btn-bloco" onClick={finalizarPedido} disabled={!nomeCliente.trim()}>
               <Icone nome="mensagem" /> Enviar pedido no WhatsApp
             </button>
+            {!nomeCliente.trim() && <p className="dica" style={{ textAlign: 'center' }}>Preencha seu nome para enviar o pedido.</p>}
             <p className="dica" style={{ textAlign: 'center' }}>
               O pedido abre no WhatsApp para você conferir antes de enviar. Pagamento e entrega são combinados na conversa.
             </p>

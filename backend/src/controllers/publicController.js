@@ -2,6 +2,7 @@ import { situacaoCadastro } from '../config/cadastro.js';
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import CatalogStat from '../models/CatalogStat.js';
+import Order from '../models/Order.js';
 import { montarMetaTags, imagemDoCatalogo } from '../utils/metaCatalogo.js';
 
 /** Dia de hoje no horário de Brasília (UTC-3), como 'AAAA-MM-DD'. */
@@ -142,6 +143,42 @@ export const registrarPedido = async (req, res, next) => {
     const ids = itens.map((i) => i.id).filter((id) => /^[a-f0-9]{24}$/i.test(String(id)));
     if (ids.length) {
       await Product.updateMany({ _id: { $in: ids }, dono: donoId }, { $inc: { pedidosCatalogo: 1 } });
+    }
+
+    // Guarda o pedido para a loja acompanhar (só quando há nome + itens válidos).
+    const nomeCliente = String(req.body.nomeCliente || '').trim().slice(0, 100);
+    if (nomeCliente && ids.length) {
+      const produtos = await Product.find({ _id: { $in: ids }, dono: donoId })
+        .select('nome precoVenda variantes')
+        .lean();
+      const porId = new Map(produtos.map((produto) => [String(produto._id), produto]));
+
+      const itensPedido = [];
+      for (const item of itens) {
+        const produto = porId.get(String(item.id));
+        if (!produto) continue;
+        const qtd = Math.min(100000, Math.max(1, parseInt(item.qtd, 10) || 1));
+        let varianteId = null;
+        let nomeVariante = '';
+        let preco = produto.precoVenda;
+        if (item.varianteId && Array.isArray(produto.variantes)) {
+          const variante = produto.variantes.find((v) => String(v._id) === String(item.varianteId));
+          if (variante) {
+            varianteId = variante._id;
+            nomeVariante = variante.nome;
+            preco = variante.precoVenda ?? produto.precoVenda;
+          }
+        }
+        itensPedido.push({
+          produto: produto._id, varianteId, nomeProduto: produto.nome, nomeVariante,
+          precoVenda: preco, quantidade: qtd, subtotal: Number((preco * qtd).toFixed(2)),
+        });
+      }
+
+      if (itensPedido.length) {
+        const total = Number(itensPedido.reduce((soma, item) => soma + item.subtotal, 0).toFixed(2));
+        await Order.create({ dono: donoId, nomeCliente, itens: itensPedido, total });
+      }
     }
     res.json({ ok: true });
   } catch (erro) {

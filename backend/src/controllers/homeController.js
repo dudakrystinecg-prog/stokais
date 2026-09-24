@@ -1,6 +1,7 @@
 import Product from '../models/Product.js';
 import Sale from '../models/Sale.js';
 import CatalogStat from '../models/CatalogStat.js';
+import Order from '../models/Order.js';
 
 const arred = (numero) => Number((numero || 0).toFixed(2));
 const diaBRT = (quando = Date.now()) => new Date(quando - 3 * 3600 * 1000).toISOString().slice(0, 10);
@@ -30,7 +31,7 @@ export const resumoInicio = async (req, res, next) => {
     const hoje = diaBRT();
     const ha30Dias = diaBRT(Date.now() - 29 * 86400000);
 
-    const [produtos, vendasHoje, vendasRecentes, diasCatalogo] = await Promise.all([
+    const [produtos, vendasHoje, vendasRecentes, diasCatalogo, pedidosNovos] = await Promise.all([
       Product.find({ dono, arquivado: { $ne: true } })
         .select('nome fotoUrl quantidadeEstoque estoqueMinimo createdAt')
         .sort('nome')
@@ -46,6 +47,7 @@ export const resumoInicio = async (req, res, next) => {
       CatalogStat.find({ dono, dia: { $gte: ha30Dias, $lte: hoje } })
         .select('dia visitas pedidos')
         .lean(),
+      Order.countDocuments({ dono, status: 'novo' }),
     ]);
 
     const produtosComEstoque = produtos.filter((produto) => produto.quantidadeEstoque > 0);
@@ -91,6 +93,7 @@ export const resumoInicio = async (req, res, next) => {
         estoqueBaixo: produtos.filter((produto) => produto.quantidadeEstoque <= (produto.estoqueMinimo ?? 5)).length,
         produtosParados,
         semFoto: produtos.filter((produto) => !produto.fotoUrl).length,
+        pedidosNovos,
         diasProdutoParado,
       },
       catalogo: {

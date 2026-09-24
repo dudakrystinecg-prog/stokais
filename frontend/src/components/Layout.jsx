@@ -21,6 +21,7 @@ const PRINCIPAIS = [
 const SECUNDARIOS = [
   { para: '/perfil', icone: 'loja', texto: 'Minha loja', curto: 'Loja' },
   { para: '/cadastros', icone: 'ajustes', texto: 'Cadastros', curto: 'Cadastros' },
+  { para: '/pedidos', icone: 'documento', texto: 'Pedidos', curto: 'Pedidos' },
   { para: '/clientes', icone: 'cliente', texto: 'Clientes', curto: 'Clientes' },
   { para: '/relatorios', icone: 'grafico', texto: 'Relatórios', curto: 'Relatórios' },
   { para: '/gastos', icone: 'gasto', texto: 'Gastos', curto: 'Gastos' },

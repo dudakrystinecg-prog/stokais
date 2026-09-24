@@ -414,6 +414,119 @@ select option {
   }
 }
 
+/* ---------- PEDIDOS DO CATÁLOGO ---------- */
+.filtros-pedido {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.filtro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--raio-pilula);
+  border: 1px solid var(--cor-linha);
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.filtro-chip:hover {
+  border-color: var(--cor-linha-forte);
+  color: var(--cor-texto);
+}
+.filtro-chip.ativo {
+  background: var(--cor-primaria);
+  color: var(--cor-sobre-primaria);
+  border-color: var(--cor-primaria);
+}
+.filtro-contagem {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--cor-primaria-suave);
+  color: var(--cor-primaria);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.filtro-chip.ativo .filtro-contagem {
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--cor-sobre-primaria);
+}
+.lista-pedidos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pedido-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pedido-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pedido-topo strong {
+  display: block;
+  font-size: 15px;
+}
+.pedido-topo small {
+  display: block;
+  color: var(--cor-texto-2);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.pedido-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie-2);
+}
+.pedido-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.pedido-item span {
+  color: var(--cor-texto);
+}
+.pedido-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pedido-total {
+  font-size: 14px;
+  color: var(--cor-texto-2);
+}
+.pedido-total strong {
+  font-size: 18px;
+  color: var(--cor-texto);
+  margin-left: 4px;
+}
+.pedido-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* ---------- FINANCEIRO ---------- */
 .financeiro-cartoes {
   display: grid;

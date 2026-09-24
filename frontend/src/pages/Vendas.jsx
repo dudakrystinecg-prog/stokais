@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { api, dinheiro, lerErro, urlImagem } from '../api/client.js';
 import { mesAtual, moverMes, rotuloMes, ehFuturo, inicioDoMes, fimDoMes, dataHora } from '../utils/datas.js';
 import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
@@ -14,6 +14,9 @@ import { compartilharReciboPdf } from '../utils/gerarReciboPdf.js';
 export default function Vendas() {
   const { usuario } = useAuth();
   const [parametros, setParametros] = useSearchParams();
+  const local = useLocation();
+  const navegar = useNavigate();
+  const [pedidoConvertendo, setPedidoConvertendo] = useState(null);
   const [periodo, setPeriodo] = useState(mesAtual);
   const [dados, setDados] = useState(null);
   const [produtos, setProdutos] = useState([]);
@@ -140,6 +143,7 @@ export default function Vendas() {
     setModoPagamento('imediato'); setSegundoPagamento(pagamentos[1] || pagamentos[0] || FORMAS_PAGAMENTO[1]);
     setValorPrimeiraParte(''); setVencimento(''); setParcelas('2'); setPrimeiroVencimento('');
     setClienteId('');
+    setPedidoConvertendo(null);
     setNovaVenda(true);
   };
 
@@ -149,6 +153,35 @@ export default function Vendas() {
       setParametros({}, { replace: true });
     }
   }, [parametros, produtos, setParametros]);
+
+  // Conversão de um pedido do catálogo: abre a Nova venda já com os itens.
+  useEffect(() => {
+    const pedido = local.state?.pedido;
+    if (!pedido || produtos.length === 0) return;
+    abrirNovaVenda();
+    const carrinho = [];
+    const faltando = [];
+    for (const item of pedido.itens) {
+      const produto = produtos.find((p) => p._id === item.produtoId);
+      if (!produto) { faltando.push('um produto removido'); continue; }
+      const variante = item.varianteId ? produto.variantes?.find((v) => v._id === item.varianteId) : null;
+      const estoque = variante?.quantidadeEstoque ?? produto.quantidadeEstoque ?? 0;
+      if (estoque < 1) { faltando.push(produto.nome); continue; }
+      carrinho.push({
+        chave: `${item.produtoId}:${item.varianteId || ''}`,
+        produtoId: item.produtoId, varianteId: item.varianteId || null,
+        quantidade: Math.min(item.quantidade, estoque),
+        nome: produto.nome, nomeVariante: variante?.nome || '',
+        precoVenda: variante?.precoVenda ?? produto.precoVenda, estoque,
+      });
+    }
+    setItens(carrinho);
+    setObservacao(`Pedido do catálogo — ${pedido.nomeCliente}`);
+    setPedidoConvertendo(pedido.id);
+    if (faltando.length) setErro(`Sem estoque para: ${faltando.join(', ')}. Confira antes de confirmar.`);
+    navegar('.', { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [local.state, produtos]);
 
   const confirmarVenda = async () => {
     if (!itens.length) return setErro('Adicione pelo menos um item ao carrinho.');
@@ -174,6 +207,11 @@ export default function Vendas() {
         pagamentoDetalhado,
       });
       setNovaVenda(false);
+      // Se esta venda veio de um pedido do catálogo, marca o pedido como convertido.
+      if (pedidoConvertendo && data.venda?._id) {
+        api.put(`/pedidos/${pedidoConvertendo}/status`, { status: 'convertido', vendaId: data.venda._id }).catch(() => {});
+        setPedidoConvertendo(null);
+      }
       setSucesso(data.mensagem);
       setTimeout(() => setSucesso(''), 3000);
       api.get('/produtos').then(({ data: resposta }) => setProdutos(resposta.produtos || [])).catch(() => {});

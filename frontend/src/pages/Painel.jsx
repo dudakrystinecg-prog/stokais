@@ -66,7 +66,8 @@ export default function Painel() {
   const estoqueBaixo = atencao.estoqueBaixo || 0;
   const produtosParados = atencao.produtosParados || 0;
   const semFoto = atencao.semFoto || 0;
-  const pendencias = estoqueBaixo + produtosParados + semFoto;
+  const pedidosNovos = atencao.pedidosNovos || 0;
+  const pendencias = estoqueBaixo + produtosParados + semFoto + pedidosNovos;
   const linkCatalogo = `${window.location.origin}/catalogo/${usuario?.slug}`;
   const nomeLoja = usuario?.loja?.nome || usuario?.nome || 'minha loja';
   const mensagemCatalogo = `Confira os produtos da ${nomeLoja}:\n${linkCatalogo}`;
@@ -171,6 +172,7 @@ export default function Painel() {
         <article className="cartao inicio-atencao">
           <div className="inicio-secao-titulo"><div><small>Prioridades</small><h2>Precisa da sua atenção</h2></div>{pendencias > 0 && <b>{pendencias}</b>}</div>
           <div className="inicio-pendencias">
+            {pedidosNovos > 0 && <Link to="/pedidos"><span className="alerta"><Icone nome="documento" /></span><div><strong>{plural(pedidosNovos, 'novo pedido no catálogo', 'novos pedidos no catálogo')}</strong><small>Confirme e transforme em venda</small></div><Icone nome="direita" /></Link>}
             <Link to="/produtos"><span className="alerta"><Icone nome="alerta" /></span><div><strong>{plural(estoqueBaixo, 'produto com estoque baixo', 'produtos com estoque baixo')}</strong><small>{estoqueBaixo ? 'Confira antes que acabem' : 'Estoque em dia'}</small></div><Icone nome="direita" /></Link>
             <Link to="/produtos"><span className="tempo"><Icone nome="calendario" /></span><div><strong>{plural(produtosParados, 'produto parado', 'produtos parados')}</strong><small>{produtosParados ? 'Talvez seja hora de divulgar' : 'Todos estão girando'}</small></div><Icone nome="direita" /></Link>
             <Link to="/produtos"><span className="foto"><Icone nome="camera" /></span><div><strong>{plural(semFoto, 'produto sem foto', 'produtos sem foto')}</strong><small>{semFoto ? 'Fotos deixam o catálogo mais atrativo' : 'Catálogo completo'}</small></div><Icone nome="direita" /></Link>
