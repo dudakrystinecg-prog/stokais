@@ -24,6 +24,7 @@ const SECUNDARIOS = [
   { para: '/clientes', icone: 'cliente', texto: 'Clientes', curto: 'Clientes' },
   { para: '/relatorios', icone: 'grafico', texto: 'Relatórios', curto: 'Relatórios' },
   { para: '/gastos', icone: 'gasto', texto: 'Gastos', curto: 'Gastos' },
+  { para: '/financeiro', icone: 'dinheiro', texto: 'Financeiro', curto: 'Caixa' },
   { para: '/galeria', icone: 'imagem', texto: 'Galeria', curto: 'Galeria' },
   { para: '/comunidade', icone: 'grupos', texto: 'Comunidade', curto: 'Grupos' },
   { para: '/parceiro', icone: 'parceiro', texto: 'Parceiro', curto: 'Parceiro' },

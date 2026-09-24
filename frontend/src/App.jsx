@@ -15,6 +15,7 @@ import Clientes from './pages/Clientes.jsx';
 import Cadastros from './pages/Cadastros.jsx';
 import Vendas from './pages/Vendas.jsx';
 import Gastos from './pages/Gastos.jsx';
+import Financeiro from './pages/Financeiro.jsx';
 import Relatorios from './pages/Relatorios.jsx';
 import Galeria from './pages/Galeria.jsx';
 import Comunidade from './pages/Comunidade.jsx';
@@ -67,6 +68,7 @@ export default function App() {
             <Route path="/cadastros" element={<Cadastros />} />
             <Route path="/vendas" element={<Vendas />} />
             <Route path="/gastos" element={<Gastos />} />
+            <Route path="/financeiro" element={<Financeiro />} />
             <Route path="/relatorios" element={<Relatorios />} />
             <Route path="/galeria" element={<Galeria />} />
             <Route path="/comunidade" element={<Comunidade />} />

@@ -16,6 +16,7 @@ import * as clientes from '../controllers/clientController.js';
 import * as gastos from '../controllers/expenseController.js';
 import * as parceiro from '../controllers/partnerController.js';
 import * as inicio from '../controllers/homeController.js';
+import * as financeiro from '../controllers/financeController.js';
 import * as cadastros from '../controllers/registryController.js';
 import { limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores } from '../middleware/limites.js';
 
@@ -75,6 +76,7 @@ router.delete('/gastos/:id', protegido, assinaturaAtiva, gastos.excluirGasto);
 
 // --- Dashboard ---
 router.get('/inicio', protegido, assinaturaAtiva, inicio.resumoInicio);
+router.get('/financeiro', protegido, assinaturaAtiva, financeiro.resumoFinanceiro);
 router.get('/estatisticas', protegido, assinaturaAtiva, stats.estatisticas);
 router.get('/catalogo/estatisticas', protegido, assinaturaAtiva, stats.estatisticasCatalogo);
 
