@@ -1,5 +1,40 @@
 import mongoose from 'mongoose';
-import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
+
+const itemVendaSchema = new mongoose.Schema({
+  produto: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+  varianteId: { type: mongoose.Schema.Types.ObjectId, default: null },
+  nomeProduto: { type: String, required: true },
+  nomeVariante: { type: String, default: '' },
+  fotoProduto: { type: String, default: '' },
+  categoria: { type: String, default: 'Geral' },
+  quantidade: { type: Number, required: true, min: 1 },
+  precoCustoUnitario: { type: Number, required: true, min: 0 },
+  precoVendaUnitario: { type: Number, required: true, min: 0 },
+  subtotal: { type: Number, required: true, min: 0 },
+  desconto: { type: Number, default: 0, min: 0 },
+  freteCobrado: { type: Number, default: 0, min: 0 },
+  custoFrete: { type: Number, default: 0, min: 0 },
+  outrosCustos: { type: Number, default: 0, min: 0 },
+  taxaPagamento: { type: Number, default: 0, min: 0 },
+  faturamento: { type: Number, required: true },
+  custoTotal: { type: Number, required: true },
+  lucro: { type: Number, required: true },
+}, { _id: false });
+
+const recebimentoSchema = new mongoose.Schema({
+  valor: { type: Number, required: true, min: 0.01 },
+  data: { type: Date, required: true },
+  formaPagamento: { type: String, required: true, maxlength: 80 },
+  origem: { type: String, enum: ['venda', 'manual'], default: 'manual' },
+}, { _id: true });
+
+const partePagamentoSchema = new mongoose.Schema({
+  formaPagamento: { type: String, required: true, maxlength: 80 },
+  valor: { type: Number, required: true, min: 0 },
+  recebido: { type: Number, required: true, min: 0 },
+  vencimento: { type: Date, default: null },
+  recebimentos: { type: [recebimentoSchema], default: [] },
+}, { _id: true });
 
 /**
  * FICHA DA VENDA
@@ -21,6 +56,9 @@ const saleSchema = new mongoose.Schema(
     },
 
     produto: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+    varianteId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    nomeVariante: { type: String, default: '' },
+    itens: { type: [itemVendaSchema], default: [] },
 
     // Cliente da venda (opcional). O nome é copiado para o histórico sobreviver à exclusão.
     cliente: { type: mongoose.Schema.Types.ObjectId, ref: 'Client', default: null, index: true },
@@ -36,13 +74,23 @@ const saleSchema = new mongoose.Schema(
     precoVendaUnitario: { type: Number, required: true, min: 0 },
 
     // Como e por onde a venda aconteceu (alimenta os relatórios do Bloco A).
-    canalVenda: { type: String, enum: CANAIS_VENDA, default: 'Outro' },
-    formaPagamento: { type: String, enum: FORMAS_PAGAMENTO, default: 'Outro' },
+    canalVenda: { type: String, default: 'Outro', trim: true, maxlength: 80 },
+    formaPagamento: { type: String, default: 'Outro', trim: true, maxlength: 80 },
+    modoPagamento: { type: String, enum: ['imediato', 'dividido', 'fiado', 'parcelado'], default: 'imediato' },
+    pagamentos: { type: [partePagamentoSchema], default: [] },
+    taxaPagamento: { type: Number, default: 0, min: 0 },
+    valorRecebido: { type: Number, default: null, min: 0 },
+    valorPendente: { type: Number, default: null, min: 0 },
 
     // Valores já calculados, para o balanço ficar rápido.
     faturamento: { type: Number, required: true }, // venda x quantidade
     custoTotal: { type: Number, required: true },  // custo x quantidade
     lucro: { type: Number, required: true },       // faturamento - custoTotal
+    subtotalProdutos: { type: Number, default: 0, min: 0 },
+    desconto: { type: Number, default: 0, min: 0 },
+    freteCobrado: { type: Number, default: 0, min: 0 },
+    custoFrete: { type: Number, default: 0, min: 0 },
+    outrosCustos: { type: Number, default: 0, min: 0 },
 
     // A data da venda. Fica separada do createdAt porque um dia
     // você pode querer lancar uma venda de ontem que esqueceu de registrar.
