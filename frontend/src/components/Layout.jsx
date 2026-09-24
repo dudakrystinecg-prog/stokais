@@ -14,11 +14,12 @@ import Logo, { MarcaStokais } from './Logo.jsx';
 const PRINCIPAIS = [
   { para: '/painel', icone: 'painel', texto: 'Painel', curto: 'Painel', fim: true },
   { para: '/produtos', icone: 'caixa', texto: 'Produtos', curto: 'Produtos' },
-  { para: '/clientes', icone: 'cliente', texto: 'Clientes', curto: 'Clientes' },
+  { para: '/vendas', icone: 'carrinho', texto: 'Vendas', curto: 'Vendas' },
   { para: '/perfil', icone: 'loja', texto: 'Minha loja', curto: 'Loja' },
 ];
 
 const SECUNDARIOS = [
+  { para: '/clientes', icone: 'cliente', texto: 'Clientes', curto: 'Clientes' },
   { para: '/relatorios', icone: 'grafico', texto: 'Relatórios', curto: 'Relatórios' },
   { para: '/gastos', icone: 'gasto', texto: 'Gastos', curto: 'Gastos' },
   { para: '/galeria', icone: 'imagem', texto: 'Galeria', curto: 'Galeria' },

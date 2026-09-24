@@ -11,6 +11,7 @@ import Painel from './pages/Painel.jsx';
 import Planos from './pages/Planos.jsx';
 import Produtos from './pages/Produtos.jsx';
 import Clientes from './pages/Clientes.jsx';
+import Vendas from './pages/Vendas.jsx';
 import Gastos from './pages/Gastos.jsx';
 import Relatorios from './pages/Relatorios.jsx';
 import Galeria from './pages/Galeria.jsx';
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="/produtos" element={<Produtos />} />
             <Route path="/planos" element={<Planos />} />
             <Route path="/clientes" element={<Clientes />} />
+            <Route path="/vendas" element={<Vendas />} />
             <Route path="/gastos" element={<Gastos />} />
             <Route path="/relatorios" element={<Relatorios />} />
             <Route path="/galeria" element={<Galeria />} />

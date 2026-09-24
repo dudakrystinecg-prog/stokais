@@ -1622,6 +1622,239 @@
 }
 
 /* ==========================================================
+   VENDAS
+   ========================================================== */
+.vendas-cabecalho .btn {
+  min-width: 148px;
+}
+.vendas-periodo {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+  max-width: 420px;
+  margin-bottom: 16px;
+  padding: 10px;
+  text-align: center;
+}
+.vendas-periodo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vendas-periodo small,
+.vendas-resumo-item small,
+.venda-cartao-valores small {
+  color: var(--cor-texto-3);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.vendas-periodo strong {
+  font-size: 16px;
+  text-transform: capitalize;
+}
+.vendas-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 26px;
+}
+.vendas-resumo-item {
+  min-width: 0;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vendas-resumo-item strong {
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: -.03em;
+}
+.vendas-resumo-item span {
+  color: var(--cor-texto-3);
+  font-size: 12px;
+}
+.vendas-resumo-item.destaque {
+  background: linear-gradient(145deg, var(--cor-superficie), var(--cor-primaria-suave));
+}
+.vendas-resumo-item.lucro strong {
+  color: var(--cor-lucro);
+}
+.historico-vendas-titulo {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.historico-vendas-titulo h2 {
+  font-size: 20px;
+}
+.historico-vendas-titulo p {
+  color: var(--cor-texto-3);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.vendas-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.venda-cartao {
+  min-width: 0;
+  padding: 20px;
+}
+.venda-cartao-topo {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+}
+.venda-cartao-topo img,
+.venda-sem-foto {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  object-fit: cover;
+}
+.venda-sem-foto {
+  display: grid;
+  place-items: center;
+  color: var(--cor-lucro);
+  background: var(--cor-lucro-suave);
+}
+.venda-cartao-identidade {
+  min-width: 0;
+}
+.venda-cartao-identidade h3 {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.venda-cartao-identidade p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--cor-texto-3);
+  font-size: 12px;
+  margin-top: 7px;
+}
+.venda-cartao-identidade .icone-svg {
+  width: 14px;
+  height: 14px;
+}
+.venda-quantidade {
+  padding: 5px 9px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 9px;
+  color: var(--cor-texto-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+.venda-cartao-valores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+.venda-cartao-valores > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--cor-superficie-2);
+}
+.venda-cartao-valores strong {
+  font-size: 20px;
+  letter-spacing: -.02em;
+}
+.venda-cartao-valores .venda-lucro-box {
+  border: 1px solid color-mix(in srgb, var(--cor-lucro) 25%, transparent);
+  background: var(--cor-lucro-suave);
+}
+.venda-lucro-box strong {
+  color: var(--cor-lucro);
+}
+.venda-cartao-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.venda-cartao-meta > span {
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto-3);
+  font-size: 11px;
+}
+.venda-cartao-meta button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cor-texto-3);
+  cursor: pointer;
+}
+.venda-cartao-meta button:hover {
+  color: var(--cor-perigo);
+  background: color-mix(in srgb, var(--cor-perigo) 12%, transparent);
+}
+.venda-previa-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--cor-primaria-suave);
+}
+.venda-previa-total strong {
+  color: var(--cor-primaria);
+  font-size: 20px;
+}
+.vendas-vazio .btn {
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .vendas-grade {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .vendas-cabecalho {
+    align-items: stretch;
+  }
+  .vendas-cabecalho .btn {
+    width: 100%;
+  }
+  .vendas-periodo {
+    max-width: none;
+  }
+  .vendas-resumo {
+    grid-template-columns: 1fr 1fr;
+  }
+  .vendas-resumo-item:last-child {
+    grid-column: 1 / -1;
+  }
+  .venda-cartao {
+    padding: 16px;
+  }
+  .venda-cartao-valores strong {
+    font-size: 18px;
+  }
+}
+
+/* ==========================================================
    CLIENTES
    ========================================================== */
 .lista-clientes {
