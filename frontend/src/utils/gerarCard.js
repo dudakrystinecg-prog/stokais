@@ -12,7 +12,9 @@ const carregarFontes = async () => {
 const carregarFoto = async (fotoUrl) => {
   if (!fotoUrl) return null;
   try {
-    const resposta = await fetch(urlImagem(fotoUrl), { mode: 'cors', cache: 'no-store' });
+    // Reutiliza a foto já baixada ao alternar formatos ou gerar o card novamente.
+    // O card é montado localmente; ele nunca é enviado para o ImageKit.
+    const resposta = await fetch(urlImagem(fotoUrl), { mode: 'cors', cache: 'force-cache' });
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     const blob = await resposta.blob();
     if ('createImageBitmap' in window) return createImageBitmap(blob, { imageOrientation: 'from-image' });
@@ -189,7 +191,7 @@ export async function gerarCardProduto(produto, loja, formato = 'quadrado') {
     if (story) desenharStory(ctx, produto, loja, tema, foto);
     else desenharQuadrado(ctx, produto, loja, tema, foto);
     const blob = await new Promise((resolve, reject) =>
-      canvas.toBlob((valor) => (valor ? resolve(valor) : reject(new Error('Não foi possível exportar a imagem.'))), 'image/jpeg', 0.92)
+      canvas.toBlob((valor) => (valor ? resolve(valor) : reject(new Error('Não foi possível exportar a imagem.'))), 'image/jpeg', 0.96)
     );
     const arquivo = new File([blob], nomeDoArquivo(produto, formato), { type: 'image/jpeg' });
     return { blob, arquivo, url: URL.createObjectURL(blob), largura, altura, fotoCarregou: !!foto, formato };

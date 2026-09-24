@@ -61,6 +61,7 @@ export default function CardProduto({ produto, aoFechar }) {
     : '';
 
   const compartilhavel = card && podeCompartilharArquivo(card.arquivo);
+  const dispositivoMovel = navigator.maxTouchPoints > 0;
 
   const compartilhar = async () => {
     setAviso('');
@@ -68,6 +69,17 @@ export default function CardProduto({ produto, aoFechar }) {
       await navigator.share({ files: [card.arquivo], title: produto.nome, text: textoProduto });
     } catch (e) {
       if (e?.name !== 'AbortError') setAviso('Não foi possível abrir o compartilhamento. Baixe a imagem e envie pelo WhatsApp.');
+    }
+  };
+
+  const salvarNoCelular = async () => {
+    setAviso('');
+    try {
+      // iOS e Android não permitem que um site grave silenciosamente na galeria.
+      // A folha nativa oferece "Salvar Imagem" com o arquivo JPEG correto.
+      await navigator.share({ files: [card.arquivo], title: card.arquivo.name });
+    } catch (e) {
+      if (e?.name !== 'AbortError') setAviso('No menu que abrir, escolha “Salvar Imagem” para guardar na galeria.');
     }
   };
 
@@ -125,15 +137,21 @@ export default function CardProduto({ produto, aoFechar }) {
                 <Icone nome="compartilhar" /> Compartilhar
               </button>
             )}
-            <a
-              className={`btn ${compartilhavel ? 'btn-secundario' : 'btn-primario'} btn-grande ${card ? '' : 'desativado'}`}
-              href={card?.url}
-              download={card?.arquivo.name}
-              aria-disabled={!card}
-              onClick={(e) => !card && e.preventDefault()}
-            >
-              <Icone nome="baixar" /> Baixar imagem
-            </a>
+            {dispositivoMovel && compartilhavel ? (
+              <button className="btn btn-secundario btn-grande" onClick={salvarNoCelular}>
+                <Icone nome="baixar" /> Salvar imagem
+              </button>
+            ) : (
+              <a
+                className={`btn ${compartilhavel ? 'btn-secundario' : 'btn-primario'} btn-grande ${card ? '' : 'desativado'}`}
+                href={card?.url}
+                download={card?.arquivo.name}
+                aria-disabled={!card}
+                onClick={(e) => !card && e.preventDefault()}
+              >
+                <Icone nome="baixar" /> Baixar imagem
+              </a>
+            )}
           </div>
 
           {card && !compartilhavel && (
