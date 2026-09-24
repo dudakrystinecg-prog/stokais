@@ -1,12 +1,13 @@
 import express from 'express';
 
 import { protegido, somenteAdmin, assinaturaAtiva } from '../middleware/auth.js';
-import { uploadProduto, uploadGaleria } from '../middleware/upload.js';
+import { uploadProduto, uploadGaleria, uploadFotosProduto } from '../middleware/upload.js';
 
 import * as auth from '../controllers/authController.js';
 import * as produtos from '../controllers/productController.js';
 import * as stats from '../controllers/statsController.js';
 import * as vendas from '../controllers/salesController.js';
+import * as vendasCarrinho from '../controllers/cartSalesController.js';
 import * as publico from '../controllers/publicController.js';
 import * as galeria from '../controllers/galleryController.js';
 import * as comunidade from '../controllers/communityController.js';
@@ -14,6 +15,8 @@ import * as admin from '../controllers/adminController.js';
 import * as clientes from '../controllers/clientController.js';
 import * as gastos from '../controllers/expenseController.js';
 import * as parceiro from '../controllers/partnerController.js';
+import * as inicio from '../controllers/homeController.js';
+import * as cadastros from '../controllers/registryController.js';
 import { limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores } from '../middleware/limites.js';
 
 const router = express.Router();
@@ -41,10 +44,15 @@ router.put('/auth/senha', protegido, limiteTrocaSenha, auth.trocarSenha);
 router.get('/produtos', protegido, assinaturaAtiva, produtos.listarProdutos);
 router.post('/produtos', protegido, assinaturaAtiva, uploadProduto.single('foto'), produtos.criarProduto);
 router.get('/produtos/:id', protegido, assinaturaAtiva, produtos.buscarProduto);
+router.get('/produtos/:id/detalhes', protegido, assinaturaAtiva, produtos.detalhesProduto);
 router.put('/produtos/:id', protegido, assinaturaAtiva, uploadProduto.single('foto'), produtos.atualizarProduto);
+router.post('/produtos/:id/fotos', protegido, assinaturaAtiva, uploadFotosProduto.array('fotos', 4), produtos.adicionarFotosProduto);
+router.delete('/produtos/:id/fotos/:fotoId', protegido, assinaturaAtiva, produtos.removerFotoProduto);
 router.delete('/produtos/:id', protegido, assinaturaAtiva, produtos.excluirProduto);
-router.post('/produtos/:id/vender', protegido, assinaturaAtiva, produtos.registrarVenda);
+router.put('/produtos/:id/arquivar', protegido, assinaturaAtiva, produtos.arquivarProduto);
+router.post('/produtos/:id/vender', protegido, assinaturaAtiva, vendasCarrinho.registrarVendaCarrinho);
 router.post('/produtos/:id/repor', protegido, assinaturaAtiva, produtos.reporEstoque);
+router.post('/produtos/:id/movimentar', protegido, assinaturaAtiva, produtos.movimentarEstoque);
 
 // --- Clientes ---
 router.get('/clientes', protegido, assinaturaAtiva, clientes.listarClientes);
@@ -53,6 +61,12 @@ router.get('/clientes/:id', protegido, assinaturaAtiva, clientes.buscarCliente);
 router.put('/clientes/:id', protegido, assinaturaAtiva, clientes.atualizarCliente);
 router.delete('/clientes/:id', protegido, assinaturaAtiva, clientes.excluirCliente);
 
+// --- Cadastros auxiliares: categorias, fornecedores, canais e pagamentos ---
+router.get('/cadastros', protegido, assinaturaAtiva, cadastros.listarCadastros);
+router.post('/cadastros/:tipo', protegido, assinaturaAtiva, cadastros.criarCadastro);
+router.put('/cadastros/:tipo/:id', protegido, assinaturaAtiva, cadastros.atualizarCadastro);
+router.delete('/cadastros/:tipo/:id', protegido, assinaturaAtiva, cadastros.excluirCadastro);
+
 // --- Gastos operacionais ---
 router.get('/gastos', protegido, assinaturaAtiva, gastos.listarGastos);
 router.post('/gastos', protegido, assinaturaAtiva, gastos.criarGasto);
@@ -60,6 +74,7 @@ router.put('/gastos/:id', protegido, assinaturaAtiva, gastos.atualizarGasto);
 router.delete('/gastos/:id', protegido, assinaturaAtiva, gastos.excluirGasto);
 
 // --- Dashboard ---
+router.get('/inicio', protegido, assinaturaAtiva, inicio.resumoInicio);
 router.get('/estatisticas', protegido, assinaturaAtiva, stats.estatisticas);
 router.get('/catalogo/estatisticas', protegido, assinaturaAtiva, stats.estatisticasCatalogo);
 
@@ -67,6 +82,8 @@ router.get('/catalogo/estatisticas', protegido, assinaturaAtiva, stats.estatisti
 router.get('/vendas/balanco', protegido, assinaturaAtiva, vendas.balancoMensal);
 router.get('/vendas/relatorio', protegido, assinaturaAtiva, vendas.relatorioMensal);
 router.get('/vendas/meses', protegido, assinaturaAtiva, vendas.mesesComVendas);
+router.post('/vendas', protegido, assinaturaAtiva, vendasCarrinho.registrarVendaCarrinho);
+router.post('/vendas/:id/pagamentos/:parteId/receber', protegido, assinaturaAtiva, vendas.registrarRecebimento);
 router.delete('/vendas/:id', protegido, assinaturaAtiva, vendas.excluirVenda);
 
 // --- Galeria compartilhada ---

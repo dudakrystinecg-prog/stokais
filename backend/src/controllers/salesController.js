@@ -1,7 +1,10 @@
+import mongoose from 'mongoose';
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
+import StockMovement from '../models/StockMovement.js';
 import Expense from '../models/Expense.js';
 import { plural } from '../utils/helpers.js';
+import { valorEmCentavos, precoEmCentavos, reaisDeCentavos } from '../utils/valoresVenda.js';
 
 /** Arredonda para centavos. */
 const arred = (n) => Number((n || 0).toFixed(2));
@@ -87,18 +90,21 @@ export const balancoMensal = async (req, res, next) => {
     /* --- Produtos que mais venderam no período --- */
     const agrupado = new Map();
     vendas.forEach((v) => {
-      const chave = String(v.produto || v.nomeProduto);
+      const linhas = v.itens?.length ? v.itens : [v];
+      linhas.forEach((linha) => {
+      const chave = String(linha.produto || linha.nomeProduto);
       const item = agrupado.get(chave) || {
-        nome: v.nomeProduto,
-        foto: v.fotoProduto,
+        nome: linha.nomeProduto,
+        foto: linha.fotoProduto,
         unidades: 0,
         lucro: 0,
         faturamento: 0,
       };
-      item.unidades += v.quantidade;
-      item.lucro += v.lucro;
-      item.faturamento += v.faturamento;
+      item.unidades += linha.quantidade;
+      item.lucro += linha.lucro;
+      item.faturamento += linha.faturamento;
       agrupado.set(chave, item);
+      });
     });
 
     const topProdutos = [...agrupado.values()]
@@ -236,30 +242,99 @@ export const mesesComVendas = async (req, res, next) => {
   }
 };
 
+/** Registra um recebimento parcial ou total em uma parcela pendente. */
+export const registrarRecebimento = async (req, res, next) => {
+  let sessao;
+  try {
+    if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.parteId)) {
+      return res.status(400).json({ erro: 'Venda ou parcela inválida.' });
+    }
+    const valor = valorEmCentavos(req.body.valor, 'Valor recebido');
+    if (valor < 1) return res.status(400).json({ erro: 'Informe um valor recebido maior que zero.' });
+    const data = req.body.data ? new Date(req.body.data) : new Date();
+    if (Number.isNaN(data.getTime())) return res.status(400).json({ erro: 'Data do recebimento inválida.' });
+    if (data.getTime() > Date.now() + 60000) return res.status(400).json({ erro: 'O recebimento não pode ter data futura.' });
+    sessao = await mongoose.startSession();
+    let venda;
+    await sessao.withTransaction(async () => {
+      venda = await Sale.findOne({ _id: req.params.id, dono: req.user._id }).session(sessao);
+      if (!venda) throw Object.assign(new Error('Venda não encontrada.'), { status: 404 });
+      if (data < venda.data) throw Object.assign(new Error('O recebimento não pode ser anterior à venda.'), { status: 400 });
+      const parte = venda.pagamentos.id(req.params.parteId);
+      if (!parte) throw Object.assign(new Error('Parcela não encontrada.'), { status: 404 });
+      const pendente = precoEmCentavos(parte.valor) - precoEmCentavos(parte.recebido);
+      if (valor > pendente) throw Object.assign(new Error(`O saldo desta parcela é ${reaisDeCentavos(pendente).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`), { status: 400 });
+      parte.recebido = reaisDeCentavos(precoEmCentavos(parte.recebido) + valor);
+      parte.recebimentos.push({ valor: reaisDeCentavos(valor), data, formaPagamento: parte.formaPagamento, origem: 'manual' });
+      const recebido = venda.pagamentos.reduce((soma, item) => soma + precoEmCentavos(item.recebido), 0);
+      venda.valorRecebido = reaisDeCentavos(recebido);
+      venda.valorPendente = reaisDeCentavos(precoEmCentavos(venda.faturamento) - recebido);
+      await venda.save({ session: sessao });
+    });
+    res.json({ venda, mensagem: 'Recebimento registrado!' });
+  } catch (erro) { next(erro); }
+  finally { if (sessao) await sessao.endSession(); }
+};
+
 /**
  * DESFAZER UMA VENDA
  * DELETE /api/vendas/:id
  * Devolve as unidades para o estoque - para quando você clicar errado.
  */
+/** Desfaz venda e devolve estoque na mesma transação. */
 export const excluirVenda = async (req, res, next) => {
+  let sessao;
   try {
-    const venda = await Sale.findOne({ _id: req.params.id, dono: req.user._id });
-    if (!venda) return res.status(404).json({ erro: 'Venda não encontrada.' });
-
-    const produto = await Product.findOne({ _id: venda.produto, dono: req.user._id });
-    if (produto) {
-      produto.quantidadeEstoque += venda.quantidade;
-      produto.quantidadeVendida = Math.max(0, produto.quantidadeVendida - venda.quantidade);
-      await produto.save();
-    }
-
-    await venda.deleteOne();
-    res.json({
-      mensagem: produto
-        ? `Venda desfeita. ${plural(venda.quantidade, 'unidade voltou', 'unidades voltaram')} para o estoque.`
-        : 'Venda desfeita.',
+    sessao = await mongoose.startSession();
+    let quantidade = 0;
+    await sessao.withTransaction(async () => {
+      const venda = await Sale.findOne({ _id: req.params.id, dono: req.user._id }).session(sessao);
+      if (!venda) { const erro = new Error('Venda não encontrada.'); erro.status = 404; throw erro; }
+      if (venda.pagamentos.some((parte) => parte.recebimentos.some((recebimento) => recebimento.origem === 'manual'))) {
+        throw Object.assign(new Error('Esta venda já tem recebimentos registrados. Não é possível apagá-la sem registrar antes a devolução do dinheiro.'), { status: 409 });
+      }
+      quantidade = venda.quantidade;
+      const linhas = venda.itens?.length ? venda.itens : [venda];
+      const ids = [...new Set(linhas.map((item) => String(item.produto)))];
+      const produtos = await Product.find({ _id: { $in: ids }, dono: req.user._id }).session(sessao);
+      const porId = new Map(produtos.map((produto) => [String(produto._id), produto]));
+      if (produtos.length !== ids.length) {
+        const erro = new Error('Um produto desta venda não existe mais. Não foi possível estornar o estoque.');
+        erro.status = 409;
+        throw erro;
+      }
+      const movimentos = [];
+      for (const linha of linhas) {
+        const produto = porId.get(String(linha.produto));
+        const saldoAnterior = produto.quantidadeEstoque;
+        const variante = linha.varianteId
+          ? produto.variantes.id(linha.varianteId)
+          : produto.variantes.length ? produto.variantes[0] : null;
+        if (linha.varianteId && !variante) {
+          const erro = new Error('A variação desta venda não existe mais. Não foi possível estornar o estoque.');
+          erro.status = 409;
+          throw erro;
+        }
+        if (variante) {
+          variante.quantidadeEstoque += linha.quantidade;
+          variante.quantidadeVendida = Math.max(0, variante.quantidadeVendida - linha.quantidade);
+        }
+        produto.quantidadeEstoque += linha.quantidade;
+        produto.quantidadeVendida = Math.max(0, produto.quantidadeVendida - linha.quantidade);
+        movimentos.push({
+          dono: req.user._id, produto: produto._id, tipo: 'estorno', quantidade: linha.quantidade,
+          varianteId: variante?._id || null, nomeVariante: variante?.nome || '',
+          saldoAnterior, saldoAtual: produto.quantidadeEstoque,
+          motivo: 'Venda desfeita', venda: venda._id,
+        });
+      }
+      for (const produto of produtos) await produto.save({ session: sessao });
+      await StockMovement.create(movimentos, { session: sessao, ordered: true });
+      await venda.deleteOne({ session: sessao });
     });
-  } catch (erro) {
-    next(erro);
-  }
+    res.json({
+      mensagem: `Venda desfeita. ${plural(quantidade, 'unidade voltou', 'unidades voltaram')} para o estoque.`,
+    });
+  } catch (erro) { next(erro); }
+  finally { if (sessao) await sessao.endSession(); }
 };

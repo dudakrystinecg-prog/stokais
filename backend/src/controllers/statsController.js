@@ -12,7 +12,22 @@ import CatalogStat from '../models/CatalogStat.js';
 export const estatisticas = async (req, res, next) => {
   try {
     const donoId = req.user._id;
-    const produtos = await Product.find({ dono: donoId });
+    const [produtos, vendasHistoricas, totaisHistoricos] = await Promise.all([
+      Product.find({ dono: donoId, arquivado: { $ne: true } }),
+      Sale.aggregate([
+        { $match: { dono: donoId } },
+        { $project: { linhas: { $cond: [
+          { $gt: [{ $size: { $ifNull: ['$itens', []] } }, 0] }, '$itens',
+          [{ produto: '$produto', quantidade: '$quantidade', lucro: '$lucro', faturamento: '$faturamento' }],
+        ] } } },
+        { $unwind: '$linhas' },
+        { $group: { _id: '$linhas.produto', unidades: { $sum: '$linhas.quantidade' }, lucro: { $sum: '$linhas.lucro' }, faturamento: { $sum: '$linhas.faturamento' } } },
+      ]),
+      Sale.aggregate([{ $match: { dono: donoId } }, { $group: {
+        _id: null, unidades: { $sum: '$quantidade' }, lucro: { $sum: '$lucro' }, faturamento: { $sum: '$faturamento' },
+      } }]),
+    ]);
+    const vendasPorProduto = new Map(vendasHistoricas.map((item) => [String(item._id), item]));
 
     const inicio = {
       totalProdutos: 0,
@@ -25,16 +40,16 @@ export const estatisticas = async (req, res, next) => {
     };
 
     const r = produtos.reduce((acc, p) => {
-      const lucroUnit = p.precoVenda - p.precoCusto;
+      const opcoes = p.variantes?.length ? p.variantes : [p];
       acc.totalProdutos += 1;
       acc.totalUnidadesEstoque += p.quantidadeEstoque;
-      acc.totalUnidadesVendidas += p.quantidadeVendida;
-      acc.lucroRealizado += lucroUnit * p.quantidadeVendida;
-      acc.lucroPotencial += lucroUnit * p.quantidadeEstoque;
-      acc.investidoEmEstoque += p.precoCusto * p.quantidadeEstoque;
-      acc.faturamentoRealizado += p.precoVenda * p.quantidadeVendida;
+      acc.lucroPotencial += opcoes.reduce((s, item) => s + (item.precoVenda - item.precoCusto) * item.quantidadeEstoque, 0);
+      acc.investidoEmEstoque += opcoes.reduce((s, item) => s + item.precoCusto * item.quantidadeEstoque, 0);
       return acc;
     }, inicio);
+    r.totalUnidadesVendidas = totaisHistoricos[0]?.unidades || 0;
+    r.lucroRealizado = totaisHistoricos[0]?.lucro || 0;
+    r.faturamentoRealizado = totaisHistoricos[0]?.faturamento || 0;
 
     // Lucro médio por unidade vendida.
     const lucroMedio = r.totalUnidadesVendidas > 0 ? r.lucroRealizado / r.totalUnidadesVendidas : 0;
@@ -47,8 +62,8 @@ export const estatisticas = async (req, res, next) => {
 
     // Produtos que estão acabando (5 ou menos).
     const estoqueBaixo = produtos
-      .filter((p) => p.quantidadeEstoque <= 5)
-      .map((p) => ({ id: p._id, nome: p.nome, quantidadeEstoque: p.quantidadeEstoque }));
+      .filter((p) => p.quantidadeEstoque <= (p.estoqueMinimo ?? 5))
+      .map((p) => ({ id: p._id, nome: p.nome, quantidadeEstoque: p.quantidadeEstoque, estoqueMinimo: p.estoqueMinimo ?? 5 }));
 
     // Top 5 produtos que mais deram lucro.
     const maisLucrativos = [...produtos]
@@ -56,8 +71,8 @@ export const estatisticas = async (req, res, next) => {
         id: p._id,
         nome: p.nome,
         fotoUrl: p.fotoUrl,
-        quantidadeVendida: p.quantidadeVendida,
-        lucro: (p.precoVenda - p.precoCusto) * p.quantidadeVendida,
+        quantidadeVendida: vendasPorProduto.get(String(p._id))?.unidades || 0,
+        lucro: vendasPorProduto.get(String(p._id))?.lucro || 0,
       }))
       .sort((a, b) => b.lucro - a.lucro)
       .slice(0, 5);
@@ -103,8 +118,15 @@ export const estatisticas = async (req, res, next) => {
 
     const comEstoque = produtos.filter((p) => p.quantidadeEstoque > 0);
     const ultimasVendas = await Sale.aggregate([
-      { $match: { dono: donoId, produto: { $in: comEstoque.map((p) => p._id) } } },
-      { $group: { _id: '$produto', ultima: { $max: '$data' } } },
+      { $match: { dono: donoId, $or: [
+        { produto: { $in: comEstoque.map((p) => p._id) } },
+        { 'itens.produto': { $in: comEstoque.map((p) => p._id) } },
+      ] } },
+      { $project: { data: 1, produtos: { $cond: [
+        { $gt: [{ $size: { $ifNull: ['$itens', []] } }, 0] }, '$itens.produto', ['$produto'],
+      ] } } },
+      { $unwind: '$produtos' },
+      { $group: { _id: '$produtos', ultima: { $max: '$data' } } },
     ]);
     const mapaUltima = new Map(ultimasVendas.map((u) => [String(u._id), u.ultima]));
 
@@ -173,7 +195,7 @@ export const estatisticasCatalogo = async (req, res, next) => {
     const pedidos30 = dias.reduce((s, d) => s + d.pedidos, 0);
     const visitasHoje = dias.find((d) => d.dia === hoje)?.visitas || 0;
 
-    const maisPedidos = await Product.find({ dono: donoId, pedidosCatalogo: { $gt: 0 } })
+    const maisPedidos = await Product.find({ dono: donoId, arquivado: { $ne: true }, pedidosCatalogo: { $gt: 0 } })
       .sort('-pedidosCatalogo')
       .limit(5)
       .select('nome fotoUrl pedidosCatalogo')

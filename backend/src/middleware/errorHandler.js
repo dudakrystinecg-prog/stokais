@@ -7,6 +7,8 @@ export const tratarErros = (err, req, res, next) => {
     return res.status(400).json({ erro: mensagens.join(' ') });
   }
   if (err.code === 11000) {
+    if (err.keyPattern?.sku) return res.status(400).json({ erro: 'Este SKU já está sendo usado em outro produto.' });
+    if (err.keyPattern?.codigoBarras) return res.status(400).json({ erro: 'Este código de barras já está sendo usado.' });
     const campo = Object.keys(err.keyPattern || {})[0] || 'campo';
     return res.status(400).json({ erro: `Esse ${campo} já está em uso.` });
   }

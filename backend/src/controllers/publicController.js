@@ -27,8 +27,9 @@ export const catalogoPublico = async (req, res, next) => {
       dono: dono._id,
       visivelNoCatalogo: true,
       quantidadeEstoque: { $gt: 0 },
+      arquivado: { $ne: true },
     })
-      .select('nome legenda fotoUrl precoVenda categoria') // <- so estes campos saem
+      .select('nome legenda fotoUrl fotos.url precoVenda categoria variantes.nome variantes.fotoUrl variantes.precoVenda variantes.quantidadeEstoque')
       .sort('categoria nome')
       .lean(); // "lean" impede que os campos calculados (lucro) sejam anexados
 
@@ -43,7 +44,15 @@ export const catalogoPublico = async (req, res, next) => {
         logoUrl: dono.loja.logoUrl,
       },
       total: produtos.length,
-      produtos,
+      produtos: produtos.map((produto) => ({
+        _id: produto._id, nome: produto.nome, legenda: produto.legenda,
+        fotoUrl: produto.fotoUrl, fotos: (produto.fotos || []).map((foto) => ({ url: foto.url })),
+        precoVenda: produto.precoVenda, categoria: produto.categoria,
+        variantes: (produto.variantes || [])
+          .filter((variante) => variante.quantidadeEstoque > 0)
+          .map((variante) => ({ _id: variante._id, nome: variante.nome, fotoUrl: variante.fotoUrl,
+            precoVenda: variante.precoVenda, quantidadeEstoque: variante.quantidadeEstoque })),
+      })),
     });
   } catch (erro) {
     next(erro);
