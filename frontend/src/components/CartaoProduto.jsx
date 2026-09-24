@@ -5,10 +5,10 @@ import Icone from './Icone.jsx';
  * Cartão de um produto na tela privada do dono.
  * Aqui PODE mostrar custo e lucro - so o dono ve esta tela.
  */
-export default function CartaoProduto({ produto, aoEditar, aoVender, aoExcluir, aoGerarCard }) {
+export default function CartaoProduto({ produto, aoEditar, aoVender, aoExcluir, aoGerarCard, aoDetalhar }) {
   const lucro = produto.precoVenda - produto.precoCusto;
   const semEstoque = produto.quantidadeEstoque === 0;
-  const estoqueBaixo = produto.quantidadeEstoque > 0 && produto.quantidadeEstoque <= 5;
+  const estoqueBaixo = produto.quantidadeEstoque > 0 && produto.quantidadeEstoque <= (produto.estoqueMinimo ?? 5);
 
   return (
     <article className="cartao produto-cartao">
@@ -24,30 +24,38 @@ export default function CartaoProduto({ produto, aoEditar, aoVender, aoExcluir, 
         {semEstoque && <span className="selo selo-esgotado">Esgotado</span>}
         {estoqueBaixo && <span className="selo selo-baixo">Restam {produto.quantidadeEstoque}</span>}
         {!produto.visivelNoCatalogo && <span className="selo selo-oculto">Oculto</span>}
+        {produto.arquivado && <span className="selo selo-arquivado">Arquivado</span>}
       </div>
 
       <div className="produto-corpo">
-        <h3>{produto.nome}</h3>
+        <button className="produto-titulo-link" onClick={() => aoDetalhar(produto)}><h3>{produto.nome}</h3><small>Ver ficha e histórico</small></button>
+        {(produto.sku || produto.marca || produto.categoria) && (
+          <div className="produto-identificadores">
+            {produto.sku && <span>SKU {produto.sku}</span>}
+            {produto.marca && <span>{produto.marca}</span>}
+            {produto.categoria && <span>{produto.categoria}</span>}
+          </div>
+        )}
         {produto.legenda && <p className="produto-legenda">{produto.legenda}</p>}
 
         <div className="produto-numeros">
           <div>
-            <small>Custo</small>
+            <small>{produto.variantes?.length ? 'Custo ref.' : 'Custo'}</small>
             <strong>{dinheiro(produto.precoCusto)}</strong>
           </div>
           <div>
-            <small>Venda</small>
+            <small>{produto.variantes?.length ? 'Venda desde' : 'Venda'}</small>
             <strong>{dinheiro(produto.precoVenda)}</strong>
           </div>
           <div className={`destaque-lucro ${lucro < 0 ? 'negativo' : ''}`}>
-            <small>Lucro</small>
+            <small>{produto.variantes?.length ? 'Lucro ref.' : 'Lucro'}</small>
             <strong>{dinheiro(lucro)}</strong>
           </div>
         </div>
 
         <div className="produto-estoque">
           <span>
-            <Icone nome="caixa" /> {produto.quantidadeEstoque} em estoque
+            <Icone nome="caixa" /> {produto.quantidadeEstoque} {produto.unidade || 'un'} em estoque
           </span>
           <span>
             <Icone nome="certo" /> {produto.quantidadeVendida} vendidos
@@ -55,7 +63,7 @@ export default function CartaoProduto({ produto, aoEditar, aoVender, aoExcluir, 
         </div>
 
         <div className="produto-acoes">
-          <button className="btn btn-sucesso btn-pequeno" onClick={() => aoVender(produto)} disabled={semEstoque}>
+          <button className="btn btn-sucesso btn-pequeno" onClick={() => aoVender(produto)} disabled={semEstoque || produto.arquivado}>
             Vender
           </button>
           <button className="btn btn-secundario btn-pequeno" onClick={() => aoGerarCard(produto)}>
@@ -70,12 +78,12 @@ export default function CartaoProduto({ produto, aoEditar, aoVender, aoExcluir, 
             <Icone nome="editar" />
           </button>
           <button
-            className="btn btn-perigo btn-pequeno btn-icone"
+            className={`${produto.arquivado ? 'btn btn-secundario' : 'btn btn-perigo'} btn-pequeno btn-icone`}
             onClick={() => aoExcluir(produto)}
-            aria-label="Excluir produto"
-            title="Excluir"
+            aria-label={produto.arquivado ? 'Restaurar produto' : 'Arquivar produto'}
+            title={produto.arquivado ? 'Restaurar' : 'Arquivar'}
           >
-            <Icone nome="lixeira" />
+            <Icone nome={produto.arquivado ? 'recarregar' : 'caixa'} />
           </button>
         </div>
       </div>

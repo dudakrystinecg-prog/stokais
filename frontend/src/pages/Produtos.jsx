@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { api, lerErro } from '../api/client.js';
+import { useSearchParams } from 'react-router-dom';
+import { api, lerErro, dinheiro, urlImagem } from '../api/client.js';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Modal from '../components/Modal.jsx';
@@ -13,33 +14,43 @@ import CardProduto from '../components/CardProduto.jsx';
 
 /** TELA DE PRODUTOS (funcionalidade 2) */
 export default function Produtos() {
+  const [parametros, setParametros] = useSearchParams();
   const [produtos, setProdutos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
-  const [busca, setBusca] = useState('');
+  const [busca, setBusca] = useState(() => parametros.get('busca') || '');
+  const [mostrarArquivados, setMostrarArquivados] = useState(false);
 
   const [modalForm, setModalForm] = useState(false);
   const [editando, setEditando] = useState(null);
   const [vendendo, setVendendo] = useState(null);
   const [qtdVenda, setQtdVenda] = useState('1');
+  const [varianteVenda, setVarianteVenda] = useState('');
   const [canalVenda, setCanalVenda] = useState(CANAIS_VENDA[0]);
   const [formaPagamento, setFormaPagamento] = useState(FORMAS_PAGAMENTO[0]);
   const [clientes, setClientes] = useState([]);
+  const [canais, setCanais] = useState(CANAIS_VENDA);
+  const [pagamentos, setPagamentos] = useState(FORMAS_PAGAMENTO);
   const [clienteVenda, setClienteVenda] = useState('');
   const [excluindo, setExcluindo] = useState(null);
   const [cardDe, setCardDe] = useState(null);
+  const [detalhe, setDetalhe] = useState(null);
+  const [movimento, setMovimento] = useState({ tipo: 'entrada', quantidade: '', motivo: '', custoUnitario: '', varianteId: '' });
+  const [salvandoMovimento, setSalvandoMovimento] = useState(false);
+  const [fotosNovas, setFotosNovas] = useState([]);
+  const [enviandoFotos, setEnviandoFotos] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
-      const { data } = await api.get('/produtos');
+      const { data } = await api.get('/produtos', { params: { arquivados: mostrarArquivados } });
       setProdutos(data.produtos);
     } catch (e) {
       setErro(lerErro(e));
     } finally {
       setCarregando(false);
     }
-  }, []);
+  }, [mostrarArquivados]);
 
   useEffect(() => {
     carregar();
@@ -47,9 +58,14 @@ export default function Produtos() {
 
   /* Carrega os clientes uma vez, para o seletor na hora da venda. */
   useEffect(() => {
-    api
-      .get('/clientes')
-      .then(({ data }) => setClientes(data.clientes))
+    Promise.all([api.get('/clientes'), api.get('/cadastros')])
+      .then(([resClientes, resCadastros]) => {
+        setClientes(resClientes.data.clientes || []);
+        const canaisAtivos = (resCadastros.data.canais || []).filter((item) => item.ativo).map((item) => item.nome);
+        const pagamentosAtivos = (resCadastros.data.pagamentos || []).filter((item) => item.ativo).map((item) => item.nome);
+        setCanais(canaisAtivos.length ? canaisAtivos : CANAIS_VENDA);
+        setPagamentos(pagamentosAtivos.length ? pagamentosAtivos : FORMAS_PAGAMENTO);
+      })
       .catch(() => {}); // sem clientes ainda, o seletor só não aparece
   }, []);
 
@@ -63,6 +79,13 @@ export default function Produtos() {
     setEditando(null);
     setModalForm(true);
   };
+
+  useEffect(() => {
+    if (parametros.get('novo') === '1') {
+      abrirNovo();
+      setParametros({}, { replace: true });
+    }
+  }, [parametros, setParametros]);
 
   const abrirEdicao = (produto) => {
     setEditando(produto);
@@ -78,8 +101,9 @@ export default function Produtos() {
 
   const abrirVenda = (produto) => {
     setQtdVenda('1');
-    setCanalVenda(CANAIS_VENDA[0]);
-    setFormaPagamento(FORMAS_PAGAMENTO[0]);
+    setVarianteVenda(produto.variantes?.find((item) => item.quantidadeEstoque > 0)?._id || '');
+    setCanalVenda(canais[0] || CANAIS_VENDA[0]);
+    setFormaPagamento(pagamentos[0] || FORMAS_PAGAMENTO[0]);
     setClienteVenda('');
     setVendendo(produto);
   };
@@ -88,6 +112,7 @@ export default function Produtos() {
     try {
       const { data } = await api.post(`/produtos/${vendendo._id}/vender`, {
         quantidade: Number(qtdVenda),
+        varianteId: varianteVenda || undefined,
         canalVenda,
         formaPagamento,
         clienteId: clienteVenda || undefined,
@@ -102,16 +127,63 @@ export default function Produtos() {
 
   const confirmarExclusao = async () => {
     try {
-      await api.delete(`/produtos/${excluindo._id}`);
+      const { data } = await api.put(`/produtos/${excluindo._id}/arquivar`, { arquivado: !excluindo.arquivado });
       setExcluindo(null);
-      avisar('Produto excluído.');
+      setDetalhe(null);
+      avisar(data.mensagem);
       carregar();
     } catch (e) {
       setErro(lerErro(e));
     }
   };
 
-  const filtrados = produtos.filter((p) => contem(p.nome, busca));
+  const abrirDetalhes = async (produto) => {
+    setDetalhe({ carregando: true, produto });
+    setFotosNovas([]);
+    setMovimento({ tipo: 'entrada', quantidade: '', motivo: '', custoUnitario: '', varianteId: produto.variantes?.[0]?._id || '' });
+    try {
+      const { data } = await api.get(`/produtos/${produto._id}/detalhes`);
+      setDetalhe(data);
+    } catch (e) { setDetalhe(null); setErro(lerErro(e)); }
+  };
+
+  const adicionarFotos = async () => {
+    if (!fotosNovas.length || !detalhe?.produto?._id) return;
+    setEnviandoFotos(true);
+    try {
+      const dados = new FormData();
+      fotosNovas.forEach((arquivo) => dados.append('fotos', arquivo));
+      const { data } = await api.post(`/produtos/${detalhe.produto._id}/fotos`, dados);
+      setFotosNovas([]);
+      avisar(data.mensagem);
+      await abrirDetalhes(data.produto);
+      await carregar();
+    } catch (e) { setErro(lerErro(e)); }
+    finally { setEnviandoFotos(false); }
+  };
+
+  const removerFoto = async (fotoId) => {
+    try {
+      const { data } = await api.delete(`/produtos/${detalhe.produto._id}/fotos/${fotoId}`);
+      avisar(data.mensagem);
+      await abrirDetalhes(data.produto);
+      await carregar();
+    } catch (e) { setErro(lerErro(e)); }
+  };
+
+  const registrarMovimento = async (e) => {
+    e.preventDefault();
+    setSalvandoMovimento(true);
+    try {
+      const { data } = await api.post(`/produtos/${detalhe.produto._id}/movimentar`, movimento);
+      avisar(data.mensagem);
+      await carregar();
+      await abrirDetalhes(data.produto);
+    } catch (e2) { setErro(lerErro(e2)); }
+    finally { setSalvandoMovimento(false); }
+  };
+
+  const filtrados = produtos.filter((p) => contem(`${p.nome} ${p.sku || ''} ${p.codigoBarras || ''} ${p.marca || ''} ${p.categoria || ''} ${(p.variantes || []).map((v) => `${v.nome} ${v.sku || ''} ${v.codigoBarras || ''}`).join(' ')}`, busca));
 
   if (carregando) return <Carregando texto="Buscando seus produtos..." />;
 
@@ -129,6 +201,11 @@ export default function Produtos() {
 
       {produtos.length > 0 && <CompartilharCatalogo compacto />}
 
+      <div className="produtos-filtros">
+        <button className={!mostrarArquivados ? 'ativo' : ''} onClick={() => setMostrarArquivados(false)}>Em uso</button>
+        <button className={mostrarArquivados ? 'ativo' : ''} onClick={() => setMostrarArquivados(true)}>Arquivados</button>
+      </div>
+
       <Aviso tipo="erro">{erro}</Aviso>
       <Aviso tipo="sucesso">{sucesso}</Aviso>
 
@@ -138,7 +215,7 @@ export default function Produtos() {
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar produto pelo nome"
+            placeholder="Buscar por nome, SKU, código, marca ou categoria"
           />
         </div>
       )}
@@ -148,13 +225,13 @@ export default function Produtos() {
           <div className="vazio-icone">
             <Icone nome="caixa" />
           </div>
-          <h3>{busca ? 'Nenhum produto encontrado' : 'Você ainda não tem produtos'}</h3>
+          <h3>{busca ? 'Nenhum produto encontrado' : mostrarArquivados ? 'Nenhum produto arquivado' : 'Você ainda não tem produtos'}</h3>
           <p>
             {busca
               ? 'Tente buscar por outro nome.'
-              : 'Cadastre o primeiro produto para começar a acompanhar seus lucros.'}
+              : mostrarArquivados ? 'Os produtos arquivados aparecerão aqui.' : 'Cadastre o primeiro produto para começar a acompanhar seus lucros.'}
           </p>
-          {!busca && (
+          {!busca && !mostrarArquivados && (
             <button className="btn btn-primario" onClick={abrirNovo} style={{ marginTop: 16 }}>
               Cadastrar primeiro produto
             </button>
@@ -170,6 +247,7 @@ export default function Produtos() {
               aoVender={abrirVenda}
               aoExcluir={setExcluindo}
               aoGerarCard={setCardDe}
+              aoDetalhar={abrirDetalhes}
             />
           ))}
         </div>
@@ -203,12 +281,14 @@ export default function Produtos() {
               </small>
             </p>
 
+            {vendendo.variantes?.length > 0 && <div className="campo"><label>Cor, tamanho ou modelo</label><select value={varianteVenda} onChange={(e) => setVarianteVenda(e.target.value)}>{vendendo.variantes.filter((item) => item.quantidadeEstoque > 0).map((item) => <option key={item._id} value={item._id}>{item.nome} · {item.quantidadeEstoque} disponíveis · {dinheiro(item.precoVenda)}</option>)}</select></div>}
+
             <div className="campo">
               <label>Quantas unidades você vendeu?</label>
               <input
                 type="number"
                 min="1"
-                max={vendendo.quantidadeEstoque}
+                max={vendendo.variantes?.length ? vendendo.variantes.find((item) => item._id === varianteVenda)?.quantidadeEstoque || 0 : vendendo.quantidadeEstoque}
                 value={qtdVenda}
                 onChange={(e) => setQtdVenda(e.target.value)}
               />
@@ -218,7 +298,7 @@ export default function Produtos() {
               <div className="campo">
                 <label>Canal da venda</label>
                 <select value={canalVenda} onChange={(e) => setCanalVenda(e.target.value)}>
-                  {CANAIS_VENDA.map((c) => (
+                  {canais.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -228,7 +308,7 @@ export default function Produtos() {
               <div className="campo">
                 <label>Forma de pagamento</label>
                 <select value={formaPagamento} onChange={(e) => setFormaPagamento(e.target.value)}>
-                  {FORMAS_PAGAMENTO.map((f) => (
+                  {pagamentos.map((f) => (
                     <option key={f} value={f}>
                       {f}
                     </option>
@@ -264,19 +344,37 @@ export default function Produtos() {
       </Modal>
 
       {/* Confirmar exclusão */}
-      <Modal aberto={!!excluindo} titulo="Excluir produto" aoFechar={() => setExcluindo(null)}>
+      <Modal aberto={!!detalhe} titulo="Ficha do produto" aoFechar={() => setDetalhe(null)}>
+        {detalhe?.carregando ? <Carregando texto="Carregando histórico..." /> : detalhe && <div className="produto-ficha">
+          <div className="produto-ficha-topo"><div><h3>{detalhe.produto.nome}</h3><p>{detalhe.produto.sku || detalhe.produto.categoria}</p></div><strong>{detalhe.produto.quantidadeEstoque} {detalhe.produto.unidade || 'un'}</strong></div>
+          <div className="produto-galeria"><h4>Fotos do produto</h4><div className="produto-galeria-grade">{detalhe.produto.fotoUrl && <div><img src={urlImagem(detalhe.produto.fotoUrl)} alt="Foto principal" /><small>Principal</small></div>}{(detalhe.produto.fotos || []).map((foto) => <div key={foto._id}><img src={urlImagem(foto.url)} alt={`Foto extra de ${detalhe.produto.nome}`} /><button type="button" onClick={() => removerFoto(foto._id)} aria-label="Remover foto extra">Remover</button></div>)}</div>{!detalhe.produto.arquivado && (detalhe.produto.fotos?.length || 0) < 4 && <div className="produto-galeria-upload"><input type="file" accept="image/*" multiple onChange={(e) => { setFotosNovas(Array.from(e.target.files || []).filter((arquivo) => arquivo.size <= 5 * 1024 * 1024).slice(0, 4 - (detalhe.produto.fotos?.length || 0))); e.target.value = ''; }} /><button type="button" className="btn btn-secundario btn-pequeno" onClick={adicionarFotos} disabled={!fotosNovas.length || enviandoFotos}>{enviandoFotos ? 'Enviando...' : 'Adicionar fotos'}</button><small>Até quatro fotos extras, 5 MB cada.</small></div>}</div>
+          {detalhe.produto.variantes?.length > 0 && <div className="produto-variantes-resumo">{detalhe.produto.variantes.map((item) => <div key={item._id}><strong>{item.nome}</strong><span>{item.quantidadeEstoque} em estoque · {dinheiro(item.precoVenda)}</span></div>)}</div>}
+          <div className="produto-ficha-resumo"><div><small>Faturamento</small><strong>{dinheiro(detalhe.resumo.faturamento)}</strong></div><div><small>Lucro</small><strong>{dinheiro(detalhe.resumo.lucro)}</strong></div><div><small>Vendidos</small><strong>{detalhe.resumo.unidades}</strong></div></div>
+          {!detalhe.produto.arquivado && <form className="produto-movimento" onSubmit={registrarMovimento}>
+            <h4>Movimentar estoque</h4>
+            {detalhe.produto.variantes?.length > 0 && <div className="campo"><label>Variação</label><select value={movimento.varianteId} onChange={(e) => setMovimento((m) => ({ ...m, varianteId: e.target.value }))}>{detalhe.produto.variantes.map((item) => <option key={item._id} value={item._id}>{item.nome} · {item.quantidadeEstoque} em estoque</option>)}</select></div>}
+            <div className="linha-campos"><div className="campo"><label>Operação</label><select value={movimento.tipo} onChange={(e) => setMovimento((m) => ({ ...m, tipo: e.target.value }))}><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div><div className="campo"><label>Quantidade</label><input type="number" min="1" required value={movimento.quantidade} onChange={(e) => setMovimento((m) => ({ ...m, quantidade: e.target.value }))} /></div></div>
+            {movimento.tipo === 'entrada' && <div className="campo"><label>Novo custo unitário (opcional)</label><input inputMode="decimal" value={movimento.custoUnitario} onChange={(e) => setMovimento((m) => ({ ...m, custoUnitario: e.target.value }))} placeholder="Mantém o custo atual" /></div>}
+            <div className="campo"><label>Motivo</label><input value={movimento.motivo} onChange={(e) => setMovimento((m) => ({ ...m, motivo: e.target.value }))} placeholder="Ex: Compra do fornecedor" /></div>
+            <button className="btn btn-primario btn-bloco" disabled={salvandoMovimento}>{salvandoMovimento ? 'Registrando...' : 'Registrar movimentação'}</button>
+          </form>}
+          <div className="produto-historico"><h4>Histórico de estoque</h4>{detalhe.movimentacoes.length === 0 ? <p className="texto-suave">As próximas movimentações aparecerão aqui.</p> : detalhe.movimentacoes.map((item) => <div className="produto-movimento-linha" key={item._id}><span className={item.quantidade >= 0 ? 'entrada' : 'saida'}>{item.quantidade >= 0 ? '+' : ''}{item.quantidade}</span><div><strong>{item.motivo}{item.nomeVariante ? ` · ${item.nomeVariante}` : ''}</strong><small>{new Date(item.data).toLocaleString('pt-BR')} · saldo total {item.saldoAtual}</small></div></div>)}</div>
+          <div className="acoes-formulario"><button className="btn btn-secundario" onClick={() => { setDetalhe(null); abrirEdicao(detalhe.produto); }}><Icone nome="editar" /> Editar ficha</button><button className={detalhe.produto.arquivado ? 'btn btn-primario' : 'btn btn-perigo'} onClick={() => setExcluindo(detalhe.produto)}>{detalhe.produto.arquivado ? 'Restaurar' : 'Arquivar'}</button></div>
+        </div>}
+      </Modal>
+
+      <Modal aberto={!!excluindo} titulo={excluindo?.arquivado ? 'Restaurar produto' : 'Arquivar produto'} aoFechar={() => setExcluindo(null)}>
         {excluindo && (
           <>
             <p style={{ marginBottom: 18 }}>
-              Tem certeza que quer excluir <strong>{excluindo.nome}</strong>? Esta ação não pode ser
-              desfeita.
+              {excluindo.arquivado ? 'Restaurar' : 'Arquivar'} <strong>{excluindo.nome}</strong>? O histórico e a imagem serão preservados.
             </p>
             <div className="acoes-formulario">
               <button className="btn btn-secundario" onClick={() => setExcluindo(null)}>
                 Cancelar
               </button>
-              <button className="btn btn-perigo" onClick={confirmarExclusao}>
-                Sim, excluir
+              <button className={excluindo.arquivado ? 'btn btn-primario' : 'btn btn-perigo'} onClick={confirmarExclusao}>
+                {excluindo.arquivado ? 'Restaurar produto' : 'Arquivar produto'}
               </button>
             </div>
           </>

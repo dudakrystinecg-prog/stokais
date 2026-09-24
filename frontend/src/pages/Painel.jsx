@@ -1,275 +1,207 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, lerErro, dinheiro, urlImagem } from '../api/client.js';
+import { api, dinheiro, lerErro, urlImagem } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { copiarTexto } from '../components/CompartilharCatalogo.jsx';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
-import BalancoMensal from '../components/BalancoMensal.jsx';
-import { hojePorExtenso, inicioDoMes, fimDoMes, mesAtual } from '../utils/datas.js';
+import { dataHora, hojePorExtenso } from '../utils/datas.js';
 import { plural } from '../utils/texto.js';
-import { MARCOS_INDICACAO } from '../utils/marcos.js';
 
-/** Card de número do painel. "positiva" pinta o valor de verde (lucro). */
-function Metrica({ icone, rotulo, valor, positiva = false }) {
-  return (
-    <div className={`cartao metrica ${positiva ? 'positiva' : ''}`}>
-      <div className="metrica-topo">
-        <small>{rotulo}</small>
-        <span className="metrica-icone">
-          <Icone nome={icone} />
-        </span>
-      </div>
-      <strong>{valor}</strong>
-    </div>
-  );
-}
+const inicioHoje = () => {
+  const data = new Date();
+  data.setHours(0, 0, 0, 0);
+  return data;
+};
 
-/** PAINEL PRIVADO - so o dono ve estes números. */
+const fimHoje = () => {
+  const data = inicioHoje();
+  data.setDate(data.getDate() + 1);
+  return data;
+};
+
 export default function Painel() {
   const { usuario } = useAuth();
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
-  const [recarga, setRecarga] = useState(0);
+  const [carregando, setCarregando] = useState(true);
+  const [busca, setBusca] = useState('');
+  const [copiado, setCopiado] = useState(false);
 
-  useEffect(() => {
-    const { ano, mes } = mesAtual();
-    const inicioSemana = new Date(Date.now() - 7 * 86400000);
-    api
-      .get('/estatisticas', {
-        params: {
-          inicioMes: inicioDoMes(ano, mes).toISOString(),
-          fimMes: fimDoMes(ano, mes).toISOString(),
-          inicioSemana: inicioSemana.toISOString(),
-        },
-      })
-      .then(({ data }) => setDados(data))
-      .catch((e) => setErro(lerErro(e)));
-  }, [recarga]);
-
-  /* Se uma venda for desfeita no balanço, os totais gerais mudam também. */
-  useEffect(() => {
-    const atualizar = () => setRecarga((n) => n + 1);
-    window.addEventListener('vendas-alteradas', atualizar);
-    return () => window.removeEventListener('vendas-alteradas', atualizar);
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    setErro('');
+    try {
+      const { data } = await api.get('/inicio', {
+        params: { inicioHoje: inicioHoje().toISOString(), fimHoje: fimHoje().toISOString() },
+      });
+      setDados(data);
+    } catch (e) {
+      setErro(lerErro(e));
+    } finally {
+      setCarregando(false);
+    }
   }, []);
 
-  if (erro) return <Aviso tipo="erro">{erro}</Aviso>;
-  if (!dados) return <Carregando texto="Calculando seus números..." />;
+  useEffect(() => { carregar(); }, [carregar]);
 
-  const { resumo, estoqueBaixo, maisLucrativos, meta, semana, produtosParados = [] } = dados;
+  const encontrados = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase('pt-BR');
+    if (!termo || !dados) return [];
+    return dados.produtos.filter((produto) => produto.nome.toLocaleLowerCase('pt-BR').includes(termo)).slice(0, 4);
+  }, [busca, dados]);
 
-  /* Quantos dias faltam do teste grátis? */
-  const fim = usuario?.plano?.fimTeste ? new Date(usuario.plano.fimTeste) : null;
-  const diasRestantes = fim ? Math.ceil((fim - new Date()) / 86400000) : null;
+  if (carregando && !dados) return <Carregando texto="Preparando seu dia..." />;
+  if (erro && !dados) return (
+    <div className="inicio-erro cartao">
+      <span><Icone nome="alerta" /></span>
+      <h1>Não foi possível preparar sua página inicial</h1>
+      <p>{erro}</p>
+      <button className="btn btn-primario" onClick={carregar}><Icone nome="recarregar" /> Tentar novamente</button>
+    </div>
+  );
 
-  const pct = meta?.percentual ?? null;
+  const { resumoHoje, catalogo, produtos, atencao, vendasRecentes } = dados;
+  const estoqueBaixo = atencao.estoqueBaixo || 0;
+  const produtosParados = atencao.produtosParados || 0;
+  const semFoto = atencao.semFoto || 0;
+  const pendencias = estoqueBaixo + produtosParados + semFoto;
+  const linkCatalogo = `${window.location.origin}/catalogo/${usuario?.slug}`;
+  const nomeLoja = usuario?.loja?.nome || usuario?.nome || 'minha loja';
+  const mensagemCatalogo = `Confira os produtos da ${nomeLoja}:\n${linkCatalogo}`;
+
+  const compartilharCatalogo = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Catálogo da ${nomeLoja}`, text: mensagemCatalogo, url: linkCatalogo });
+        return;
+      }
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+    }
+    if (await copiarTexto(linkCatalogo)) {
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2200);
+    }
+  };
 
   return (
     <>
-      <div className="cabecalho-pagina">
+      {erro && <Aviso tipo="erro">{erro} <button className="btn btn-fantasma btn-pequeno" onClick={carregar}>Tentar novamente</button></Aviso>}
+      <header className="inicio-cabecalho">
         <div>
-          <p className="data-hoje">
-            <Icone nome="calendario" /> {hojePorExtenso()}
-          </p>
+          <p className="data-hoje"><Icone nome="calendario" /> {hojePorExtenso()}</p>
           <h1>Olá, {usuario?.nome?.split(' ')[0]}</h1>
-          <p>Resumo do seu negócio. Estes números são visíveis apenas para você.</p>
+          <p>O que vamos movimentar hoje?</p>
         </div>
-        <Link to="/produtos" className="btn btn-primario">
-          <Icone nome="mais" /> Novo produto
-        </Link>
-      </div>
+        <Link to="/vendas?nova=1" className="btn btn-primario inicio-nova-venda"><Icone nome="mais" /> Nova venda</Link>
+      </header>
 
-      {usuario?.plano?.tipo === 'teste' && diasRestantes !== null && diasRestantes <= 7 && (
-        <Aviso tipo="alerta">
-          <Icone nome="alerta" />
-          <span>
-            Seu teste grátis termina em {plural(diasRestantes, 'dia', 'dias')}. Indicando{' '}
-            {MARCOS_INDICACAO[0].indicados} pessoas você ganha {MARCOS_INDICACAO[0].rotulo}.
-          </span>
-        </Aviso>
+      {produtos.length === 0 && (
+        <section className="inicio-primeiros-passos">
+          <span><Icone nome="caixa" /></span>
+          <div><small>Primeiro passo</small><h2>Cadastre seu primeiro produto</h2><p>Depois disso você poderá vender, controlar o estoque e montar seu catálogo.</p></div>
+          <Link to="/produtos?novo=1" className="btn btn-primario"><Icone nome="mais" /> Cadastrar produto</Link>
+        </section>
       )}
 
-      {/* Meta do mês + resumo da semana */}
-      <div className="grade-dois" style={{ marginBottom: 14 }}>
-        <section className="cartao meta-card">
-          <h2 className="titulo-secao">
-            <Icone nome="grafico" /> Meta do mês
-          </h2>
-          {meta?.alvo > 0 ? (
-            <>
-              <div className="meta-valores">
-                <strong className="verde">{dinheiro(meta.lucroMes)}</strong>
-                <span>de {dinheiro(meta.alvo)}</span>
-              </div>
-              <div className="meta-barra">
-                <div
-                  className={`meta-preenchida ${pct >= 100 ? 'completa' : ''}`}
-                  style={{ width: `${Math.min(100, pct)}%` }}
-                />
-              </div>
-              <p className="meta-legenda">
-                {pct >= 100 ? '🎉 Meta batida!' : `${pct}% da meta — faltam ${dinheiro(Math.max(0, meta.alvo - meta.lucroMes))}`}
-              </p>
-            </>
-          ) : (
-            <div className="meta-vazia">
-              <p className="texto-suave">Você ainda não definiu uma meta de lucro para o mês.</p>
-              <Link to="/perfil" className="btn btn-secundario btn-pequeno">
-                <Icone nome="grafico" /> Definir meta
-              </Link>
+      <section className="inicio-comando">
+        <Link to="/vendas?nova=1" className="inicio-vender">
+          <span><Icone nome="carrinho" /></span>
+          <div><small>Ação principal</small><strong>Registrar uma venda</strong><p>Venda rápida com baixa automática no estoque</p></div>
+          <Icone nome="direita" />
+        </Link>
+
+        <div className="inicio-busca">
+          <Icone nome="busca" />
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar um produto..." />
+          {busca && <button onClick={() => setBusca('')} aria-label="Limpar busca"><Icone nome="fechar" /></button>}
+          {busca && (
+            <div className="inicio-busca-resultados">
+              {encontrados.length === 0 ? <p>Nenhum produto encontrado.</p> : encontrados.map((produto) => (
+                <Link to={`/produtos?busca=${encodeURIComponent(produto.nome)}`} key={produto._id}>
+                  {produto.fotoUrl ? <img src={urlImagem(produto.fotoUrl)} alt="" /> : <span><Icone nome="caixa" /></span>}
+                  <div><strong>{produto.nome}</strong><small>{plural(produto.quantidadeEstoque, 'unidade disponível', 'unidades disponíveis')}</small></div>
+                  <Icone nome="direita" />
+                </Link>
+              ))}
             </div>
           )}
-        </section>
+        </div>
+      </section>
 
-        <section className="cartao">
-          <h2 className="titulo-secao">
-            <Icone nome="calendario" /> Últimos 7 dias
-          </h2>
-          <ul className="lista-dados">
-            <li>
-              <span>Lucro</span>
-              <strong className="verde">{dinheiro(semana?.lucro || 0)}</strong>
-            </li>
-            <li>
-              <span>Vendas</span>
-              <strong>{semana?.vendas || 0}</strong>
-            </li>
-            <li>
-              <span>Unidades vendidas</span>
-              <strong>{semana?.unidades || 0}</strong>
-            </li>
-          </ul>
-        </section>
-      </div>
+      <section className="inicio-hoje">
+        <div className="inicio-secao-titulo"><div><small>Agora</small><h2>Resumo de hoje</h2></div><Link to="/analises">Ver análises <Icone nome="direita" /></Link></div>
+        <div className="inicio-resumo-grade">
+          <article><span><Icone nome="dinheiro" /></span><small>Faturamento</small><strong>{dinheiro(resumoHoje.faturamento)}</strong></article>
+          <article><span><Icone nome="subiu" /></span><small>Lucro bruto</small><strong>{dinheiro(resumoHoje.lucro)}</strong></article>
+          <article><span><Icone nome="carrinho" /></span><small>Vendas</small><strong>{resumoHoje.numeroVendas}</strong></article>
+        </div>
+      </section>
 
-      {/* O balanço do mês */}
-      <BalancoMensal />
+      <section className={`inicio-catalogo ${usuario?.catalogoAtivo ? '' : 'inativo'}`}>
+        <div className="inicio-catalogo-visual">
+          <span className="inicio-catalogo-marca"><Icone nome="loja" /></span>
+          <div className="inicio-catalogo-pontos"><i /><i /><i /></div>
+          <strong>{nomeLoja}</strong>
+          <p>Seu catálogo pronto para chegar aos clientes.</p>
+          <div className="inicio-catalogo-produtos">
+            {produtos.filter((produto) => produto.fotoUrl).slice(0, 3).map((produto) => <img key={produto._id} src={urlImagem(produto.fotoUrl)} alt="" />)}
+          </div>
+        </div>
+        <div className="inicio-catalogo-info">
+          <span className="inicio-status"><i /> {usuario?.catalogoAtivo ? 'Catálogo publicado' : 'Catálogo desativado'}</span>
+          <h2>Seu catálogo, sempre à mão</h2>
+          <p>{usuario?.catalogoAtivo
+            ? `${plural(produtos.filter((produto) => produto.quantidadeEstoque > 0).length, 'produto disponível', 'produtos disponíveis')} e ${catalogo.visitas30} visitas nos últimos 30 dias.`
+            : 'Ative sua loja para começar a compartilhar seus produtos.'}</p>
+          <div className="inicio-catalogo-acoes">
+            {usuario?.catalogoAtivo ? (
+              <>
+                <button className="btn btn-primario" onClick={compartilharCatalogo}><Icone nome={copiado ? 'certo' : 'compartilhar'} /> {copiado ? 'Link copiado' : 'Compartilhar catálogo'}</button>
+                <a className="btn btn-secundario" href={linkCatalogo} target="_blank" rel="noreferrer"><Icone nome="olho" /> Ver catálogo</a>
+              </>
+            ) : <Link className="btn btn-primario" to="/perfil"><Icone nome="ajustes" /> Configurar catálogo</Link>}
+          </div>
+        </div>
+      </section>
 
-      {/* Produtos parados */}
-      {produtosParados.length > 0 && (
-        <section className="cartao" style={{ marginTop: 14 }}>
-          <h2 className="titulo-secao">
-            <Icone nome="alerta" /> Produtos parados
-            <span className="etiqueta etiqueta-negativo">{produtosParados.length}</span>
-          </h2>
-          <p className="texto-suave" style={{ marginBottom: 12 }}>
-            Com estoque, mas sem vender há {dados.diasProdutoParado}+ dias. Que tal uma promoção ou um post?
-          </p>
-          <div className="lista-ranking">
-            {produtosParados.map((p) => (
-              <div key={p.id} className="item-ranking">
-                {p.fotoUrl ? (
-                  <img src={urlImagem(p.fotoUrl)} alt={p.nome} />
-                ) : (
-                  <div className="sem-foto-mini">
-                    <Icone nome="camera" />
-                  </div>
-                )}
-                <div className="info-ranking">
-                  <strong>{p.nome}</strong>
-                  <small>{p.quantidadeEstoque} em estoque</small>
-                </div>
-                <span className="valor-parado">
-                  {p.nuncaVendido ? 'Nunca vendido' : `há ${p.diasSemVender} dias`}
-                </span>
+      <section className="inicio-duas-colunas">
+        <article className="cartao inicio-atencao">
+          <div className="inicio-secao-titulo"><div><small>Prioridades</small><h2>Precisa da sua atenção</h2></div>{pendencias > 0 && <b>{pendencias}</b>}</div>
+          <div className="inicio-pendencias">
+            <Link to="/produtos"><span className="alerta"><Icone nome="alerta" /></span><div><strong>{plural(estoqueBaixo, 'produto com estoque baixo', 'produtos com estoque baixo')}</strong><small>{estoqueBaixo ? 'Confira antes que acabem' : 'Estoque em dia'}</small></div><Icone nome="direita" /></Link>
+            <Link to="/produtos"><span className="tempo"><Icone nome="calendario" /></span><div><strong>{plural(produtosParados, 'produto parado', 'produtos parados')}</strong><small>{produtosParados ? 'Talvez seja hora de divulgar' : 'Todos estão girando'}</small></div><Icone nome="direita" /></Link>
+            <Link to="/produtos"><span className="foto"><Icone nome="camera" /></span><div><strong>{plural(semFoto, 'produto sem foto', 'produtos sem foto')}</strong><small>{semFoto ? 'Fotos deixam o catálogo mais atrativo' : 'Catálogo completo'}</small></div><Icone nome="direita" /></Link>
+          </div>
+        </article>
+
+        <article className="cartao inicio-movimentos">
+          <div className="inicio-secao-titulo"><div><small>Atividade</small><h2>Últimas vendas</h2></div><Link to="/vendas">Ver todas</Link></div>
+          {vendasRecentes.length === 0 ? <div className="inicio-sem-movimento"><Icone nome="carrinho" /><p>As vendas registradas aparecerão aqui.</p></div> : (
+            <div className="inicio-movimentos-lista">{vendasRecentes.map((venda) => (
+              <div key={venda._id}>
+                {venda.fotoProduto ? <img src={urlImagem(venda.fotoProduto)} alt="" /> : <span><Icone nome="caixa" /></span>}
+                <div><strong>{venda.nomeProduto}</strong><small>{dataHora(venda.data)} · {plural(venda.quantidade, 'item', 'itens')}</small></div>
+                <b>{dinheiro(venda.faturamento)}</b>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <h2 className="titulo-bloco">
-        Desde o começo
-        <small>Todos os meses somados</small>
-      </h2>
-
-      <div className="grade-metricas">
-        <Metrica icone="dinheiro" rotulo="Lucro total realizado" valor={dinheiro(resumo.lucroTotal)} positiva />
-        <Metrica icone="caixa" rotulo="Produtos cadastrados" valor={resumo.totalProdutos} />
-        <Metrica icone="carrinho" rotulo="Unidades vendidas" valor={resumo.unidadesVendidas} />
-        <Metrica icone="grafico" rotulo="Lucro médio por venda" valor={dinheiro(resumo.lucroMedioPorVenda)} />
-      </div>
-
-      <div className="grade-dois">
-        <section className="cartao">
-          <h2 className="titulo-secao">
-            <Icone nome="caixa" /> Situação do estoque
-          </h2>
-          <ul className="lista-dados">
-            <li>
-              <span>Unidades em estoque</span>
-              <strong>{resumo.unidadesEmEstoque}</strong>
-            </li>
-            <li>
-              <span>Investido no estoque</span>
-              <strong>{dinheiro(resumo.investidoEmEstoque)}</strong>
-            </li>
-            <li>
-              <span>Lucro se vender tudo</span>
-              <strong className="verde">{dinheiro(resumo.lucroPotencial)}</strong>
-            </li>
-            <li>
-              <span>Faturamento realizado</span>
-              <strong>{dinheiro(resumo.faturamento)}</strong>
-            </li>
-            <li>
-              <span>Margem média por produto</span>
-              <strong>{dinheiro(resumo.margemMediaPorProduto)}</strong>
-            </li>
-          </ul>
-        </section>
-
-        <section className="cartao">
-          <h2 className="titulo-secao">
-            <Icone nome="alerta" /> Precisa repor
-            {estoqueBaixo.length > 0 && <span className="etiqueta etiqueta-negativo">{estoqueBaixo.length}</span>}
-          </h2>
-          {estoqueBaixo.length === 0 ? (
-            <p className="texto-suave">Nenhum produto com estoque baixo.</p>
-          ) : (
-            <ul className="lista-dados">
-              {estoqueBaixo.map((p) => (
-                <li key={p.id}>
-                  <span>{p.nome}</span>
-                  <strong className="vermelho">
-                    {p.quantidadeEstoque === 0 ? 'Esgotado' : `${p.quantidadeEstoque} restantes`}
-                  </strong>
-                </li>
-              ))}
-            </ul>
+            ))}</div>
           )}
-        </section>
-      </div>
+        </article>
+      </section>
 
-      {maisLucrativos.some((p) => p.lucro > 0) && (
-        <section className="cartao" style={{ marginTop: 14 }}>
-          <h2 className="titulo-secao">
-            <Icone nome="trofeu" /> Maiores lucros
-          </h2>
-          <div className="lista-ranking">
-            {maisLucrativos
-              .filter((p) => p.lucro > 0)
-              .map((p, i) => (
-                <div key={p.id} className="item-ranking">
-                  <span className="posicao">{i + 1}</span>
-                  {p.fotoUrl ? (
-                    <img src={urlImagem(p.fotoUrl)} alt={p.nome} />
-                  ) : (
-                    <div className="sem-foto-mini">
-                      <Icone nome="camera" />
-                    </div>
-                  )}
-                  <div className="info-ranking">
-                    <strong>{p.nome}</strong>
-                    <small>{p.quantidadeVendida} vendidos</small>
-                  </div>
-                  <span className="valor-ranking">{dinheiro(p.lucro)}</span>
-                </div>
-              ))}
-          </div>
-        </section>
-      )}
+      <section className="inicio-acoes">
+        <div className="inicio-secao-titulo"><div><small>Atalhos</small><h2>Ações rápidas</h2></div></div>
+        <nav>
+          <Link to="/produtos?novo=1"><span><Icone nome="mais" /></span><strong>Novo produto</strong></Link>
+          <Link to="/produtos"><span><Icone nome="caixa" /></span><strong>Repor estoque</strong></Link>
+          <Link to="/gastos"><span><Icone nome="gasto" /></span><strong>Registrar gasto</strong></Link>
+          <Link to="/galeria"><span><Icone nome="imagem" /></span><strong>Criar divulgação</strong></Link>
+        </nav>
+      </section>
+
+      <Link to="/vendas?nova=1" className="inicio-fab" aria-label="Nova venda"><Icone nome="mais" /></Link>
     </>
   );
 }

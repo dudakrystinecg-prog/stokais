@@ -9,9 +9,24 @@ const VAZIO = {
   precoCusto: '',
   precoVenda: '',
   quantidadeEstoque: '',
+  estoqueMinimo: '5',
   categoria: '',
+  sku: '',
+  codigoBarras: '',
+  marca: '',
+  unidade: 'un',
+  localizacao: '',
+  fornecedorId: '',
   visivelNoCatalogo: true,
+  variantes: [],
 };
+
+const varianteNova = (base = {}) => ({
+  nome: base.nome || '', sku: base.sku || '', codigoBarras: base.codigoBarras || '',
+  fotoUrl: base.fotoUrl || '',
+  precoCusto: String(base.precoCusto ?? ''), precoVenda: String(base.precoVenda ?? ''),
+  quantidadeEstoque: String(base.quantidadeEstoque ?? 0),
+});
 
 /** Formulário de cadastrar ou editar um produto (funcionalidade 2). */
 export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
@@ -20,6 +35,18 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
   const [previa, setPrevia] = useState('');
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [categorias, setCategorias] = useState([]);
+  const [fornecedores, setFornecedores] = useState([]);
+  const [usarVariantes, setUsarVariantes] = useState(false);
+
+  useEffect(() => {
+    api.get('/cadastros')
+      .then(({ data }) => {
+        setCategorias((data.categorias || []).filter((item) => item.ativo).map((item) => item.nome));
+        setFornecedores((data.fornecedores || []).filter((item) => item.ativo));
+      })
+      .catch(() => {});
+  }, []);
 
   /* Se estiver editando, preenche o formulário com os dados atuais. */
   useEffect(() => {
@@ -30,13 +57,23 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
         precoCusto: String(produto.precoCusto ?? ''),
         precoVenda: String(produto.precoVenda ?? ''),
         quantidadeEstoque: String(produto.quantidadeEstoque ?? ''),
+        estoqueMinimo: String(produto.estoqueMinimo ?? 5),
         categoria: produto.categoria || '',
+        sku: produto.sku || '',
+        codigoBarras: produto.codigoBarras || '',
+        marca: produto.marca || '',
+        unidade: produto.unidade || 'un',
+        localizacao: produto.localizacao || '',
+        fornecedorId: produto.fornecedor?._id || produto.fornecedor || '',
         visivelNoCatalogo: produto.visivelNoCatalogo !== false,
+        variantes: (produto.variantes || []).map((item) => ({ ...item, quantidadeEstoque: String(item.quantidadeEstoque) })),
       });
+      setUsarVariantes(Boolean(produto.variantes?.length));
       setPrevia(produto.fotoUrl ? urlImagem(produto.fotoUrl) : '');
     } else {
       setForm(VAZIO);
       setPrevia('');
+      setUsarVariantes(false);
     }
     setFoto(null);
     setErro('');
@@ -59,6 +96,24 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
     setPrevia(URL.createObjectURL(arquivo)); // mostra a prévia antes de enviar
   };
 
+  const ativarVariantes = () => {
+    setForm((atual) => ({
+      ...atual,
+      variantes: [varianteNova({
+        nome: produto ? 'Opção original' : '',
+        precoCusto: atual.precoCusto || 0,
+        precoVenda: atual.precoVenda || 0,
+        quantidadeEstoque: produto?.quantidadeEstoque || atual.quantidadeEstoque || 0,
+      })],
+    }));
+    setUsarVariantes(true);
+  };
+
+  const mudarVariante = (indice, campo, valor) => setForm((atual) => ({
+    ...atual,
+    variantes: atual.variantes.map((item, i) => i === indice ? { ...item, [campo]: valor } : item),
+  }));
+
   /* CÁLCULO AUTOMÁTICO DO LUCRO - acontece enquanto a pessoa digita. */
   const custo = Number(String(form.precoCusto).replace(',', '.')) || 0;
   const venda = Number(String(form.precoVenda).replace(',', '.')) || 0;
@@ -75,7 +130,10 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
     try {
       // FormData e o "envelope" usado quando há arquivo junto.
       const dados = new FormData();
-      Object.entries(form).forEach(([chave, valor]) => dados.append(chave, valor));
+      Object.entries(form).forEach(([chave, valor]) => {
+        if (chave !== 'variantes') dados.append(chave, valor);
+      });
+      if (usarVariantes) dados.append('variantes', JSON.stringify(form.variantes));
       if (foto) dados.append('foto', foto);
 
       const resposta = produto
@@ -131,7 +189,7 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
         <p className="dica">Este texto aparece no catálogo público e no PDF.</p>
       </div>
 
-      <div className="linha-campos">
+      {!usarVariantes && <div className="linha-campos">
         <div className="campo">
           <label>Preço de custo (R$)</label>
           <input
@@ -152,10 +210,10 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
             placeholder="0,00"
           />
         </div>
-      </div>
+      </div>}
 
       {/* Resultado do cálculo automático */}
-      <div className={`painel-lucro ${lucro < 0 ? 'negativo' : ''}`}>
+      {!usarVariantes && <div className={`painel-lucro ${lucro < 0 ? 'negativo' : ''}`}>
         <div>
           <small>Lucro por unidade</small>
           <strong>{dinheiro(lucro)}</strong>
@@ -164,10 +222,10 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
           <small>Margem</small>
           <strong>{margem}%</strong>
         </div>
-      </div>
+      </div>}
 
       <div className="linha-campos">
-        <div className="campo">
+        {!usarVariantes && <div className="campo">
           <label>Quantidade em estoque</label>
           <input
             type="number"
@@ -175,7 +233,50 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
             value={form.quantidadeEstoque}
             onChange={mudar('quantidadeEstoque')}
             placeholder="0"
+            disabled={Boolean(produto)}
           />
+          {produto && <p className="dica">Use “Movimentar estoque” na ficha do produto.</p>}
+        </div>}
+        <div className="campo">
+          <label>Unidade</label>
+          <select value={form.unidade} onChange={mudar('unidade')}>
+            <option value="un">Unidade</option><option value="kit">Kit</option><option value="caixa">Caixa</option>
+            <option value="pacote">Pacote</option><option value="kg">Quilograma</option><option value="g">Grama</option>
+            <option value="l">Litro</option><option value="ml">Mililitro</option><option value="m">Metro</option>
+          </select>
+        </div>
+      </div>
+
+      <details className="produto-detalhes" defaultOpen={Boolean(produto?.variantes?.length)}>
+        <summary><span><Icone nome="caixa" /> Variações do produto</span><small>opcional</small></summary>
+        <div className="produto-detalhes-corpo">
+          {!usarVariantes ? (
+            <><p className="dica">Use para cores, tamanhos ou modelos com preço e estoque separados.</p><button type="button" className="btn btn-secundario btn-pequeno" onClick={ativarVariantes}>Adicionar variações</button></>
+          ) : (
+            <>
+              {produto && !produto.variantes?.length && <p className="dica">Distribua as {produto.quantidadeEstoque} unidades atuais entre as opções. Vendas antigas estornadas voltarão para a primeira opção.</p>}
+              {form.variantes.map((item, indice) => (
+                <div className="variante-editor" key={item._id || indice}>
+                  <div className="variante-editor-topo"><strong>Opção {indice + 1}</strong><button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => setForm((atual) => ({ ...atual, variantes: atual.variantes.filter((_, i) => i !== indice) }))} disabled={form.variantes.length === 1 || Boolean(item._id && (Number(item.quantidadeEstoque) > 0 || item.quantidadeVendida > 0))}>Remover</button></div>
+                  <div className="campo"><label>Nome da opção *</label><input value={item.nome} onChange={(e) => mudarVariante(indice, 'nome', e.target.value)} placeholder="Ex: Azul · tamanho M" required /></div>
+                  <div className="linha-campos"><div className="campo"><label>SKU</label><input value={item.sku || ''} onChange={(e) => mudarVariante(indice, 'sku', e.target.value)} /></div><div className="campo"><label>Código de barras</label><input value={item.codigoBarras || ''} onChange={(e) => mudarVariante(indice, 'codigoBarras', e.target.value)} /></div></div>
+                  <div className="linha-campos"><div className="campo"><label>Custo (R$)</label><input inputMode="decimal" value={item.precoCusto} onChange={(e) => mudarVariante(indice, 'precoCusto', e.target.value)} required /></div><div className="campo"><label>Venda (R$)</label><input inputMode="decimal" value={item.precoVenda} onChange={(e) => mudarVariante(indice, 'precoVenda', e.target.value)} required /></div></div>
+                  {produto && [produto.fotoUrl, ...(produto.fotos || []).map((foto) => foto.url)].filter(Boolean).length > 1 && <div className="campo"><label>Foto desta opção</label><select value={item.fotoUrl || ''} onChange={(e) => mudarVariante(indice, 'fotoUrl', e.target.value)}><option value="">Usar foto principal</option>{(produto.fotos || []).map((foto, fotoIndice) => <option key={foto._id} value={foto.url}>Foto extra {fotoIndice + 1}</option>)}</select></div>}
+                  <div className="campo"><label>Estoque desta opção</label><input type="number" min="0" value={item.quantidadeEstoque} onChange={(e) => mudarVariante(indice, 'quantidadeEstoque', e.target.value)} disabled={Boolean(produto?.variantes?.length)} />{produto?.variantes?.length > 0 && <p className="dica">Altere na ficha do produto, em Movimentar estoque.</p>}</div>
+                </div>
+              ))}
+              <button type="button" className="btn btn-secundario btn-pequeno" onClick={() => setForm((atual) => ({ ...atual, variantes: [...atual.variantes, varianteNova({ precoCusto: atual.precoCusto || 0, precoVenda: atual.precoVenda || 0 })] }))}>+ Outra opção</button>
+              {!produto && <button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => { setUsarVariantes(false); setForm((atual) => ({ ...atual, variantes: [] })); }}>Voltar a produto sem variações</button>}
+            </>
+          )}
+        </div>
+      </details>
+
+      <div className="linha-campos">
+        <div className="campo">
+          <label>Estoque mínimo</label>
+          <input type="number" min="0" value={form.estoqueMinimo} onChange={mudar('estoqueMinimo')} placeholder="5" />
+          <p className="dica">Você será avisado quando chegar nesse limite.</p>
         </div>
         <div className="campo">
           <label>Categoria</label>
@@ -183,9 +284,29 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
             value={form.categoria}
             onChange={mudar('categoria')}
             placeholder="Ex: Maquiagem"
+            list="categorias-produto"
           />
+          <datalist id="categorias-produto">
+            {categorias.map((categoria) => <option key={categoria} value={categoria} />)}
+          </datalist>
         </div>
       </div>
+
+      <details className="produto-detalhes" defaultOpen={Boolean(produto && (produto.sku || produto.codigoBarras || produto.marca || produto.fornecedor || produto.localizacao))}>
+        <summary><span><Icone nome="ajustes" /> Informações adicionais</span><small>opcional</small></summary>
+        <div className="produto-detalhes-corpo">
+          <div className="linha-campos">
+            <div className="campo"><label>SKU / código interno</label><input value={form.sku} onChange={mudar('sku')} placeholder="Ex: CAM-001" /></div>
+            <div className="campo"><label>Código de barras</label><input value={form.codigoBarras} onChange={mudar('codigoBarras')} inputMode="numeric" placeholder="789..." /></div>
+          </div>
+          <div className="linha-campos">
+            <div className="campo"><label>Marca</label><input value={form.marca} onChange={mudar('marca')} placeholder="Ex: Nike" /></div>
+            <div className="campo"><label>Fornecedor</label><select value={form.fornecedorId} onChange={mudar('fornecedorId')}><option value="">Sem fornecedor</option>{fornecedores.map((item) => <option key={item._id} value={item._id}>{item.nome}</option>)}</select></div>
+          </div>
+          <div className="campo"><label>Localização no estoque</label><input value={form.localizacao} onChange={mudar('localizacao')} placeholder="Ex: Prateleira A · Caixa 2" /></div>
+          {fornecedores.length === 0 && <p className="dica">Cadastre fornecedores em Mais → Cadastros para vinculá-los aos produtos.</p>}
+        </div>
+      </details>
 
       <label className="caixa-marcar">
         <input

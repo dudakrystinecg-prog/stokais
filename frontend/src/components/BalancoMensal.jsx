@@ -253,7 +253,7 @@ export default function BalancoMensal() {
                     <strong>{v.nomeProduto}</strong>
                     <small>
                       <span className="sem-quebra">{dataHora(v.data)}</span> ·{' '}
-                      <span className="sem-quebra">{v.quantidade} x {dinheiro(v.precoVendaUnitario)}</span>
+                      <span className="sem-quebra">{v.itens?.length ? `${v.quantidade} unidades · ${dinheiro(v.faturamento)}` : `${v.quantidade} x ${dinheiro(v.precoVendaUnitario)}`}</span>
                     </small>
                   </div>
                   <span className="venda-lucro">+{dinheiro(v.lucro)}</span>

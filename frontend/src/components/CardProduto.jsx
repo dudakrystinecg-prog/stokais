@@ -57,7 +57,7 @@ export default function CardProduto({ produto, aoFechar }) {
 
   const linkCatalogo = `${window.location.origin}/catalogo/${usuario?.slug}`;
   const textoProduto = produto
-    ? `${produto.nome} por ${dinheiro(produto.precoVenda)}.\nVeja mais no catálogo: ${linkCatalogo}`
+    ? `${produto.nome} ${produto.variantes?.length ? 'a partir de' : 'por'} ${dinheiro(produto.precoVenda)}.\nVeja mais no catálogo: ${linkCatalogo}`
     : '';
 
   const compartilhavel = card && podeCompartilharArquivo(card.arquivo);

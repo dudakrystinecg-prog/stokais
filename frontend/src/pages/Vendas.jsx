@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, dinheiro, lerErro, urlImagem } from '../api/client.js';
 import { mesAtual, moverMes, rotuloMes, ehFuturo, inicioDoMes, fimDoMes, dataHora } from '../utils/datas.js';
 import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
@@ -7,21 +8,46 @@ import Aviso from '../components/Aviso.jsx';
 import Carregando from '../components/Carregando.jsx';
 import Icone from '../components/Icone.jsx';
 import Modal from '../components/Modal.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { compartilharReciboPdf } from '../utils/gerarReciboPdf.js';
 
 export default function Vendas() {
+  const { usuario } = useAuth();
+  const [parametros, setParametros] = useSearchParams();
   const [periodo, setPeriodo] = useState(mesAtual);
   const [dados, setDados] = useState(null);
   const [produtos, setProdutos] = useState([]);
   const [clientes, setClientes] = useState([]);
+  const [canais, setCanais] = useState(CANAIS_VENDA);
+  const [pagamentos, setPagamentos] = useState(FORMAS_PAGAMENTO);
+  const [metodosPagamento, setMetodosPagamento] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
   const [novaVenda, setNovaVenda] = useState(false);
   const [desfazendo, setDesfazendo] = useState(null);
   const [produtoId, setProdutoId] = useState('');
+  const [varianteId, setVarianteId] = useState('');
   const [quantidade, setQuantidade] = useState('1');
+  const [buscaProduto, setBuscaProduto] = useState('');
+  const [itens, setItens] = useState([]);
+  const [desconto, setDesconto] = useState('');
+  const [freteCobrado, setFreteCobrado] = useState('');
+  const [custoFrete, setCustoFrete] = useState('');
+  const [outrosCustos, setOutrosCustos] = useState('');
+  const [dataVenda, setDataVenda] = useState('');
+  const [observacao, setObservacao] = useState('');
   const [canal, setCanal] = useState(CANAIS_VENDA[0]);
   const [pagamento, setPagamento] = useState(FORMAS_PAGAMENTO[0]);
+  const [modoPagamento, setModoPagamento] = useState('imediato');
+  const [segundoPagamento, setSegundoPagamento] = useState(FORMAS_PAGAMENTO[1]);
+  const [valorPrimeiraParte, setValorPrimeiraParte] = useState('');
+  const [vencimento, setVencimento] = useState('');
+  const [parcelas, setParcelas] = useState('2');
+  const [primeiroVencimento, setPrimeiroVencimento] = useState('');
+  const [recebendo, setRecebendo] = useState(null);
+  const [valorRecebimento, setValorRecebimento] = useState('');
+  const [salvandoRecebimento, setSalvandoRecebimento] = useState(false);
   const [clienteId, setClienteId] = useState('');
   const [salvando, setSalvando] = useState(false);
 
@@ -46,10 +72,15 @@ export default function Vendas() {
   useEffect(() => { carregarVendas(); }, [carregarVendas]);
 
   useEffect(() => {
-    Promise.all([api.get('/produtos'), api.get('/clientes')])
-      .then(([resProdutos, resClientes]) => {
+    Promise.all([api.get('/produtos'), api.get('/clientes'), api.get('/cadastros')])
+      .then(([resProdutos, resClientes, resCadastros]) => {
         setProdutos(resProdutos.data.produtos || []);
         setClientes(resClientes.data.clientes || []);
+        const canaisAtivos = (resCadastros.data.canais || []).filter((item) => item.ativo).map((item) => item.nome);
+        const pagamentosAtivos = (resCadastros.data.pagamentos || []).filter((item) => item.ativo).map((item) => item.nome);
+        setCanais(canaisAtivos.length ? canaisAtivos : CANAIS_VENDA);
+        setPagamentos(pagamentosAtivos.length ? pagamentosAtivos : FORMAS_PAGAMENTO);
+        setMetodosPagamento(resCadastros.data.pagamentos || []);
       })
       .catch(() => {});
   }, []);
@@ -58,34 +89,94 @@ export default function Vendas() {
     () => produtos.find((produto) => produto._id === produtoId),
     [produtos, produtoId]
   );
+  const varianteSelecionada = produtoSelecionado?.variantes?.find((item) => item._id === varianteId);
+  const estoqueDisponivel = varianteSelecionada?.quantidadeEstoque ?? produtoSelecionado?.quantidadeEstoque ?? 0;
+  const produtosFiltrados = produtos.filter((produto) => produto.quantidadeEstoque > 0 &&
+    `${produto.nome} ${produto.sku || ''} ${produto.codigoBarras || ''}`.toLocaleLowerCase('pt-BR')
+      .includes(buscaProduto.toLocaleLowerCase('pt-BR')));
+  const subtotalCarrinho = itens.reduce((total, item) => total + item.quantidade * item.precoVenda, 0);
+  const totalPrevisto = subtotalCarrinho - (Number(String(desconto).replace(',', '.')) || 0)
+    + (Number(String(freteCobrado).replace(',', '.')) || 0);
+  const centavosPrimeiraParte = Math.round((Number(String(valorPrimeiraParte).replace(',', '.')) || 0) * 100);
+  const centavosTotalPrevisto = Math.round(totalPrevisto * 100);
+  const restanteDividido = Math.max(0, (centavosTotalPrevisto - centavosPrimeiraParte) / 100);
+  const metodoPrincipal = metodosPagamento.find((item) => item.nome === pagamento);
+  const taxaPrevista = metodoPrincipal && modoPagamento !== 'dividido'
+    ? Math.round(centavosTotalPrevisto * (metodoPrincipal.taxaPercentual || 0) / 100) / 100 + (metodoPrincipal.taxaFixa || 0)
+    : null;
+
+  const adicionarItem = () => {
+    if (!produtoSelecionado || !produtosFiltrados.some((item) => item._id === produtoId)) return setErro('Escolha um produto com estoque.');
+    if (produtoSelecionado.variantes?.length && !varianteSelecionada) return setErro('Escolha a opção do produto.');
+    const qtd = Number(quantidade);
+    const chave = `${produtoId}:${varianteId}`;
+    const anterior = itens.find((item) => item.chave === chave)?.quantidade || 0;
+    if (!Number.isSafeInteger(qtd) || qtd < 1 || qtd + anterior > estoqueDisponivel) {
+      return setErro(`Quantidade inválida. Há ${estoqueDisponivel - anterior} disponíveis para adicionar.`);
+    }
+    setItens((lista) => anterior
+      ? lista.map((item) => item.chave === chave ? { ...item, quantidade: anterior + qtd } : item)
+      : [...lista, {
+        chave, produtoId, varianteId: varianteId || null, quantidade: qtd,
+        nome: produtoSelecionado.nome, nomeVariante: varianteSelecionada?.nome || '',
+        precoVenda: varianteSelecionada?.precoVenda ?? produtoSelecionado.precoVenda,
+        estoque: estoqueDisponivel,
+      }]);
+    setQuantidade('1');
+    setErro('');
+  };
 
   const abrirNovaVenda = () => {
     const primeiroDisponivel = produtos.find((produto) => produto.quantidadeEstoque > 0);
     setProdutoId(primeiroDisponivel?._id || '');
+    setVarianteId(primeiroDisponivel?.variantes?.find((item) => item.quantidadeEstoque > 0)?._id || '');
     setQuantidade('1');
-    setCanal(CANAIS_VENDA[0]);
-    setPagamento(FORMAS_PAGAMENTO[0]);
+    setBuscaProduto('');
+    setItens([]);
+    setDesconto(''); setFreteCobrado(''); setCustoFrete(''); setOutrosCustos('');
+    setDataVenda(''); setObservacao('');
+    setCanal(canais[0] || CANAIS_VENDA[0]);
+    setPagamento(pagamentos[0] || FORMAS_PAGAMENTO[0]);
+    setModoPagamento('imediato'); setSegundoPagamento(pagamentos[1] || pagamentos[0] || FORMAS_PAGAMENTO[1]);
+    setValorPrimeiraParte(''); setVencimento(''); setParcelas('2'); setPrimeiroVencimento('');
     setClienteId('');
     setNovaVenda(true);
   };
 
+  useEffect(() => {
+    if (parametros.get('nova') === '1' && produtos.length > 0) {
+      abrirNovaVenda();
+      setParametros({}, { replace: true });
+    }
+  }, [parametros, produtos, setParametros]);
+
   const confirmarVenda = async () => {
-    if (!produtoSelecionado) return setErro('Escolha um produto com estoque.');
+    if (!itens.length) return setErro('Adicione pelo menos um item ao carrinho.');
+    const pagamentoDetalhado = modoPagamento === 'dividido'
+      ? { modo: 'dividido', partes: [
+        { formaPagamento: pagamento, valor: valorPrimeiraParte },
+        { formaPagamento: segundoPagamento, valor: restanteDividido.toFixed(2) },
+      ] }
+      : modoPagamento === 'fiado' ? { modo: 'fiado', vencimento }
+        : modoPagamento === 'parcelado' ? { modo: 'parcelado', parcelas: Number(parcelas), primeiroVencimento }
+          : { modo: 'imediato' };
     setSalvando(true);
     setErro('');
     try {
-      const { data } = await api.post(`/produtos/${produtoSelecionado._id}/vender`, {
-        quantidade: Number(quantidade),
+      const { data } = await api.post('/vendas', {
+        itens: itens.map(({ produtoId: id, varianteId: variante, quantidade: qtd }) => ({ produtoId: id, varianteId: variante, quantidade: qtd })),
         canalVenda: canal,
         formaPagamento: pagamento,
         clienteId: clienteId || undefined,
+        desconto: desconto || '0', freteCobrado: freteCobrado || '0',
+        custoFrete: custoFrete || '0', outrosCustos: outrosCustos || '0',
+        data: dataVenda ? new Date(dataVenda).toISOString() : undefined, observacao,
+        pagamentoDetalhado,
       });
       setNovaVenda(false);
       setSucesso(data.mensagem);
       setTimeout(() => setSucesso(''), 3000);
-      setProdutos((lista) => lista.map((produto) => produto._id === produtoSelecionado._id
-        ? { ...produto, quantidadeEstoque: produto.quantidadeEstoque - Number(quantidade) }
-        : produto));
+      api.get('/produtos').then(({ data: resposta }) => setProdutos(resposta.produtos || [])).catch(() => {});
       await carregarVendas();
       window.dispatchEvent(new Event('vendas-alteradas'));
     } catch (e) {
@@ -102,11 +193,31 @@ export default function Vendas() {
       setSucesso(data.mensagem);
       setTimeout(() => setSucesso(''), 3000);
       await carregarVendas();
+      api.get('/produtos').then(({ data: resposta }) => setProdutos(resposta.produtos || [])).catch(() => {});
       window.dispatchEvent(new Event('vendas-alteradas'));
     } catch (e) {
       setDesfazendo(null);
       setErro(lerErro(e));
     }
+  };
+
+  const confirmarRecebimento = async () => {
+    if (!recebendo) return;
+    setSalvandoRecebimento(true);
+    setErro('');
+    try {
+      const { data } = await api.post(`/vendas/${recebendo.vendaId}/pagamentos/${recebendo.parteId}/receber`, { valor: valorRecebimento });
+      setRecebendo(null);
+      setSucesso(data.mensagem);
+      await carregarVendas();
+      window.dispatchEvent(new Event('vendas-alteradas'));
+    } catch (e) { setErro(lerErro(e)); }
+    finally { setSalvandoRecebimento(false); }
+  };
+
+  const baixarRecibo = async (venda) => {
+    try { await compartilharReciboPdf(venda, usuario?.loja?.nome || usuario?.nome || 'Minha loja'); }
+    catch (e) { setErro(e.message || 'Não foi possível gerar o comprovante.'); }
   };
 
   const resumo = dados?.resumo || {};
@@ -184,7 +295,7 @@ export default function Vendas() {
                         <span className="venda-sem-foto"><Icone nome="dinheiro" /></span>
                       )}
                       <div className="venda-cartao-identidade">
-                        <h3>{venda.nomeProduto}</h3>
+                        <h3>{venda.nomeProduto}{venda.nomeVariante ? ` · ${venda.nomeVariante}` : ''}</h3>
                         <p><Icone nome="calendario" /> {dataHora(venda.data)}</p>
                       </div>
                       <span className="venda-quantidade">{venda.quantidade}×</span>
@@ -200,11 +311,27 @@ export default function Vendas() {
                         <strong>{dinheiro(venda.lucro)}</strong>
                       </div>
                     </div>
+                    {venda.pagamentos?.length > 0 && <div className="venda-pagamentos-historico">
+                      {venda.valorPendente > 0 ? <strong className="venda-pendente">A receber: {dinheiro(venda.valorPendente)}</strong> : <strong className="venda-quitada">Pagamento recebido</strong>}
+                      {venda.taxaPagamento > 0 && <small>Taxas: {dinheiro(venda.taxaPagamento)} já descontadas do lucro</small>}
+                      {venda.pagamentos.filter((parte) => parte.valor - parte.recebido > 0.009).map((parte) => <div key={parte._id}>
+                        <span>{parte.formaPagamento} · {parte.vencimento ? `vence ${new Date(parte.vencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}` : 'sem vencimento'}</span>
+                        <button type="button" className="btn btn-secundario btn-pequeno" onClick={() => { setRecebendo({ vendaId: venda._id, parteId: parte._id, pendente: Math.round((parte.valor - parte.recebido) * 100) / 100, forma: parte.formaPagamento }); setValorRecebimento((Math.round((parte.valor - parte.recebido) * 100) / 100).toFixed(2)); }}>Receber {dinheiro(parte.valor - parte.recebido)}</button>
+                      </div>)}
+                    </div>}
+                    {venda.itens?.length > 0 && <details className="venda-itens-historico">
+                      <summary>Ver {plural(venda.itens.length, 'item', 'itens')} da venda</summary>
+                      {venda.itens.map((item, indice) => <div key={`${item.produto}-${indice}`}>
+                        <span>{item.quantidade}× {item.nomeProduto}{item.nomeVariante ? ` · ${item.nomeVariante}` : ''}</span>
+                        <strong>{dinheiro(item.faturamento)}</strong>
+                      </div>)}
+                    </details>}
 
                     <div className="venda-cartao-meta">
                       <span>{venda.canalVenda}</span>
-                      <span>{venda.formaPagamento}</span>
+                      <span>{venda.modoPagamento === 'dividido' ? 'Pagamento dividido' : venda.formaPagamento}</span>
                       {venda.nomeCliente && <span>{venda.nomeCliente}</span>}
+                      <button type="button" className="venda-recibo-botao" onClick={() => baixarRecibo(venda)} title="Compartilhar comprovante em PDF">Recibo</button>
                       <button onClick={() => setDesfazendo(venda)} aria-label="Desfazer venda" title="Desfazer venda">
                         <Icone nome="lixeira" />
                       </button>
@@ -218,33 +345,49 @@ export default function Vendas() {
       )}
 
       <Modal aberto={novaVenda} titulo="Registrar nova venda" aoFechar={() => setNovaVenda(false)}>
+        {erro && <Aviso tipo="erro">{erro}</Aviso>}
+        <div className="campo"><label htmlFor="busca-venda">Buscar produto</label><input id="busca-venda" type="search" value={buscaProduto} onChange={(e) => { setBuscaProduto(e.target.value); setProdutoId(''); setVarianteId(''); }} placeholder="Nome, SKU ou código de barras" /></div>
         <div className="campo">
           <label>Produto</label>
-          <select value={produtoId} onChange={(e) => setProdutoId(e.target.value)}>
+          <select value={produtosFiltrados.some((item) => item._id === produtoId) ? produtoId : ''} onChange={(e) => { const id = e.target.value; setProdutoId(id); setVarianteId(produtos.find((item) => item._id === id)?.variantes?.find((item) => item.quantidadeEstoque > 0)?._id || ''); }}>
             <option value="">Escolha um produto</option>
-            {produtos.filter((produto) => produto.quantidadeEstoque > 0).map((produto) => (
+            {produtosFiltrados.map((produto) => (
               <option key={produto._id} value={produto._id}>
                 {produto.nome} · {produto.quantidadeEstoque} em estoque
               </option>
             ))}
           </select>
         </div>
+        {produtoSelecionado?.variantes?.length > 0 && <div className="campo"><label>Cor, tamanho ou modelo</label><select value={varianteId} onChange={(e) => setVarianteId(e.target.value)}>{produtoSelecionado.variantes.filter((item) => item.quantidadeEstoque > 0).map((item) => <option key={item._id} value={item._id}>{item.nome} · {item.quantidadeEstoque} disponíveis · {dinheiro(item.precoVenda)}</option>)}</select></div>}
         <div className="campo">
           <label>Quantidade</label>
-          <input type="number" min="1" max={produtoSelecionado?.quantidadeEstoque || 1}
+          <input type="number" min="1" max={estoqueDisponivel || 1}
             value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+        </div>
+        <button type="button" className="btn btn-secundario btn-bloco" onClick={adicionarItem} disabled={!produtoSelecionado}>Adicionar ao carrinho</button>
+        <div className="venda-carrinho" aria-live="polite">
+          <h3>Carrinho <span>{plural(itens.length, 'item', 'itens')}</span></h3>
+          {itens.length === 0 ? <p>Adicione os produtos desta venda.</p> : itens.map((item) => <div className="venda-carrinho-item" key={item.chave}>
+            <div><strong>{item.nome}</strong>{item.nomeVariante && <small>{item.nomeVariante}</small>}<small>{dinheiro(item.precoVenda)} cada</small></div>
+            <div className="venda-carrinho-controles">
+              <button type="button" aria-label={`Diminuir ${item.nome}`} onClick={() => setItens((lista) => lista.map((atual) => atual.chave === item.chave ? { ...atual, quantidade: Math.max(1, atual.quantidade - 1) } : atual))} disabled={item.quantidade <= 1}>−</button>
+              <span>{item.quantidade}</span>
+              <button type="button" aria-label={`Aumentar ${item.nome}`} onClick={() => setItens((lista) => lista.map((atual) => atual.chave === item.chave ? { ...atual, quantidade: atual.quantidade + 1 } : atual))} disabled={item.quantidade >= item.estoque}>+</button>
+              <button type="button" aria-label={`Remover ${item.nome}`} onClick={() => setItens((lista) => lista.filter((atual) => atual.chave !== item.chave))}><Icone nome="lixeira" /></button>
+            </div>
+          </div>)}
         </div>
         <div className="linha-campos">
           <div className="campo">
             <label>Canal da venda</label>
             <select value={canal} onChange={(e) => setCanal(e.target.value)}>
-              {CANAIS_VENDA.map((item) => <option key={item}>{item}</option>)}
+              {canais.map((item) => <option key={item}>{item}</option>)}
             </select>
           </div>
           <div className="campo">
             <label>Pagamento</label>
             <select value={pagamento} onChange={(e) => setPagamento(e.target.value)}>
-              {FORMAS_PAGAMENTO.map((item) => <option key={item}>{item}</option>)}
+              {pagamentos.map((item) => <option key={item}>{item}</option>)}
             </select>
           </div>
         </div>
@@ -257,18 +400,59 @@ export default function Vendas() {
             </select>
           </div>
         )}
-        {produtoSelecionado && (
+        <details className="venda-opcionais"><summary>Desconto, frete e mais opções</summary>
+          <div className="linha-campos">
+            <div className="campo"><label>Desconto (R$)</label><input inputMode="decimal" value={desconto} onChange={(e) => setDesconto(e.target.value)} placeholder="0,00" /></div>
+            <div className="campo"><label>Frete cobrado (R$)</label><input inputMode="decimal" value={freteCobrado} onChange={(e) => setFreteCobrado(e.target.value)} placeholder="0,00" /></div>
+          </div>
+          <div className="linha-campos">
+            <div className="campo"><label>Custo do frete (R$)</label><input inputMode="decimal" value={custoFrete} onChange={(e) => setCustoFrete(e.target.value)} placeholder="0,00" /></div>
+            <div className="campo"><label>Outros custos (R$)</label><input inputMode="decimal" value={outrosCustos} onChange={(e) => setOutrosCustos(e.target.value)} placeholder="0,00" /></div>
+          </div>
+          <div className="campo"><label>Data da venda</label><input type="datetime-local" value={dataVenda} onChange={(e) => setDataVenda(e.target.value)} /></div>
+          <div className="campo"><label>Observação</label><textarea rows="2" maxLength="500" value={observacao} onChange={(e) => setObservacao(e.target.value)} /></div>
+        </details>
+        <details className="venda-opcionais"><summary>Pagamento dividido, fiado ou parcelas</summary>
+          <div className="campo"><label>Como será pago?</label><select value={modoPagamento} onChange={(e) => setModoPagamento(e.target.value)}>
+            <option value="imediato">Pagamento integral</option>
+            <option value="dividido">Dividido em duas formas</option>
+            <option value="fiado">Fiado / receber depois</option>
+            <option value="parcelado">Parcelado / receber por mês</option>
+          </select></div>
+          {modoPagamento === 'dividido' && <div className="linha-campos">
+            <div className="campo"><label>Valor na primeira forma (R$)</label><input inputMode="decimal" value={valorPrimeiraParte} onChange={(e) => setValorPrimeiraParte(e.target.value)} placeholder="0,00" /><small>Primeira forma: {pagamento}</small></div>
+            <div className="campo"><label>Segunda forma</label><select value={segundoPagamento} onChange={(e) => setSegundoPagamento(e.target.value)}>{pagamentos.map((item) => <option key={item}>{item}</option>)}</select><small>Restante: {dinheiro(restanteDividido)}</small></div>
+          </div>}
+          {modoPagamento === 'fiado' && <div className="campo"><label>Vencimento</label><input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} /><small>Depois você poderá registrar pagamentos parciais no histórico.</small></div>}
+          {modoPagamento === 'parcelado' && <div className="linha-campos">
+            <div className="campo"><label>Número de parcelas</label><input type="number" min="2" max="24" value={parcelas} onChange={(e) => setParcelas(e.target.value)} /></div>
+            <div className="campo"><label>Primeiro vencimento</label><input type="date" value={primeiroVencimento} onChange={(e) => setPrimeiroVencimento(e.target.value)} /></div>
+          </div>}
+          {taxaPrevista > 0 && <p className="venda-taxa-aviso">Taxa configurada para {pagamento}: cerca de {dinheiro(taxaPrevista)}. Será descontada do lucro.</p>}
+          {metodoPrincipal?.prazoRecebimento > 0 && ['imediato', 'dividido'].includes(modoPagamento) && <p className="venda-taxa-aviso">{pagamento} tem prazo de {metodoPrincipal.prazoRecebimento} dias para entrar no caixa.</p>}
+          {modoPagamento !== 'imediato' && <p className="venda-taxa-aviso">O lucro da venda e o dinheiro já recebido são valores diferentes.</p>}
+        </details>
+        {itens.length > 0 && (
           <div className="venda-previa-total">
-            <span>Total da venda</span>
-            <strong>{dinheiro(produtoSelecionado.precoVenda * Math.max(1, Number(quantidade) || 1))}</strong>
+            <span>Total previsto<small>Conferido ao confirmar</small></span>
+            <strong>{dinheiro(totalPrevisto)}</strong>
           </div>
         )}
         <div className="acoes-formulario">
           <button className="btn btn-secundario" onClick={() => setNovaVenda(false)}>Cancelar</button>
-          <button className="btn btn-primario" onClick={confirmarVenda} disabled={salvando || !produtoSelecionado}>
+          <button className="btn btn-primario" onClick={confirmarVenda} disabled={salvando || !itens.length}>
             {salvando ? 'Registrando...' : 'Confirmar venda'}
           </button>
         </div>
+      </Modal>
+
+      <Modal aberto={!!recebendo} titulo="Registrar recebimento" aoFechar={() => setRecebendo(null)}>
+        {recebendo && <>
+          {erro && <Aviso tipo="erro">{erro}</Aviso>}
+          <p className="texto-suave">Pendente em {recebendo.forma}: {dinheiro(recebendo.pendente)}</p>
+          <div className="campo"><label>Valor recebido (R$)</label><input inputMode="decimal" value={valorRecebimento} onChange={(e) => setValorRecebimento(e.target.value)} /></div>
+          <div className="acoes-formulario"><button className="btn btn-secundario" onClick={() => setRecebendo(null)}>Cancelar</button><button className="btn btn-primario" onClick={confirmarRecebimento} disabled={salvandoRecebimento}>{salvandoRecebimento ? 'Salvando...' : 'Confirmar recebimento'}</button></div>
+        </>}
       </Modal>
 
       <Modal aberto={!!desfazendo} titulo="Desfazer venda" aoFechar={() => setDesfazendo(null)}>

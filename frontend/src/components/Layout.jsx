@@ -12,13 +12,15 @@ import Logo, { MarcaStokais } from './Logo.jsx';
  * "texto" = nome completo (PC); "curto" = versão que cabe na barra do celular.
  */
 const PRINCIPAIS = [
-  { para: '/painel', icone: 'painel', texto: 'Painel', curto: 'Painel', fim: true },
-  { para: '/produtos', icone: 'caixa', texto: 'Produtos', curto: 'Produtos' },
+  { para: '/painel', icone: 'painel', texto: 'Início', curto: 'Início', fim: true },
   { para: '/vendas', icone: 'carrinho', texto: 'Vendas', curto: 'Vendas' },
-  { para: '/perfil', icone: 'loja', texto: 'Minha loja', curto: 'Loja' },
+  { para: '/produtos', icone: 'caixa', texto: 'Produtos', curto: 'Produtos' },
+  { para: '/analises', icone: 'grafico', texto: 'Análises', curto: 'Análises' },
 ];
 
 const SECUNDARIOS = [
+  { para: '/perfil', icone: 'loja', texto: 'Minha loja', curto: 'Loja' },
+  { para: '/cadastros', icone: 'ajustes', texto: 'Cadastros', curto: 'Cadastros' },
   { para: '/clientes', icone: 'cliente', texto: 'Clientes', curto: 'Clientes' },
   { para: '/relatorios', icone: 'grafico', texto: 'Relatórios', curto: 'Relatórios' },
   { para: '/gastos', icone: 'gasto', texto: 'Gastos', curto: 'Gastos' },

@@ -26,6 +26,8 @@ export default function CatalogoPublico() {
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState('Todas');
+  const [opcoes, setOpcoes] = useState({});
+  const [fotosAtivas, setFotosAtivas] = useState({});
   const [gerando, setGerando] = useState(false);
 
   const [carrinho, setCarrinho] = useState([]); // [{ id, nome, preco, qtd }]
@@ -87,17 +89,26 @@ export default function CatalogoPublico() {
   const totalItens = carrinho.reduce((s, i) => s + i.qtd, 0);
   const totalValor = carrinho.reduce((s, i) => s + i.preco * i.qtd, 0);
 
-  const adicionar = (p) =>
-    setCarrinho((c) =>
-      c.some((i) => i.id === p._id)
-        ? c.map((i) => (i.id === p._id ? { ...i, qtd: i.qtd + 1 } : i))
-        : [...c, { id: p._id, nome: p.nome, preco: p.precoVenda, qtd: 1 }]
-    );
+  const opcaoEscolhida = (produto) => produto.variantes?.find((item) => item._id === opcoes[produto._id]) || produto.variantes?.[0];
+  const idDoItem = (produto, variante) => variante ? `${produto._id}:${variante._id}` : produto._id;
+  const adicionar = (produto) => {
+    const variante = opcaoEscolhida(produto);
+    const id = idDoItem(produto, variante);
+    setCarrinho((atual) => atual.some((item) => item.id === id)
+      ? atual.map((item) => item.id === id && item.qtd < (variante?.quantidadeEstoque || Infinity) ? { ...item, qtd: item.qtd + 1 } : item)
+      : [...atual, { id, produtoId: produto._id, varianteId: variante?._id || null, nome: variante ? `${produto.nome} · ${variante.nome}` : produto.nome, preco: variante?.precoVenda ?? produto.precoVenda, qtd: 1 }]);
+  };
 
   const mudarQtd = (id, delta) =>
     setCarrinho((c) =>
       c
-        .map((i) => (i.id === id ? { ...i, qtd: i.qtd + delta } : i))
+        .map((i) => {
+          if (i.id !== id) return i;
+          const produto = dados?.produtos?.find((p) => p._id === (i.produtoId || i.id));
+          const variante = produto?.variantes?.find((v) => v._id === i.varianteId);
+          const limite = variante?.quantidadeEstoque ?? (produto?.variantes?.length ? 0 : Infinity);
+          return { ...i, qtd: Math.min(i.qtd + delta, limite) };
+        })
         .filter((i) => i.qtd > 0)
     );
 
@@ -142,7 +153,7 @@ export default function CatalogoPublico() {
     let texto = `Olá! Quero fazer um pedido na ${loja.nome}:\n\n${linhas.join('\n')}\n\n*Total: ${dinheiro(totalValor)}*`;
     if (observacao.trim()) texto += `\n\nObservação: ${observacao.trim()}`;
     // Conta o pedido e o interesse por produto (sem nada pessoal do cliente).
-    api.post(`/publico/catalogo/${slug}/pedido`, { itens: carrinho.map((i) => ({ id: i.id, qtd: i.qtd })) }).catch(() => {});
+    api.post(`/publico/catalogo/${slug}/pedido`, { itens: carrinho.map((i) => ({ id: i.produtoId || i.id, varianteId: i.varianteId, qtd: i.qtd })) }).catch(() => {});
     abrirWhatsapp(texto);
   };
 
@@ -257,11 +268,16 @@ export default function CatalogoPublico() {
           </div>
         ) : (
           <div className="grade-catalogo">
-            {filtrados.map((p) => (
+            {filtrados.map((p) => {
+              const variante = opcaoEscolhida(p);
+              const itemId = idDoItem(p, variante);
+              const fotosProduto = [p.fotoUrl, ...(p.fotos || []).map((foto) => foto.url)].filter(Boolean);
+              const fotoAtual = fotosAtivas[p._id] || variante?.fotoUrl || fotosProduto[0];
+              return (
               <article key={p._id} className="cartao-publico">
                 <div className="cartao-publico-foto">
-                  {p.fotoUrl ? (
-                    <img src={urlImagem(p.fotoUrl)} alt={p.nome} loading="lazy" decoding="async" width="600" height="600" />
+                  {fotoAtual ? (
+                    <img src={urlImagem(fotoAtual)} alt={p.nome} loading="lazy" decoding="async" width="600" height="600" />
                   ) : (
                     <div className="sem-foto">
                       <Icone nome="camera" />
@@ -270,19 +286,21 @@ export default function CatalogoPublico() {
                 </div>
 
                 <div className="cartao-publico-corpo">
+                  {fotosProduto.length > 1 && <div className="catalogo-miniaturas" aria-label={`Fotos de ${p.nome}`}>{fotosProduto.map((foto, indice) => <button key={foto} type="button" className={fotoAtual === foto ? 'ativa' : ''} onClick={() => setFotosAtivas((atual) => ({ ...atual, [p._id]: foto }))} aria-label={`Ver foto ${indice + 1}`}><img src={urlImagem(foto)} alt="" loading="lazy" /></button>)}</div>}
                   <h3>{p.nome}</h3>
                   {p.legenda && <p className="cartao-publico-legenda">{p.legenda}</p>}
 
                   {/* SOMENTE o preço de venda. Custo e lucro não existem nesta tela. */}
-                  <div className="preco-publico">{dinheiro(p.precoVenda)}</div>
+                  {p.variantes?.length > 0 && <select className="catalogo-seletor-variante" aria-label={`Escolha a opção de ${p.nome}`} value={variante?._id || ''} onChange={(e) => { setOpcoes((atual) => ({ ...atual, [p._id]: e.target.value })); setFotosAtivas((atual) => ({ ...atual, [p._id]: '' })); }}>{p.variantes.map((item) => <option key={item._id} value={item._id}>{item.nome}</option>)}</select>}
+                  <div className="preco-publico">{dinheiro(variante?.precoVenda ?? p.precoVenda)}</div>
 
-                  {qtdPorId[p._id] ? (
+                  {qtdPorId[itemId] ? (
                     <div className="qtd-stepper" aria-label={`Quantidade de ${p.nome}`}>
-                      <button onClick={() => mudarQtd(p._id, -1)} aria-label="Diminuir">
+                      <button onClick={() => mudarQtd(itemId, -1)} aria-label="Diminuir">
                         <Icone nome="menos" />
                       </button>
-                      <span>{qtdPorId[p._id]}</span>
-                      <button onClick={() => mudarQtd(p._id, 1)} aria-label="Aumentar">
+                      <span>{qtdPorId[itemId]}</span>
+                      <button onClick={() => mudarQtd(itemId, 1)} aria-label="Aumentar">
                         <Icone nome="mais" />
                       </button>
                     </div>
@@ -293,7 +311,7 @@ export default function CatalogoPublico() {
                   )}
                 </div>
               </article>
-            ))}
+            ); })}
           </div>
         )}
       </main>

@@ -8,9 +8,11 @@ import Carregando from './components/Carregando.jsx';
 import Landing from './pages/Landing.jsx';
 import Entrar from './pages/Entrar.jsx';
 import Painel from './pages/Painel.jsx';
+import Analises from './pages/Analises.jsx';
 import Planos from './pages/Planos.jsx';
 import Produtos from './pages/Produtos.jsx';
 import Clientes from './pages/Clientes.jsx';
+import Cadastros from './pages/Cadastros.jsx';
 import Vendas from './pages/Vendas.jsx';
 import Gastos from './pages/Gastos.jsx';
 import Relatorios from './pages/Relatorios.jsx';
@@ -58,9 +60,11 @@ export default function App() {
             }
           >
             <Route path="/painel" element={<Painel />} />
+            <Route path="/analises" element={<Analises />} />
             <Route path="/produtos" element={<Produtos />} />
             <Route path="/planos" element={<Planos />} />
             <Route path="/clientes" element={<Clientes />} />
+            <Route path="/cadastros" element={<Cadastros />} />
             <Route path="/vendas" element={<Vendas />} />
             <Route path="/gastos" element={<Gastos />} />
             <Route path="/relatorios" element={<Relatorios />} />

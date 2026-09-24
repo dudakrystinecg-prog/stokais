@@ -197,6 +197,12 @@ export async function gerarCatalogoPdf(loja, produtos) {
     }
 
     /* Preço: na cor da loja, já ajustada para contraste */
+    if (produto.variantes?.length) {
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      escrever(cor.textoSecundario);
+      pdf.text('A partir de', x + 5, y + altCard - 12);
+    }
     escrever(cor.preco);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(15);
