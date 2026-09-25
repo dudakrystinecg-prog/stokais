@@ -414,6 +414,109 @@ select option {
   }
 }
 
+/* ---------- SELEÇÃO / EDIÇÃO EM MASSA ---------- */
+.produto-cartao { position: relative; }
+.produto-selecao {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  background: var(--cor-superficie);
+  border-radius: var(--raio-sm);
+  padding: 4px;
+  display: flex;
+  box-shadow: var(--sombra-card);
+}
+.produto-selecao input {
+  width: 22px;
+  height: 22px;
+  cursor: pointer;
+  accent-color: var(--cor-primaria);
+}
+.produto-selecionado {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: -1px;
+}
+.barra-lote {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background: var(--cor-superficie-2);
+  border: 1px solid var(--cor-primaria);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+}
+.barra-lote-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.barra-lote-acoes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.botao-link {
+  background: none;
+  border: none;
+  color: var(--cor-primaria);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px;
+}
+.botao-link:hover { text-decoration: underline; }
+
+/* ---------- IMPORTAÇÃO CSV ---------- */
+.import-resumo {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.import-chip {
+  padding: 5px 10px;
+  border-radius: var(--raio-pilula);
+  font-size: 13px;
+  font-weight: 600;
+}
+.import-ok { background: var(--cor-lucro-suave); color: var(--cor-lucro); }
+.import-conflito { background: var(--cor-primaria-suave); color: var(--cor-primaria); }
+.import-erro { background: var(--cor-negativo-suave); color: var(--cor-negativo); }
+.import-modos { display: flex; gap: 16px; flex-wrap: wrap; }
+.import-previa {
+  margin-top: 12px;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-md);
+}
+.import-linha {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--cor-linha);
+}
+.import-linha:last-child { border-bottom: none; }
+.import-linha-num { color: var(--cor-texto-3); font-variant-numeric: tabular-nums; }
+.import-linha-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-linha-tag { font-size: 12px; font-weight: 600; text-align: right; }
+.import-valida .import-linha-tag { color: var(--cor-lucro); }
+.import-conflito .import-linha-tag { color: var(--cor-primaria); }
+.import-invalida .import-linha-tag { color: var(--cor-negativo); }
+
 /* ---------- LEITOR DE CÓDIGO DE BARRAS ---------- */
 .campo-com-acao {
   display: flex;

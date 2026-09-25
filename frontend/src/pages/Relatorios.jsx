@@ -4,7 +4,7 @@ import { mesAtual, moverMes, rotuloMes, rotuloMesCurto, ehMesAtual, ehFuturo, in
 import { plural } from '../utils/texto.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { serializarCsv, baixarCsv, dinheiroCsv, nomeArquivoSeguro } from '../utils/gerarCsv.js';
-import { estoqueInvestidoTotal, enriquecerSemGiro, gerarSugestoes } from '../utils/relatorioInsights.js';
+import { estoqueInvestidoTotal, enriquecerSemGiro, gerarSugestoes, margemLiquida } from '../utils/relatorioInsights.js';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
@@ -107,11 +107,13 @@ export default function Relatorios() {
 
   const exportarCsv = () => {
     if (!dados) return;
+    const pctMargem = (fat, luc) => (fat > 0 ? `${((luc / fat) * 100).toFixed(1).replace('.', ',')}%` : '');
     const colunas = [
       { titulo: 'Produto', valor: (p) => p.nome },
       { titulo: 'Unidades vendidas', valor: (p) => p.quantidade },
       { titulo: 'Faturamento', valor: (p) => dinheiroCsv(p.faturamento) },
       { titulo: 'Lucro', valor: (p) => dinheiroCsv(p.lucro) },
+      { titulo: 'Margem', valor: (p) => pctMargem(p.faturamento, p.lucro) },
     ];
     const linhas = [...(dados.produtos || [])].sort((a, b) => b.faturamento - a.faturamento);
     const total = {
@@ -130,6 +132,7 @@ export default function Relatorios() {
   const produtos = dados?.produtos || [];
   const maisVendidos = [...produtos].sort((a, b) => b.quantidade - a.quantidade).slice(0, 5).filter((p) => p.quantidade > 0);
   const maisLucrativos = [...produtos].sort((a, b) => b.lucro - a.lucro).slice(0, 5).filter((p) => p.lucro > 0);
+  const margem = r ? margemLiquida(r) : { percentual: 0, valor: 0 };
   const barrasEvolucao = (evolucao || []).map((m) => ({ rotulo: rotuloMesCurto(m.ano, m.mes), lucroLiquido: m.lucroLiquido, faturamento: m.faturamento }));
 
   const investido = estoqueInvestidoTotal(produtosLoja);
@@ -230,6 +233,11 @@ export default function Relatorios() {
                 <strong className="vermelho">{dinheiro(r.gastos)}</strong>
               </div>
             </div>
+
+            <p className="dica" style={{ marginTop: 10 }}>
+              Margem da venda: <strong>{margem.percentual.toLocaleString('pt-BR')}%</strong> ({dinheiro(margem.valor)}) — já
+              considerando descontos e taxas de pagamento. Os gastos operacionais entram só no lucro líquido do mês, não na margem.
+            </p>
 
             {maisVendidos.length > 0 && (
               <div className="balanco-secao">

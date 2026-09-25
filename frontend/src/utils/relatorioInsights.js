@@ -53,6 +53,24 @@ export const enriquecerSemGiro = (produtosParados = [], produtos = []) => {
 };
 
 /**
+ * MARGEM LÍQUIDA DA VENDA (após descontos e taxas de pagamento).
+ *
+ * Usa números já calculados pelo backend: `faturamento` já vem líquido de
+ * desconto, e `lucroBruto` já desconta o custo dos produtos, o frete e as
+ * TAXAS de pagamento. Não recalcula taxa nenhuma aqui. Atenção: isto é a
+ * margem da VENDA — os gastos operacionais do negócio ficam de fora (eles
+ * entram no lucro líquido do mês, não na margem por venda).
+ *
+ * @returns {{ percentual: number, valor: number }} percentual (%) e valor (lucro das vendas)
+ */
+export const margemLiquida = (resumo = {}) => {
+  const faturamento = resumo.faturamento || 0;
+  const lucroBruto = resumo.lucroBruto || 0;
+  const percentual = faturamento > 0 ? (lucroBruto / faturamento) * 100 : 0;
+  return { percentual: Number(percentual.toFixed(1)), valor: lucroBruto };
+};
+
+/**
  * SUGESTÕES PRÁTICAS — regras determinísticas.
  *
  * Só sugere quando há dados suficientes (nada de alarme sem base):

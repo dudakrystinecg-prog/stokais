@@ -5,13 +5,23 @@ import Icone from './Icone.jsx';
  * Cartão de um produto na tela privada do dono.
  * Aqui PODE mostrar custo e lucro - so o dono ve esta tela.
  */
-export default function CartaoProduto({ produto, aoEditar, aoVender, aoExcluir, aoGerarCard, aoDetalhar }) {
+export default function CartaoProduto({ produto, aoEditar, aoVender, aoExcluir, aoGerarCard, aoDetalhar, selecionavel = false, selecionado = false, aoAlternarSelecao }) {
   const lucro = produto.precoVenda - produto.precoCusto;
   const semEstoque = produto.quantidadeEstoque === 0;
   const estoqueBaixo = produto.quantidadeEstoque > 0 && produto.quantidadeEstoque <= (produto.estoqueMinimo ?? 5);
 
   return (
-    <article className="cartao produto-cartao">
+    <article className={`cartao produto-cartao ${selecionavel && selecionado ? 'produto-selecionado' : ''}`}>
+      {selecionavel && (
+        <label className="produto-selecao" title="Selecionar para edição em massa">
+          <input
+            type="checkbox"
+            checked={selecionado}
+            onChange={() => aoAlternarSelecao?.(produto._id)}
+            aria-label={`Selecionar ${produto.nome}`}
+          />
+        </label>
+      )}
       <div className="produto-foto">
         {produto.fotoUrl ? (
           <img src={urlImagem(produto.fotoUrl)} alt={produto.nome} loading="lazy" />
