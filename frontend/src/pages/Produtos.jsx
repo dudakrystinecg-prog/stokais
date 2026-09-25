@@ -11,6 +11,8 @@ import { contem, plural } from '../utils/texto.js';
 import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
 import CompartilharCatalogo from '../components/CompartilharCatalogo.jsx';
 import CardProduto from '../components/CardProduto.jsx';
+import LeitorCodigoBarras, { suportaLeitorCodigo } from '../components/LeitorCodigoBarras.jsx';
+import { serializarCsv, baixarCsv, dinheiroCsv } from '../utils/gerarCsv.js';
 
 /** TELA DE PRODUTOS (funcionalidade 2) */
 export default function Produtos() {
@@ -40,6 +42,7 @@ export default function Produtos() {
   const [salvandoMovimento, setSalvandoMovimento] = useState(false);
   const [fotosNovas, setFotosNovas] = useState([]);
   const [enviandoFotos, setEnviandoFotos] = useState(false);
+  const [leitorAberto, setLeitorAberto] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -185,6 +188,24 @@ export default function Produtos() {
 
   const filtrados = produtos.filter((p) => contem(`${p.nome} ${p.sku || ''} ${p.codigoBarras || ''} ${p.marca || ''} ${p.categoria || ''} ${(p.variantes || []).map((v) => `${v.nome} ${v.sku || ''} ${v.codigoBarras || ''}`).join(' ')}`, busca));
 
+  const exportarCsv = () => {
+    const colunas = [
+      { titulo: 'Nome', valor: (p) => p.nome },
+      { titulo: 'Categoria', valor: (p) => p.categoria || '' },
+      { titulo: 'SKU', valor: (p) => p.sku || '' },
+      { titulo: 'Código de barras', valor: (p) => p.codigoBarras || '' },
+      { titulo: 'Marca', valor: (p) => p.marca || '' },
+      { titulo: 'Unidade', valor: (p) => p.unidade || 'un' },
+      { titulo: 'Localização', valor: (p) => p.localizacao || '' },
+      { titulo: 'Custo', valor: (p) => dinheiroCsv(p.precoCusto) },
+      { titulo: 'Preço', valor: (p) => dinheiroCsv(p.precoVenda) },
+      { titulo: 'Estoque', valor: (p) => p.quantidadeEstoque },
+      { titulo: 'Estoque mínimo', valor: (p) => p.estoqueMinimo ?? 5 },
+      { titulo: 'Visível no catálogo', valor: (p) => (p.visivelNoCatalogo !== false ? 'Sim' : 'Não') },
+    ];
+    baixarCsv('produtos-stokais', serializarCsv(filtrados, colunas));
+  };
+
   if (carregando) return <Carregando texto="Buscando seus produtos..." />;
 
   return (
@@ -194,9 +215,16 @@ export default function Produtos() {
           <h1>Meus produtos</h1>
           <p>{plural(produtos.length, 'produto cadastrado', 'produtos cadastrados')}</p>
         </div>
-        <button className="btn btn-primario" onClick={abrirNovo}>
-          <Icone nome="mais" /> Novo produto
-        </button>
+        <div className="cabecalho-acoes">
+          {produtos.length > 0 && (
+            <button className="btn btn-secundario" onClick={exportarCsv} aria-label="Exportar produtos em CSV">
+              <Icone nome="baixar" /> CSV
+            </button>
+          )}
+          <button className="btn btn-primario" onClick={abrirNovo}>
+            <Icone nome="mais" /> Novo produto
+          </button>
+        </div>
       </div>
 
       {produtos.length > 0 && <CompartilharCatalogo compacto />}
@@ -217,6 +245,11 @@ export default function Produtos() {
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por nome, SKU, código, marca ou categoria"
           />
+          {suportaLeitorCodigo() && (
+            <button type="button" className="busca-scanner" onClick={() => setLeitorAberto(true)} aria-label="Buscar lendo o código de barras">
+              <Icone nome="camera" />
+            </button>
+          )}
         </div>
       )}
 
@@ -380,6 +413,12 @@ export default function Produtos() {
           </>
         )}
       </Modal>
+
+      <LeitorCodigoBarras
+        aberto={leitorAberto}
+        aoLer={(codigo) => { setBusca(codigo); setLeitorAberto(false); }}
+        aoFechar={() => setLeitorAberto(false)}
+      />
     </>
   );
 }

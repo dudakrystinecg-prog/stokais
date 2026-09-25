@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { api, lerErro, dinheiro, urlImagem } from '../api/client.js';
 import Aviso from './Aviso.jsx';
 import Icone from './Icone.jsx';
+import LeitorCodigoBarras, { suportaLeitorCodigo } from './LeitorCodigoBarras.jsx';
 
 const VAZIO = {
   nome: '',
@@ -38,6 +39,7 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
   const [categorias, setCategorias] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
   const [usarVariantes, setUsarVariantes] = useState(false);
+  const [leitorAberto, setLeitorAberto] = useState(false);
 
   useEffect(() => {
     api.get('/cadastros')
@@ -297,7 +299,7 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
         <div className="produto-detalhes-corpo">
           <div className="linha-campos">
             <div className="campo"><label>SKU / código interno</label><input value={form.sku} onChange={mudar('sku')} placeholder="Ex: CAM-001" /></div>
-            <div className="campo"><label>Código de barras</label><input value={form.codigoBarras} onChange={mudar('codigoBarras')} inputMode="numeric" placeholder="789..." /></div>
+            <div className="campo"><label>Código de barras</label><div className="campo-com-acao"><input value={form.codigoBarras} onChange={mudar('codigoBarras')} inputMode="numeric" placeholder="789..." />{suportaLeitorCodigo() && <button type="button" className="btn btn-secundario btn-pequeno" onClick={() => setLeitorAberto(true)} aria-label="Ler código de barras com a câmera"><Icone nome="busca" /> Ler</button>}</div></div>
           </div>
           <div className="linha-campos">
             <div className="campo"><label>Marca</label><input value={form.marca} onChange={mudar('marca')} placeholder="Ex: Nike" /></div>
@@ -325,6 +327,12 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
           {salvando ? 'Salvando...' : produto ? 'Salvar alterações' : 'Cadastrar produto'}
         </button>
       </div>
+
+      <LeitorCodigoBarras
+        aberto={leitorAberto}
+        aoLer={(codigo) => { setForm((f) => ({ ...f, codigoBarras: codigo })); setLeitorAberto(false); }}
+        aoFechar={() => setLeitorAberto(false)}
+      />
     </form>
   );
 }

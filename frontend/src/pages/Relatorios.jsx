@@ -3,6 +3,8 @@ import { api, lerErro, dinheiro } from '../api/client.js';
 import { mesAtual, moverMes, rotuloMes, rotuloMesCurto, ehMesAtual, ehFuturo, inicioDoMes, fimDoMes } from '../utils/datas.js';
 import { plural } from '../utils/texto.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { serializarCsv, baixarCsv, dinheiroCsv, nomeArquivoSeguro } from '../utils/gerarCsv.js';
+import { estoqueInvestidoTotal, enriquecerSemGiro, gerarSugestoes } from '../utils/relatorioInsights.js';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
@@ -51,6 +53,9 @@ export default function Relatorios() {
   const [periodo, setPeriodo] = useState(mesAtual);
   const [dados, setDados] = useState(null);
   const [evolucao, setEvolucao] = useState(null);
+  const [estatisticas, setEstatisticas] = useState(null);
+  const [produtosLoja, setProdutosLoja] = useState([]);
+  const [financeiro, setFinanceiro] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -77,11 +82,13 @@ export default function Relatorios() {
     carregar();
   }, [carregar]);
 
-  // A evolução dos últimos meses não depende do mês escolhido.
+  // Dados de estoque/oportunidades e evolução não dependem do mês escolhido.
   useEffect(() => {
-    api.get('/vendas/evolucao', { params: { meses: 6 } })
-      .then(({ data }) => setEvolucao(data.meses || []))
-      .catch(() => {});
+    api.get('/vendas/evolucao', { params: { meses: 6 } }).then(({ data }) => setEvolucao(data.meses || [])).catch(() => {});
+    api.get('/estatisticas').then(({ data }) => setEstatisticas(data)).catch(() => {});
+    api.get('/produtos').then(({ data }) => setProdutosLoja(data.produtos || [])).catch(() => {});
+    // Financeiro é de outro domínio: se não vier, apenas não sugerimos "atrasados".
+    api.get('/financeiro').then(({ data }) => setFinanceiro(data)).catch(() => {});
   }, []);
 
   const baixarPdf = async () => {
@@ -98,6 +105,25 @@ export default function Relatorios() {
     }
   };
 
+  const exportarCsv = () => {
+    if (!dados) return;
+    const colunas = [
+      { titulo: 'Produto', valor: (p) => p.nome },
+      { titulo: 'Unidades vendidas', valor: (p) => p.quantidade },
+      { titulo: 'Faturamento', valor: (p) => dinheiroCsv(p.faturamento) },
+      { titulo: 'Lucro', valor: (p) => dinheiroCsv(p.lucro) },
+    ];
+    const linhas = [...(dados.produtos || [])].sort((a, b) => b.faturamento - a.faturamento);
+    const total = {
+      nome: 'TOTAL',
+      quantidade: linhas.reduce((s, p) => s + p.quantidade, 0),
+      faturamento: dados.resumo.faturamento,
+      lucro: dados.resumo.lucroBruto,
+    };
+    const csv = serializarCsv([...linhas, total], colunas);
+    baixarCsv(`relatorio-${nomeArquivoSeguro(rotuloMes(periodo.ano, periodo.mes))}`, csv);
+  };
+
   const noMesAtual = ehMesAtual(periodo);
   const r = dados?.resumo;
   const vazio = r && r.numeroVendas === 0 && r.gastos === 0;
@@ -106,6 +132,10 @@ export default function Relatorios() {
   const maisLucrativos = [...produtos].sort((a, b) => b.lucro - a.lucro).slice(0, 5).filter((p) => p.lucro > 0);
   const barrasEvolucao = (evolucao || []).map((m) => ({ rotulo: rotuloMesCurto(m.ano, m.mes), lucroLiquido: m.lucroLiquido, faturamento: m.faturamento }));
 
+  const investido = estoqueInvestidoTotal(produtosLoja);
+  const semGiro = estatisticas ? enriquecerSemGiro(estatisticas.produtosParados || [], produtosLoja) : [];
+  const sugestoes = estatisticas ? gerarSugestoes({ relatorio: dados, estatisticas, financeiro }) : [];
+
   return (
     <>
       <div className="cabecalho-pagina">
@@ -113,12 +143,35 @@ export default function Relatorios() {
           <h1>Relatórios</h1>
           <p>De onde vem o seu lucro, e quanto sobra depois dos gastos.</p>
         </div>
-        <button className="btn btn-secundario" onClick={baixarPdf} disabled={gerandoPdf || carregando || vazio}>
-          <Icone nome="baixar" /> {gerandoPdf ? 'Gerando...' : 'Relatório em PDF'}
-        </button>
+        <div className="cabecalho-acoes">
+          <button className="btn btn-secundario" onClick={exportarCsv} disabled={carregando || vazio} aria-label="Exportar relatório do mês em CSV">
+            <Icone nome="baixar" /> CSV
+          </button>
+          <button className="btn btn-secundario" onClick={baixarPdf} disabled={gerandoPdf || carregando || vazio}>
+            <Icone nome="baixar" /> {gerandoPdf ? 'Gerando...' : 'Relatório em PDF'}
+          </button>
+        </div>
       </div>
 
       <Aviso tipo="erro">{erro}</Aviso>
+
+      {/* Sugestões práticas (só aparecem quando há algo concreto a dizer) */}
+      {sugestoes.length > 0 && (
+        <section className="cartao sugestoes-card">
+          <div className="balanco-titulo" style={{ textAlign: 'left', marginBottom: 12 }}>
+            <h2>Sugestões para o seu negócio</h2>
+            <small>Baseadas nos seus números — sem achismo.</small>
+          </div>
+          <ul className="lista-sugestoes">
+            {sugestoes.map((s) => (
+              <li key={s.tipo} className={`sugestao sugestao-${s.nivel}`}>
+                <Icone nome={s.nivel === 'atencao' ? 'alerta' : 'grafico'} />
+                <span>{s.texto}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="cartao balanco">
         <header className="balanco-topo">
@@ -215,6 +268,40 @@ export default function Relatorios() {
           </>
         )}
       </section>
+
+      {/* Estoque investido + produtos sem giro (retrato atual, independente do mês) */}
+      {estatisticas && (
+        <section className="cartao balanco" style={{ marginTop: 20 }}>
+          <div className="balanco-titulo" style={{ textAlign: 'left', marginBottom: 12 }}>
+            <h2>Estoque e oportunidades</h2>
+            <small>Quanto está parado em estoque e o que não gira.</small>
+          </div>
+
+          <div className="numero-destaque" style={{ background: 'var(--cor-superficie-2)' }}>
+            <small>Investido em estoque (custo dos produtos parados)</small>
+            <strong>{dinheiro(investido)}</strong>
+          </div>
+
+          <div className="balanco-secao">
+            <h3>Produtos sem giro</h3>
+            {semGiro.length === 0 ? (
+              <p className="texto-suave">Nenhum produto parado. Tudo girando! 🎉</p>
+            ) : (
+              <div className="lista-ranking">
+                {semGiro.map((p) => (
+                  <div className="item-ranking" key={p.id}>
+                    <div className="info-ranking">
+                      <strong>{p.nome}</strong>
+                      <small>{p.rotuloGiro} · {plural(p.quantidadeEstoque, 'unidade parada', 'unidades paradas')}</small>
+                    </div>
+                    {p.custoInvestido != null && <span className="valor-ranking">{dinheiro(p.custoInvestido)}</span>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Evolução dos últimos meses (não depende do mês escolhido) */}
       {barrasEvolucao.length > 0 && (

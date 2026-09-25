@@ -414,6 +414,102 @@ select option {
   }
 }
 
+/* ---------- LEITOR DE CÓDIGO DE BARRAS ---------- */
+.campo-com-acao {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.campo-com-acao input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.campo-com-acao .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.busca-scanner {
+  flex: 0 0 44px;
+  height: 44px;
+  border: none;
+  background: var(--cor-superficie-3);
+  color: var(--cor-texto-2);
+  border-radius: var(--raio-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.busca-scanner:hover {
+  color: var(--cor-texto);
+}
+.busca-scanner .icone-svg {
+  font-size: 18px;
+}
+.leitor-codigo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #000;
+  border-radius: var(--raio-md);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.leitor-codigo video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.leitor-mira {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--cor-primaria);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.28);
+  border-radius: 2px;
+}
+
+/* ---------- AÇÕES NO CABEÇALHO / SUGESTÕES ---------- */
+.cabecalho-acoes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sugestoes-card {
+  margin-bottom: 20px;
+}
+.lista-sugestoes {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sugestao {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--raio-md);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.sugestao .icone-svg {
+  flex: none;
+  font-size: 17px;
+  margin-top: 1px;
+}
+.sugestao-atencao {
+  background: var(--cor-negativo-suave);
+  color: var(--cor-negativo);
+}
+.sugestao-info {
+  background: var(--cor-primaria-suave);
+  color: var(--cor-primaria);
+}
+
 /* ---------- PEDIDOS DO CATÁLOGO ---------- */
 .filtros-pedido {
   display: flex;
