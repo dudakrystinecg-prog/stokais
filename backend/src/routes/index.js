@@ -5,6 +5,7 @@ import { uploadProduto, uploadGaleria, uploadFotosProduto } from '../middleware/
 
 import * as auth from '../controllers/authController.js';
 import * as produtos from '../controllers/productController.js';
+import * as produtosLote from '../controllers/productBatchController.js';
 import * as stats from '../controllers/statsController.js';
 import * as vendas from '../controllers/salesController.js';
 import * as vendasCarrinho from '../controllers/cartSalesController.js';
@@ -46,6 +47,9 @@ router.put('/auth/senha', protegido, limiteTrocaSenha, auth.trocarSenha);
 // --- Produtos (o upload.single('foto') recebe a imagem enviada) ---
 router.get('/produtos', protegido, assinaturaAtiva, produtos.listarProdutos);
 router.post('/produtos', protegido, assinaturaAtiva, uploadProduto.single('foto'), produtos.criarProduto);
+router.post('/produtos/importar/validar', protegido, assinaturaAtiva, produtosLote.validarImportacao);
+router.post('/produtos/importar', protegido, assinaturaAtiva, produtosLote.importarProdutos);
+router.put('/produtos/lote', protegido, assinaturaAtiva, produtosLote.atualizarProdutosEmLote);
 router.get('/produtos/:id', protegido, assinaturaAtiva, produtos.buscarProduto);
 router.get('/produtos/:id/detalhes', protegido, assinaturaAtiva, produtos.detalhesProduto);
 router.put('/produtos/:id', protegido, assinaturaAtiva, uploadProduto.single('foto'), produtos.atualizarProduto);
