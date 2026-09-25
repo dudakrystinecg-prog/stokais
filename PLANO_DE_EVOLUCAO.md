@@ -12,13 +12,13 @@ Este é o roteiro combinado para cobrir as necessidades dos vendedores atendidos
 | 3 | Variações, fotos e histórico de estoque | Implementada localmente: variantes com estoque/preço/SKU, fotos extras, histórico, venda, estorno e arquivamento; falta teste integrado com banco real e revisão mobile |
 | 4 | Carrinho de vendas com vários produtos | Implementado localmente: busca, quantidades, desconto, frete e custos opcionais, baixa/estorno transacionais, histórico e relatórios adaptados; falta teste com banco real e revisão mobile |
 | 5 | Pagamentos avançados (taxas, dividido, fiado, parcelas, recibo PDF) | Quase completo localmente: taxas no lucro, pagamento dividido/fiado/parcelado, recebimentos parciais e recibo PDF; falta validação com banco real |
-| 6 | Financeiro integrado (caixa + contas a receber) | Parcial: fluxo de caixa (entrou/saiu/saldo) e contas a receber implementados localmente. **Compras/reposição de estoque ainda não entram como saída de caixa** (ver seção abaixo). Falta validação com banco real |
+| 6 | Financeiro integrado (caixa, contas a receber e a pagar) | Implementado localmente: entradas, gastos, compras de estoque, pagamentos parciais, contas a receber e contas a pagar, sem transformar simples ajustes de estoque em saída financeira. Falta validação com banco real |
 | 7 | Catálogo, loja e pedidos | Pedidos do catálogo implementados e revisados localmente: validação de disponibilidade e conversão transacional em venda. Identidade visual do catálogo parcial; falta validação com banco real |
 | 8 | Relatórios e análises avançadas | Quase completo localmente: PDF, **CSV**, ranking do mês, evolução, **estoque investido**, **produtos sem giro** e **sugestões práticas** (regras determinísticas). Falta validação com banco real. Ver "Lacunas conhecidas" |
 | 9 | Ferramentas de produtividade (código de barras, importação, edição em massa) | Parcial: **leitor de código de barras** (BarcodeDetector, com fallback) e **exportação CSV de produtos** prontos localmente. **Importação** e **edição em massa** ainda não implementadas (interface/contrato documentados abaixo). Falta validação com banco real |
 | 10 | Testes com banco real, migração e lançamento gradual | Pendente — nada validado com banco real nem publicado |
 
-Os cadastros de canais e pagamentos são opções internas. Não são integração automática com marketplace, banco ou WhatsApp. O código de barras já é armazenado; leitura pela câmera/importação ainda não existem.
+Os cadastros de canais e pagamentos são opções internas. Não são integração automática com marketplace, banco ou WhatsApp. O código de barras é armazenado e pode ser lido pela câmera em navegadores compatíveis; importação por planilha ainda não existe.
 
 > **Importante:** nada nas etapas 5–8 foi testado com banco de dados real nem publicado. "Implementado localmente" significa que passa em testes locais (unitários e com banco em memória) e no build, mas ainda depende de validação com dados reais antes de qualquer deploy.
 
@@ -35,19 +35,14 @@ Os cadastros de canais e pagamentos são opções internas. Não são integraç�
 - **CSV de contas a receber** — não feito nesta rodada (dado pertence ao Financeiro, de outro agente).
 - **Testes integrados com banco real e revisão mobile** de todas as etapas (revisão mobile desta rodada foi por build + inspeção; falta live nos 4 tamanhos).
 
-## Compra/reposição de estoque no fluxo de caixa (lacuna de modelagem)
+## Compra/reposição de estoque no fluxo de caixa — implementada localmente
 
-**Situação atual:** o fluxo de caixa (`financeController`) considera como saída apenas os `Expense` (gastos). A reposição de estoque (`reporEstoque` / `movimentarEstoque` em `productController`) apenas ajusta a quantidade — não registra uma compra paga. Ou seja, comprar mercadoria para revender não aparece como saída de caixa.
-
-**Por que não foi resolvido automaticamente:** reposição de quantidade e compra paga são operações diferentes. Criar uma saída de caixa em toda reposição contaria valores errados (ex.: ajuste de inventário, devolução, brinde) e alteraria silenciosamente números financeiros existentes — o que este trabalho não deve fazer.
-
-**Modelagem recomendada (proposta, não implementada):**
-
-- Nova entidade `StockPurchase` (compra de estoque) com: `dono`, itens (`produto`, `varianteId?`, `quantidade`, `custoUnitario`), `fornecedor?`, `total`, `data`, e **situação de pagamento** (`pago` | `a_pagar`) com `vencimento?` e `pagoEm?`.
-- Ao registrar uma compra: incrementar o estoque (reaproveitando a lógica de reposição) **e** criar o registro de compra.
-- No fluxo de caixa: compras **pagas** entram como saída na data do pagamento; compras **a pagar** entram em "contas a pagar" (espelho das contas a receber), sem duplicar com os `Expense`.
-- Manter a reposição simples de quantidade como operação separada (sem efeito no caixa), para ajustes que não são compras.
-- Só então conectar vendas, recebimentos, gastos e compras no caixa, sempre distinguindo lucro de dinheiro disponível.
+- `StockPurchase` registra fornecedor, itens, variações, quantidades, custos, total, vencimento e pagamentos.
+- A criação da compra atualiza estoque e histórico na mesma transação e atualiza o custo atual do produto/variação.
+- Compras pagas entram como saída na data do pagamento; compras em aberto aparecem em contas a pagar e aceitam pagamentos parciais.
+- Cancelamento sem pagamentos reverte o estoque quando ainda há saldo suficiente. Compras com pagamentos são bloqueadas até existir um fluxo próprio de devolução financeira.
+- A reposição simples continua separada e sem efeito no caixa, atendendo ajustes, devoluções e brindes sem criar despesas falsas.
+- Ainda falta validação com banco real, dados antigos e uso mobile.
 
 ## O que falta, na ordem combinada
 
@@ -115,4 +110,4 @@ Os cadastros de canais e pagamentos são opções internas. Não são integraç�
 
 ## Próximo recorte de implementação
 
-Validar com banco de teste as jornadas completas de venda, pagamentos avançados, recebimentos, pedidos, conversão transacional, desconto/frete, estorno, estoque por variação e dados antigos; depois revisar carrinho, pedidos e financeiro no celular. Em seguida, concluir as lacunas da etapa 8 antes de iniciar as ferramentas de produtividade da etapa 9.
+Validar com banco de teste as jornadas completas de venda, pagamentos, pedidos, compras, contas a pagar/receber, cancelamentos e concorrência; depois revisar as telas no celular. Em seguida, concluir importação CSV, edição em massa, margem consolidada nos relatórios e CSV financeiro.
