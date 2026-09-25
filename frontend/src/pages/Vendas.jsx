@@ -29,6 +29,7 @@ export default function Vendas() {
   const [sucesso, setSucesso] = useState('');
   const [novaVenda, setNovaVenda] = useState(false);
   const [desfazendo, setDesfazendo] = useState(null);
+  const [removendoSemEstoque, setRemovendoSemEstoque] = useState(null);
   const [produtoId, setProdutoId] = useState('');
   const [varianteId, setVarianteId] = useState('');
   const [quantidade, setQuantidade] = useState('1');
@@ -205,13 +206,10 @@ export default function Vendas() {
         custoFrete: custoFrete || '0', outrosCustos: outrosCustos || '0',
         data: dataVenda ? new Date(dataVenda).toISOString() : undefined, observacao,
         pagamentoDetalhado,
+        pedidoId: pedidoConvertendo || undefined,
       });
       setNovaVenda(false);
-      // Se esta venda veio de um pedido do catálogo, marca o pedido como convertido.
-      if (pedidoConvertendo && data.venda?._id) {
-        api.put(`/pedidos/${pedidoConvertendo}/status`, { status: 'convertido', vendaId: data.venda._id }).catch(() => {});
-        setPedidoConvertendo(null);
-      }
+      setPedidoConvertendo(null);
       setSucesso(data.mensagem);
       setTimeout(() => setSucesso(''), 3000);
       api.get('/produtos').then(({ data: resposta }) => setProdutos(resposta.produtos || [])).catch(() => {});
@@ -234,7 +232,29 @@ export default function Vendas() {
       api.get('/produtos').then(({ data: resposta }) => setProdutos(resposta.produtos || [])).catch(() => {});
       window.dispatchEvent(new Event('vendas-alteradas'));
     } catch (e) {
+      if (e.response?.data?.codigo === 'ESTORNO_ESTOQUE_INDEFINIDO') {
+        setRemovendoSemEstoque(desfazendo);
+        setDesfazendo(null);
+        return;
+      }
       setDesfazendo(null);
+      setErro(lerErro(e));
+    }
+  };
+
+  const confirmarRemocaoSemEstoque = async () => {
+    try {
+      const { data } = await api.delete(`/vendas/${removendoSemEstoque._id}`, {
+        params: { semReporEstoque: true },
+      });
+      setRemovendoSemEstoque(null);
+      setSucesso(data.mensagem);
+      setTimeout(() => setSucesso(''), 3000);
+      await carregarVendas();
+      api.get('/produtos').then(({ data: resposta }) => setProdutos(resposta.produtos || [])).catch(() => {});
+      window.dispatchEvent(new Event('vendas-alteradas'));
+    } catch (e) {
+      setRemovendoSemEstoque(null);
       setErro(lerErro(e));
     }
   };
@@ -503,6 +523,21 @@ export default function Vendas() {
             <div className="acoes-formulario">
               <button className="btn btn-secundario" onClick={() => setDesfazendo(null)}>Cancelar</button>
               <button className="btn btn-perigo" onClick={confirmarDesfazer}>Desfazer venda</button>
+            </div>
+          </>
+        )}
+      </Modal>
+
+      <Modal aberto={!!removendoSemEstoque} titulo="Estoque sem variação definida" aoFechar={() => setRemovendoSemEstoque(null)}>
+        {removendoSemEstoque && (
+          <>
+            <p style={{ marginBottom: 20 }}>
+              Esta venda antiga não informa a variação vendida. Primeiro ajuste manualmente o estoque da variação correta.
+              <br /><br />Depois, confirme abaixo para remover somente a venda, sem alterar novamente o estoque.
+            </p>
+            <div className="acoes-formulario">
+              <button className="btn btn-secundario" onClick={() => setRemovendoSemEstoque(null)}>Cancelar</button>
+              <button className="btn btn-perigo" onClick={confirmarRemocaoSemEstoque}>Já ajustei, remover venda</button>
             </div>
           </>
         )}

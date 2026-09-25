@@ -85,10 +85,20 @@ test('estorno de venda ANTIGA (sem variação) em produto que passou a ter varia
   const { erro } = await chamar(salesController.excluirVenda, { user: { _id: dono }, params: { id: String(venda._id) } });
   assert.ok(erro, 'deveria falhar');
   assert.equal(erro.status, 409);
+  assert.equal(erro.codigo, 'ESTORNO_ESTOQUE_INDEFINIDO');
   // Nada mudou: estoque intacto e venda preservada.
   const atualizado = await Product.findById(produto._id).lean();
   assert.equal(atualizado.variantes[0].quantidadeEstoque, 3);
   assert.equal(await Sale.countDocuments({ _id: venda._id }), 1);
+
+  // Após o ajuste manual, a confirmação explícita remove somente a venda.
+  const confirmado = await chamar(salesController.excluirVenda, {
+    user: { _id: dono }, params: { id: String(venda._id) }, query: { semReporEstoque: 'true' },
+  });
+  assert.equal(confirmado.erro, undefined);
+  const aposRemocao = await Product.findById(produto._id).lean();
+  assert.equal(aposRemocao.variantes[0].quantidadeEstoque, 3);
+  assert.equal(await Sale.countDocuments({ _id: venda._id }), 0);
 });
 
 /* ============================================================

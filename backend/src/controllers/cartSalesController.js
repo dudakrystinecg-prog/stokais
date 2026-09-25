@@ -5,10 +5,12 @@ import StockMovement from '../models/StockMovement.js';
 import Client from '../models/Client.js';
 import SalesChannel from '../models/SalesChannel.js';
 import PaymentMethod from '../models/PaymentMethod.js';
+import Order from '../models/Order.js';
 import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
 import { normalizarNome, textoSeguro } from '../utils/normalizacao.js';
 import { valorEmCentavos, precoEmCentavos, reaisDeCentavos, repartirCentavos } from '../utils/valoresVenda.js';
 import { montarPlanoPagamento } from '../utils/planoPagamento.js';
+import { validarPedidoParaConversao } from '../utils/pedidoCatalogo.js';
 
 const erroDeEntrada = (mensagem, status = 400) => Object.assign(new Error(mensagem), { status });
 
@@ -56,6 +58,8 @@ export const registrarVendaCarrinho = async (req, res, next) => {
     const data = req.body.data ? new Date(req.body.data) : new Date();
     if (Number.isNaN(data.getTime())) throw erroDeEntrada('Data da venda inválida.');
     if (req.body.clienteId && !mongoose.isValidObjectId(req.body.clienteId)) throw erroDeEntrada('Cliente inválido.');
+    const pedidoId = req.body.pedidoId ? String(req.body.pedidoId) : null;
+    if (pedidoId && !mongoose.isValidObjectId(pedidoId)) throw erroDeEntrada('Pedido inválido.');
 
     const [canalVenda, formaPagamento] = await Promise.all([
       opcaoAtiva(SalesChannel, req.user._id, req.body.canalVenda, CANAIS_VENDA),
@@ -65,6 +69,10 @@ export const registrarVendaCarrinho = async (req, res, next) => {
     sessao = await mongoose.startSession();
     let venda;
     await sessao.withTransaction(async () => {
+      const pedido = pedidoId
+        ? await Order.findOne({ _id: pedidoId, dono: req.user._id }).session(sessao)
+        : null;
+      validarPedidoParaConversao(pedidoId, pedido);
       const ids = [...new Set(entrada.map((item) => item.produtoId))];
       const produtos = await Product.find({
         _id: { $in: ids }, dono: req.user._id, arquivado: { $ne: true },
@@ -205,9 +213,14 @@ export const registrarVendaCarrinho = async (req, res, next) => {
         canalVenda, formaPagamento, data, observacao: textoSeguro(req.body.observacao, 500),
       }], { session: sessao });
       await StockMovement.create(movimentos.map((movimento) => ({ ...movimento, venda: venda._id })), { session: sessao, ordered: true });
+      if (pedido) {
+        pedido.status = 'convertido';
+        pedido.venda = venda._id;
+        await pedido.save({ session: sessao });
+      }
     });
     const produto = req.params.id ? await Product.findOne({ _id: req.params.id, dono: req.user._id }) : null;
-    res.status(req.params.id ? 200 : 201).json({ venda, produto, mensagem: 'Venda registrada!' });
+    res.status(req.params.id ? 200 : 201).json({ venda, produto, pedidoConvertido: pedidoId || null, mensagem: 'Venda registrada!' });
   } catch (erro) { next(erro); }
   finally { if (sessao) await sessao.endSession(); }
 };

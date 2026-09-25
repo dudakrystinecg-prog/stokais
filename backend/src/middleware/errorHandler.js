@@ -23,7 +23,10 @@ export const tratarErros = (err, req, res, next) => {
   // Erros inesperados podem conter detalhes técnicos: em produção, nunca vão para a tela.
   const status = err.status || err.statusCode || 500;
   const esconder = status >= 500 && process.env.NODE_ENV === 'production';
-  res.status(status).json({ erro: esconder ? 'Algo deu errado do nosso lado. Tente de novo em instantes.' : err.message || 'Erro interno no servidor.' });
+  res.status(status).json({
+    erro: esconder ? 'Algo deu errado do nosso lado. Tente de novo em instantes.' : err.message || 'Erro interno no servidor.',
+    ...(err.codigo ? { codigo: err.codigo } : {}),
+  });
 };
 
 export const naoEncontrado = (req, res) => {

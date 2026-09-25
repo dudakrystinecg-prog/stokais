@@ -13,7 +13,7 @@ Este é o roteiro combinado para cobrir as necessidades dos vendedores atendidos
 | 4 | Carrinho de vendas com vários produtos | Implementado localmente: busca, quantidades, desconto, frete e custos opcionais, baixa/estorno transacionais, histórico e relatórios adaptados; falta teste com banco real e revisão mobile |
 | 5 | Pagamentos avançados (taxas, dividido, fiado, parcelas, recibo PDF) | Quase completo localmente: taxas no lucro, pagamento dividido/fiado/parcelado, recebimentos parciais e recibo PDF; falta validação com banco real |
 | 6 | Financeiro integrado (caixa + contas a receber) | Parcial: fluxo de caixa (entrou/saiu/saldo) e contas a receber implementados localmente. **Compras/reposição de estoque ainda não entram como saída de caixa** (ver seção abaixo). Falta validação com banco real |
-| 7 | Catálogo, loja e pedidos | Pedidos do catálogo implementados localmente (captura com nome, gestão por status, conversão em venda). **Em revisão por outro agente.** Identidade visual do catálogo parcial; falta validação com banco real |
+| 7 | Catálogo, loja e pedidos | Pedidos do catálogo implementados e revisados localmente: validação de disponibilidade e conversão transacional em venda. Identidade visual do catálogo parcial; falta validação com banco real |
 | 8 | Relatórios e análises avançadas | Parcial: relatório em PDF, ranking de produtos do mês e evolução de meses prontos localmente. Faltam itens listados em "Lacunas conhecidas" |
 | 9 | Ferramentas de produtividade (código de barras, importação, edição em massa) | Pendente |
 | 10 | Testes com banco real, migração e lançamento gradual | Pendente — nada validado com banco real nem publicado |
@@ -110,4 +110,4 @@ Os cadastros de canais e pagamentos são opções internas. Não são integraç�
 
 ## Próximo recorte de implementação
 
-Validar com banco de teste as vendas de um e vários itens, desconto/frete, estorno, estoque por variação e dados antigos; revisar o carrinho no celular. Só então iniciar pagamentos avançados da etapa 5.
+Validar com banco de teste as jornadas completas de venda, pagamentos avançados, recebimentos, pedidos, conversão transacional, desconto/frete, estorno, estoque por variação e dados antigos; depois revisar carrinho, pedidos e financeiro no celular. Em seguida, concluir as lacunas da etapa 8 antes de iniciar as ferramentas de produtividade da etapa 9.

@@ -406,8 +406,10 @@ export const registrarRecebimento = async (req, res, next) => {
 export const excluirVenda = async (req, res, next) => {
   let sessao;
   try {
+    const semReporEstoque = req.query?.semReporEstoque === 'true';
     sessao = await mongoose.startSession();
     let quantidade = 0;
+    let quantidadeReposta = 0;
     await sessao.withTransaction(async () => {
       const venda = await Sale.findOne({ _id: req.params.id, dono: req.user._id }).session(sessao);
       if (!venda) { const erro = new Error('Venda não encontrada.'); erro.status = 404; throw erro; }
@@ -428,6 +430,7 @@ export const excluirVenda = async (req, res, next) => {
       for (const linha of linhas) {
         const produto = porId.get(String(linha.produto));
         const saldoAnterior = produto.quantidadeEstoque;
+        let reporEstoque = true;
 
         // Para qual variação devolver o estoque?
         let variante = null;
@@ -435,38 +438,53 @@ export const excluirVenda = async (req, res, next) => {
           // Venda que registrou a variação: só devolve se ela ainda existir.
           variante = produto.variantes.id(linha.varianteId);
           if (!variante) {
-            const erro = new Error('A variação desta venda não existe mais. Ajuste o estoque manualmente e remova a venda depois.');
-            erro.status = 409;
-            throw erro;
+            if (!semReporEstoque) {
+              const erro = new Error('A variação desta venda não existe mais. Ajuste o estoque manualmente e confirme a remoção sem reposição automática.');
+              erro.status = 409;
+              erro.codigo = 'ESTORNO_ESTOQUE_INDEFINIDO';
+              throw erro;
+            }
+            reporEstoque = false;
           }
         } else if (produto.variantes.length) {
           // Venda antiga (sem variação) de um produto que HOJE tem variações:
           // não dá para saber a qual variação o estoque pertence. Nunca escolher
           // a primeira de forma arbitrária — bloqueia e explica.
-          const erro = new Error(`"${produto.nome}" passou a ter variações depois desta venda, então não é possível saber para qual variação devolver o estoque. Ajuste o estoque da variação certa manualmente e remova a venda depois.`);
-          erro.status = 409;
-          throw erro;
+          if (!semReporEstoque) {
+            const erro = new Error(`"${produto.nome}" passou a ter variações depois desta venda, então não é possível saber para qual variação devolver o estoque. Ajuste a variação certa manualmente e confirme a remoção sem reposição automática.`);
+            erro.status = 409;
+            erro.codigo = 'ESTORNO_ESTOQUE_INDEFINIDO';
+            throw erro;
+          }
+          reporEstoque = false;
         }
         // Sem variações: devolve no estoque do próprio produto (comportamento normal).
-        if (variante) {
+        if (variante && reporEstoque) {
           variante.quantidadeEstoque += linha.quantidade;
           variante.quantidadeVendida = Math.max(0, variante.quantidadeVendida - linha.quantidade);
         }
-        produto.quantidadeEstoque += linha.quantidade;
+        if (reporEstoque) {
+          produto.quantidadeEstoque += linha.quantidade;
+          quantidadeReposta += linha.quantidade;
+        }
         produto.quantidadeVendida = Math.max(0, produto.quantidadeVendida - linha.quantidade);
-        movimentos.push({
-          dono: req.user._id, produto: produto._id, tipo: 'estorno', quantidade: linha.quantidade,
-          varianteId: variante?._id || null, nomeVariante: variante?.nome || '',
-          saldoAnterior, saldoAtual: produto.quantidadeEstoque,
-          motivo: 'Venda desfeita', venda: venda._id,
-        });
+        if (reporEstoque) {
+          movimentos.push({
+            dono: req.user._id, produto: produto._id, tipo: 'estorno', quantidade: linha.quantidade,
+            varianteId: variante?._id || null, nomeVariante: variante?.nome || '',
+            saldoAnterior, saldoAtual: produto.quantidadeEstoque,
+            motivo: 'Venda desfeita', venda: venda._id,
+          });
+        }
       }
       for (const produto of produtos) await produto.save({ session: sessao });
-      await StockMovement.create(movimentos, { session: sessao, ordered: true });
+      if (movimentos.length) await StockMovement.create(movimentos, { session: sessao, ordered: true });
       await venda.deleteOne({ session: sessao });
     });
     res.json({
-      mensagem: `Venda desfeita. ${plural(quantidade, 'unidade voltou', 'unidades voltaram')} para o estoque.`,
+      mensagem: quantidadeReposta
+        ? `Venda desfeita. ${plural(quantidadeReposta, 'unidade voltou', 'unidades voltaram')} para o estoque.`
+        : 'Venda removida sem alterar o estoque, conforme confirmado.',
     });
   } catch (erro) { next(erro); }
   finally { if (sessao) await sessao.endSession(); }

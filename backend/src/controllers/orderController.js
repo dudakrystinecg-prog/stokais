@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 import Order from '../models/Order.js';
-import Sale from '../models/Sale.js';
 
 const STATUS_VALIDOS = ['novo', 'atendido', 'convertido', 'cancelado'];
 
@@ -37,33 +36,29 @@ export const listarPedidos = async (req, res, next) => {
 
 /**
  * MUDAR O STATUS DE UM PEDIDO
- * PUT /api/pedidos/:id/status   body: { status, vendaId? }
- * "convertido" aceita o id da venda gerada, para ligar pedido ↔ venda.
+ * PUT /api/pedidos/:id/status   body: { status }
+ * A conversão acontece exclusivamente junto da criação da venda, na mesma transação.
  */
 export const atualizarStatusPedido = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ erro: 'Pedido inválido.' });
     }
-    const { status, vendaId } = req.body;
+    const { status } = req.body;
     if (!STATUS_VALIDOS.includes(status)) {
       return res.status(400).json({ erro: 'Situação de pedido inválida.' });
+    }
+    if (status === 'convertido') {
+      return res.status(400).json({ erro: 'Converta o pedido pela tela de nova venda.' });
     }
 
     const pedido = await Order.findOne({ _id: req.params.id, dono: req.user._id });
     if (!pedido) return res.status(404).json({ erro: 'Pedido não encontrado.' });
-
-    if (status === 'convertido') {
-      if (!mongoose.isValidObjectId(vendaId)) {
-        return res.status(400).json({ erro: 'Informe a venda gerada para converter o pedido.' });
-      }
-      const venda = await Sale.findOne({ _id: vendaId, dono: req.user._id }).select('_id').lean();
-      if (!venda) return res.status(404).json({ erro: 'Venda não encontrada.' });
-      pedido.venda = venda._id;
-    } else {
-      pedido.venda = null;
+    if (pedido.status === 'convertido') {
+      return res.status(409).json({ erro: 'Um pedido convertido não pode voltar para outro estado.' });
     }
 
+    pedido.venda = null;
     pedido.status = status;
     await pedido.save();
     res.json({ pedido, mensagem: 'Pedido atualizado!' });
