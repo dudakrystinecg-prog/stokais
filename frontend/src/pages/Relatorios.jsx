@@ -1,13 +1,16 @@
 import { useEffect, useState, useCallback } from 'react';
 import { api, lerErro, dinheiro } from '../api/client.js';
-import { mesAtual, moverMes, rotuloMes, ehMesAtual, ehFuturo, inicioDoMes, fimDoMes } from '../utils/datas.js';
+import { mesAtual, moverMes, rotuloMes, rotuloMesCurto, ehMesAtual, ehFuturo, inicioDoMes, fimDoMes } from '../utils/datas.js';
+import { plural } from '../utils/texto.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { compartilharRelatorioPdf } from '../utils/gerarRelatorioPdf.js';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
 
 /** Lista com barras horizontais proporcionais ao maior valor. */
 function Barras({ itens, campo = 'lucro', cor = 'var(--cor-primaria)' }) {
-  const maximo = Math.max(...itens.map((i) => i[campo]), 1);
+  const maximo = Math.max(...itens.map((i) => Math.abs(i[campo])), 1);
   return (
     <div className="barras-lista">
       {itens.map((i) => (
@@ -17,8 +20,26 @@ function Barras({ itens, campo = 'lucro', cor = 'var(--cor-primaria)' }) {
             <strong>{dinheiro(i[campo])}</strong>
           </div>
           <div className="barra-trilho">
-            <div className="barra-cheia" style={{ width: `${Math.max(2, (i[campo] / maximo) * 100)}%`, background: cor }} />
+            <div className="barra-cheia" style={{ width: `${Math.max(2, (Math.abs(i[campo]) / maximo) * 100)}%`, background: i[campo] < 0 ? 'var(--cor-negativo)' : cor }} />
           </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Ranking simples de produtos (posição, nome, quantidade e valor). */
+function Ranking({ itens, campo, sufixo }) {
+  return (
+    <div className="lista-ranking">
+      {itens.map((p, indice) => (
+        <div className="item-ranking" key={p.id}>
+          <span className="posicao">{indice + 1}</span>
+          <div className="info-ranking">
+            <strong>{p.nome}</strong>
+            <small>{plural(p.quantidade, 'unidade vendida', 'unidades vendidas')}</small>
+          </div>
+          <span className="valor-ranking">{campo === 'quantidade' ? `${p.quantidade} ${sufixo}` : dinheiro(p[campo])}</span>
         </div>
       ))}
     </div>
@@ -27,10 +48,13 @@ function Barras({ itens, campo = 'lucro', cor = 'var(--cor-primaria)' }) {
 
 /** RELATÓRIOS (Bloco A, item 5) */
 export default function Relatorios() {
+  const { usuario } = useAuth();
   const [periodo, setPeriodo] = useState(mesAtual);
   const [dados, setDados] = useState(null);
+  const [evolucao, setEvolucao] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [gerandoPdf, setGerandoPdf] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -54,9 +78,32 @@ export default function Relatorios() {
     carregar();
   }, [carregar]);
 
+  // A evolução dos últimos meses não depende do mês escolhido.
+  useEffect(() => {
+    api.get('/vendas/evolucao', { params: { meses: 6 } })
+      .then(({ data }) => setEvolucao(data.meses || []))
+      .catch(() => {});
+  }, []);
+
+  const baixarPdf = async () => {
+    if (!dados) return;
+    setGerandoPdf(true);
+    try {
+      await compartilharRelatorioPdf(dados, rotuloMes(periodo.ano, periodo.mes), usuario?.loja?.nome || usuario?.nome || 'Minha loja');
+    } catch (e) {
+      setErro(e.message || 'Não foi possível gerar o PDF.');
+    } finally {
+      setGerandoPdf(false);
+    }
+  };
+
   const noMesAtual = ehMesAtual(periodo);
   const r = dados?.resumo;
   const vazio = r && r.numeroVendas === 0 && r.gastos === 0;
+  const produtos = dados?.produtos || [];
+  const maisVendidos = [...produtos].sort((a, b) => b.quantidade - a.quantidade).slice(0, 5).filter((p) => p.quantidade > 0);
+  const maisLucrativos = [...produtos].sort((a, b) => b.lucro - a.lucro).slice(0, 5).filter((p) => p.lucro > 0);
+  const barrasEvolucao = (evolucao || []).map((m) => ({ rotulo: rotuloMesCurto(m.ano, m.mes), lucroLiquido: m.lucroLiquido, faturamento: m.faturamento }));
 
   return (
     <>
@@ -65,6 +112,9 @@ export default function Relatorios() {
           <h1>Relatórios</h1>
           <p>De onde vem o seu lucro, e quanto sobra depois dos gastos.</p>
         </div>
+        <button className="btn btn-secundario" onClick={baixarPdf} disabled={gerandoPdf || carregando || vazio}>
+          <Icone nome="baixar" /> {gerandoPdf ? 'Gerando...' : 'Relatório em PDF'}
+        </button>
       </div>
 
       <Aviso tipo="erro">{erro}</Aviso>
@@ -127,6 +177,20 @@ export default function Relatorios() {
               </div>
             </div>
 
+            {maisVendidos.length > 0 && (
+              <div className="balanco-secao">
+                <h3>Produtos mais vendidos no mês</h3>
+                <Ranking itens={maisVendidos} campo="quantidade" sufixo="un" />
+              </div>
+            )}
+
+            {maisLucrativos.length > 0 && (
+              <div className="balanco-secao">
+                <h3>Produtos mais lucrativos no mês</h3>
+                <Ranking itens={maisLucrativos} campo="lucro" />
+              </div>
+            )}
+
             {dados.porCanal.length > 0 && (
               <div className="balanco-secao">
                 <h3>Lucro por canal de venda</h3>
@@ -150,6 +214,17 @@ export default function Relatorios() {
           </>
         )}
       </section>
+
+      {/* Evolução dos últimos meses (não depende do mês escolhido) */}
+      {barrasEvolucao.length > 0 && (
+        <section className="cartao balanco" style={{ marginTop: 20 }}>
+          <div className="balanco-titulo" style={{ textAlign: 'left', marginBottom: 12 }}>
+            <h2>Evolução dos últimos meses</h2>
+            <small>Lucro líquido por mês — veja se o negócio está crescendo.</small>
+          </div>
+          <Barras itens={barrasEvolucao} campo="lucroLiquido" cor="var(--cor-primaria)" />
+        </section>
+      )}
     </>
   );
 }

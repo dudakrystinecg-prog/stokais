@@ -89,6 +89,7 @@ router.get('/catalogo/estatisticas', protegido, assinaturaAtiva, stats.estatisti
 // --- Balanço mensal / histórico de vendas ---
 router.get('/vendas/balanco', protegido, assinaturaAtiva, vendas.balancoMensal);
 router.get('/vendas/relatorio', protegido, assinaturaAtiva, vendas.relatorioMensal);
+router.get('/vendas/evolucao', protegido, assinaturaAtiva, vendas.evolucaoMensal);
 router.get('/vendas/meses', protegido, assinaturaAtiva, vendas.mesesComVendas);
 router.post('/vendas', protegido, assinaturaAtiva, vendasCarrinho.registrarVendaCarrinho);
 router.post('/vendas/:id/pagamentos/:parteId/receber', protegido, assinaturaAtiva, vendas.registrarRecebimento);

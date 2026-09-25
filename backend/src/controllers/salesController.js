@@ -154,7 +154,7 @@ export const relatorioMensal = async (req, res, next) => {
 
     const [vendas, gastos] = await Promise.all([
       Sale.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim } })
-        .select('faturamento custoTotal lucro canalVenda formaPagamento')
+        .select('faturamento custoTotal lucro canalVenda formaPagamento produto nomeProduto quantidade itens.produto itens.nomeProduto itens.quantidade itens.faturamento itens.lucro')
         .lean(),
       Expense.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim } }).select('valor categoria').lean(),
     ]);
@@ -188,6 +188,29 @@ export const relatorioMensal = async (req, res, next) => {
         .sort((a, b) => b.valor - a.valor);
     })();
 
+    // Ranking de produtos DO MÊS (soma itens do carrinho e vendas antigas de 1 produto).
+    const porProduto = new Map();
+    const somarProduto = (chave, nome, quantidade, fatura, lucroItem) => {
+      if (!chave) return;
+      const item = porProduto.get(chave) || { id: chave, nome, quantidade: 0, faturamento: 0, lucro: 0 };
+      item.quantidade += quantidade || 0;
+      item.faturamento += fatura || 0;
+      item.lucro += lucroItem || 0;
+      porProduto.set(chave, item);
+    };
+    for (const v of vendas) {
+      if (v.itens?.length) {
+        for (const it of v.itens) {
+          somarProduto(it.produto ? String(it.produto) : it.nomeProduto, it.nomeProduto, it.quantidade, it.faturamento, it.lucro);
+        }
+      } else {
+        somarProduto(v.produto ? String(v.produto) : v.nomeProduto, v.nomeProduto, v.quantidade, v.faturamento, v.lucro);
+      }
+    }
+    const produtos = [...porProduto.values()].map((i) => ({
+      ...i, faturamento: arred(i.faturamento), lucro: arred(i.lucro),
+    }));
+
     res.json({
       periodo: { inicio, fim },
       resumo: {
@@ -201,6 +224,67 @@ export const relatorioMensal = async (req, res, next) => {
       porCanal: agrupar('canalVenda'),
       porPagamento: agrupar('formaPagamento'),
       gastosPorCategoria,
+      produtos,
+    });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/**
+ * EVOLUÇÃO DOS ÚLTIMOS MESES
+ * GET /api/vendas/evolucao?meses=6
+ * Fatura, lucro e gastos mês a mês, para ver a tendência do negócio.
+ * Os meses são separados no horário de Brasília (mesma regra do resto do app).
+ */
+export const evolucaoMensal = async (req, res, next) => {
+  try {
+    const meses = Math.min(12, Math.max(2, parseInt(req.query.meses, 10) || 6));
+    const HORA_BRT = 3 * 3600 * 1000;
+    const paraBRT = (data) => new Date(new Date(data).getTime() - HORA_BRT);
+
+    // Monta os baldes (mês a mês), do mais antigo para o mais novo, em BRT.
+    const agoraBRT = paraBRT(Date.now());
+    const anoBase = agoraBRT.getUTCFullYear();
+    const mesBase = agoraBRT.getUTCMonth();
+    const baldes = [];
+    const porChave = new Map();
+    for (let i = meses - 1; i >= 0; i--) {
+      const d = new Date(Date.UTC(anoBase, mesBase - i, 1));
+      const balde = { ano: d.getUTCFullYear(), mes: d.getUTCMonth(), faturamento: 0, lucro: 0, gastos: 0, numeroVendas: 0 };
+      baldes.push(balde);
+      porChave.set(`${balde.ano}-${balde.mes}`, balde);
+    }
+
+    // Instante UTC correspondente à meia-noite BRT do primeiro mês.
+    const primeiro = baldes[0];
+    const inicioUTC = new Date(Date.UTC(primeiro.ano, primeiro.mes, 1) + HORA_BRT);
+
+    const [vendas, gastos] = await Promise.all([
+      Sale.find({ dono: req.user._id, data: { $gte: inicioUTC } }).select('faturamento lucro data').lean(),
+      Expense.find({ dono: req.user._id, data: { $gte: inicioUTC } }).select('valor data').lean(),
+    ]);
+
+    for (const v of vendas) {
+      const d = paraBRT(v.data);
+      const balde = porChave.get(`${d.getUTCFullYear()}-${d.getUTCMonth()}`);
+      if (balde) { balde.faturamento += v.faturamento; balde.lucro += v.lucro; balde.numeroVendas += 1; }
+    }
+    for (const g of gastos) {
+      const d = paraBRT(g.data);
+      const balde = porChave.get(`${d.getUTCFullYear()}-${d.getUTCMonth()}`);
+      if (balde) balde.gastos += g.valor;
+    }
+
+    res.json({
+      meses: baldes.map((b) => ({
+        ano: b.ano, mes: b.mes,
+        faturamento: arred(b.faturamento),
+        lucro: arred(b.lucro),
+        gastos: arred(b.gastos),
+        lucroLiquido: arred(b.lucro - b.gastos),
+        numeroVendas: b.numeroVendas,
+      })),
     });
   } catch (erro) {
     next(erro);
