@@ -11,6 +11,7 @@ const stockMovementSchema = new mongoose.Schema({
   saldoAtual: { type: Number, required: true, min: 0 },
   motivo: { type: String, default: '', trim: true, maxlength: 300 },
   venda: { type: mongoose.Schema.Types.ObjectId, ref: 'Sale', default: null },
+  compra: { type: mongoose.Schema.Types.ObjectId, ref: 'StockPurchase', default: null },
   custoUnitario: { type: Number, default: null, min: 0 },
   data: { type: Date, default: Date.now, index: true },
 }, { timestamps: true });

@@ -13,6 +13,7 @@ import {
 import Aviso from '../components/Aviso.jsx';
 import Modal from '../components/Modal.jsx';
 import Icone from '../components/Icone.jsx';
+import ComprasEstoque from '../components/ComprasEstoque.jsx';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 
@@ -96,6 +97,7 @@ export default function Financeiro() {
   const noMesAtual = ehMesAtual(periodo);
   const caixa = dados?.caixa;
   const receber = dados?.aReceber;
+  const pagar = dados?.aPagar;
 
   return (
     <>
@@ -157,9 +159,10 @@ export default function Financeiro() {
               </div>
               <div className="fin-cartao">
                 <span className="fin-rotulo">
-                  <Icone nome="caiu" /> Saiu (gastos)
+                  <Icone nome="caiu" /> Saiu (gastos + compras)
                 </span>
                 <strong style={{ color: 'var(--cor-negativo)' }}>−{dinheiro(caixa.saiu)}</strong>
+                <small>Gastos {dinheiro(caixa.saiuGastos)} · estoque {dinheiro(caixa.saiuCompras)}</small>
               </div>
             </div>
 
@@ -249,6 +252,13 @@ export default function Financeiro() {
           )}
         </section>
       )}
+
+      {!carregando && pagar && <section className="cartao" style={{ marginTop: 20 }}>
+        <div className="balanco-titulo" style={{ textAlign: 'left', marginBottom: 12 }}><h2>Contas a pagar</h2><small>Compras de estoque ainda não quitadas.</small></div>
+        {pagar.quantidade === 0 ? <p className="texto-suave">Nenhuma compra pendente.</p> : <><div className="financeiro-cartoes"><div className="fin-cartao"><span className="fin-rotulo">Total a pagar</span><strong>{dinheiro(pagar.total)}</strong></div><div className="fin-cartao"><span className="fin-rotulo">Atrasado</span><strong style={{ color: pagar.atrasado > 0 ? 'var(--cor-negativo)' : 'var(--cor-texto)' }}>{dinheiro(pagar.atrasado)}</strong></div></div><div className="lista-vendas" style={{ marginTop: 16 }}>{pagar.itens.map((item) => { const s = STATUS[item.status] || STATUS.aberto; return <div className="item-venda" key={item.compraId}><div className="venda-info"><strong>{item.fornecedor || item.descricao}</strong><small>{item.vencimento ? `Vence ${diaEMes(item.vencimento)}` : 'Sem vencimento'}{item.pago > 0 ? ` · já pago ${dinheiro(item.pago)}` : ''}</small><span className={`etiqueta ${s.classe}`} style={{ marginTop: 6 }}>{s.texto}</span></div><span className="gasto-valor" style={{ color: 'var(--cor-texto)' }}>{dinheiro(item.pendente)}</span></div>; })}</div></>}
+      </section>}
+
+      <ComprasEstoque periodo={periodo} aoAlterar={carregar} />
 
       {/* Registrar recebimento */}
       <Modal aberto={!!recebendo} titulo="Registrar recebimento" aoFechar={() => setRecebendo(null)}>

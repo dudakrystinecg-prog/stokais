@@ -19,6 +19,7 @@ import * as inicio from '../controllers/homeController.js';
 import * as financeiro from '../controllers/financeController.js';
 import * as pedidos from '../controllers/orderController.js';
 import * as cadastros from '../controllers/registryController.js';
+import * as compras from '../controllers/purchaseController.js';
 import { limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores } from '../middleware/limites.js';
 
 const router = express.Router();
@@ -79,6 +80,12 @@ router.get('/gastos', protegido, assinaturaAtiva, gastos.listarGastos);
 router.post('/gastos', protegido, assinaturaAtiva, gastos.criarGasto);
 router.put('/gastos/:id', protegido, assinaturaAtiva, gastos.atualizarGasto);
 router.delete('/gastos/:id', protegido, assinaturaAtiva, gastos.excluirGasto);
+
+// --- Compras de estoque e contas a pagar ---
+router.get('/compras', protegido, assinaturaAtiva, compras.listarCompras);
+router.post('/compras', protegido, assinaturaAtiva, compras.criarCompra);
+router.post('/compras/:id/pagamentos', protegido, assinaturaAtiva, compras.registrarPagamentoCompra);
+router.delete('/compras/:id', protegido, assinaturaAtiva, compras.cancelarCompra);
 
 // --- Dashboard ---
 router.get('/inicio', protegido, assinaturaAtiva, inicio.resumoInicio);

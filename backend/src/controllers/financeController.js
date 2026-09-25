@@ -1,5 +1,6 @@
 import Sale from '../models/Sale.js';
 import Expense from '../models/Expense.js';
+import StockPurchase from '../models/StockPurchase.js';
 import { lerPeriodo } from '../utils/periodo.js';
 
 /** Arredonda para centavos. */
@@ -69,11 +70,22 @@ export const resumoFinanceiro = async (req, res, next) => {
       porFormaMapa.set(forma, (porFormaMapa.get(forma) || 0) + venda.faturamento);
     }
 
-    // 2) SAIU — gastos operacionais do período (por decisão do produto, só gastos).
-    const gastos = await Expense.find({ dono, data: { $gte: inicio, $lt: fim } })
-      .select('valor')
-      .lean();
-    const saiu = gastos.reduce((soma, gasto) => soma + gasto.valor, 0);
+    // 2) SAIU — gastos operacionais + pagamentos reais de compras de estoque.
+    const [gastos, comprasPagas] = await Promise.all([
+      Expense.find({ dono, data: { $gte: inicio, $lt: fim } }).select('valor').lean(),
+      StockPurchase.find({
+        dono, status: { $ne: 'cancelada' }, 'pagamentos.data': { $gte: inicio, $lt: fim },
+      }).select('pagamentos').lean(),
+    ]);
+    const saiuGastos = gastos.reduce((soma, gasto) => soma + gasto.valor, 0);
+    let saiuCompras = 0;
+    for (const compra of comprasPagas) {
+      for (const pagamento of compra.pagamentos || []) {
+        const quando = new Date(pagamento.data);
+        if (quando >= inicio && quando < fim) saiuCompras += pagamento.valor;
+      }
+    }
+    const saiu = saiuGastos + saiuCompras;
 
     // 3) A RECEBER — retrato ATUAL do que ainda falta receber (não depende do mês).
     const vendasPendentes = await Sale.find({ dono, valorPendente: { $gt: 0 } })
@@ -124,6 +136,28 @@ export const resumoFinanceiro = async (req, res, next) => {
       .filter((item) => item.status === 'atrasado')
       .reduce((soma, item) => soma + item.pendente, 0);
 
+    // 4) A PAGAR — compras de estoque ainda abertas, sem misturar com gastos.
+    const comprasPendentes = await StockPurchase.find({
+      dono, status: 'aberta', valorPendente: { $gt: 0 },
+    }).select('nomeFornecedor total valorPago valorPendente vencimento data itens.nomeProduto').sort('vencimento data').lean();
+    const itensPagar = comprasPendentes.map((compra) => {
+      const vencimento = compra.vencimento ? new Date(compra.vencimento) : null;
+      let status = 'aberto';
+      if (vencimento) {
+        if (mesmoDia(vencimento, agora)) status = 'hoje';
+        else if (vencimento < hoje) status = 'atrasado';
+        else status = 'aVencer';
+      }
+      return {
+        compraId: compra._id, fornecedor: compra.nomeFornecedor || '',
+        descricao: compra.itens?.map((item) => item.nomeProduto).slice(0, 2).join(', ') || 'Compra de estoque',
+        total: arred(compra.total), pago: arred(compra.valorPago), pendente: arred(compra.valorPendente),
+        vencimento, status, dataCompra: compra.data,
+      };
+    });
+    const totalPagar = itensPagar.reduce((soma, item) => soma + item.pendente, 0);
+    const totalPagarAtrasado = itensPagar.filter((item) => item.status === 'atrasado').reduce((soma, item) => soma + item.pendente, 0);
+
     const recebimentosPorForma = [...porFormaMapa.entries()]
       .map(([forma, valor]) => ({ forma, valor: arred(valor) }))
       .sort((a, b) => b.valor - a.valor);
@@ -133,6 +167,8 @@ export const resumoFinanceiro = async (req, res, next) => {
       caixa: {
         entrou: arred(entrou),
         saiu: arred(saiu),
+        saiuGastos: arred(saiuGastos),
+        saiuCompras: arred(saiuCompras),
         saldo: arred(entrou - saiu),
       },
       recebimentosPorForma,
@@ -142,6 +178,10 @@ export const resumoFinanceiro = async (req, res, next) => {
         aVencer: arred(totalReceber - totalAtrasado),
         quantidade: itensReceber.length,
         itens: itensReceber,
+      },
+      aPagar: {
+        total: arred(totalPagar), atrasado: arred(totalPagarAtrasado),
+        aVencer: arred(totalPagar - totalPagarAtrasado), quantidade: itensPagar.length, itens: itensPagar,
       },
     });
   } catch (erro) {
