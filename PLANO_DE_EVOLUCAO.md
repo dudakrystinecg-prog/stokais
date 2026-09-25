@@ -11,8 +11,41 @@ Este é o roteiro combinado para cobrir as necessidades dos vendedores atendidos
 | 2 | Produto com fornecedor, SKU, código de barras, marca, unidade, localização e estoque mínimo | Implementada localmente; falta teste com banco real |
 | 3 | Variações, fotos e histórico de estoque | Implementada localmente: variantes com estoque/preço/SKU, fotos extras, histórico, venda, estorno e arquivamento; falta teste integrado com banco real e revisão mobile |
 | 4 | Carrinho de vendas com vários produtos | Implementado localmente: busca, quantidades, desconto, frete e custos opcionais, baixa/estorno transacionais, histórico e relatórios adaptados; falta teste com banco real e revisão mobile |
+| 5 | Pagamentos avançados (taxas, dividido, fiado, parcelas, recibo PDF) | Quase completo localmente: taxas no lucro, pagamento dividido/fiado/parcelado, recebimentos parciais e recibo PDF; falta validação com banco real |
+| 6 | Financeiro integrado (caixa + contas a receber) | Parcial: fluxo de caixa (entrou/saiu/saldo) e contas a receber implementados localmente. **Compras/reposição de estoque ainda não entram como saída de caixa** (ver seção abaixo). Falta validação com banco real |
+| 7 | Catálogo, loja e pedidos | Pedidos do catálogo implementados localmente (captura com nome, gestão por status, conversão em venda). **Em revisão por outro agente.** Identidade visual do catálogo parcial; falta validação com banco real |
+| 8 | Relatórios e análises avançadas | Parcial: relatório em PDF, ranking de produtos do mês e evolução de meses prontos localmente. Faltam itens listados em "Lacunas conhecidas" |
+| 9 | Ferramentas de produtividade (código de barras, importação, edição em massa) | Pendente |
+| 10 | Testes com banco real, migração e lançamento gradual | Pendente — nada validado com banco real nem publicado |
 
 Os cadastros de canais e pagamentos são opções internas. Não são integração automática com marketplace, banco ou WhatsApp. O código de barras já é armazenado; leitura pela câmera/importação ainda não existem.
+
+> **Importante:** nada nas etapas 5–8 foi testado com banco de dados real nem publicado. "Implementado localmente" significa que passa em testes locais (unitários e com banco em memória) e no build, mas ainda depende de validação com dados reais antes de qualquer deploy.
+
+## Lacunas conhecidas (ainda não feitas)
+
+- **Exportação CSV** dos relatórios (só o PDF está pronto).
+- **Estoque investido** (valor total parado em estoque) nos relatórios.
+- **Produtos sem giro** dentro de Relatórios (hoje só aparecem em Análises).
+- **Sugestões práticas** baseadas em cálculos (sem IA).
+- **Leitor de código de barras** pela câmera (o código só é armazenado hoje).
+- **Importação/exportação** de produtos (planilha/CSV).
+- **Edição em massa** de produtos.
+- **Testes integrados com banco real e revisão mobile** de todas as etapas.
+
+## Compra/reposição de estoque no fluxo de caixa (lacuna de modelagem)
+
+**Situação atual:** o fluxo de caixa (`financeController`) considera como saída apenas os `Expense` (gastos). A reposição de estoque (`reporEstoque` / `movimentarEstoque` em `productController`) apenas ajusta a quantidade — não registra uma compra paga. Ou seja, comprar mercadoria para revender não aparece como saída de caixa.
+
+**Por que não foi resolvido automaticamente:** reposição de quantidade e compra paga são operações diferentes. Criar uma saída de caixa em toda reposição contaria valores errados (ex.: ajuste de inventário, devolução, brinde) e alteraria silenciosamente números financeiros existentes — o que este trabalho não deve fazer.
+
+**Modelagem recomendada (proposta, não implementada):**
+
+- Nova entidade `StockPurchase` (compra de estoque) com: `dono`, itens (`produto`, `varianteId?`, `quantidade`, `custoUnitario`), `fornecedor?`, `total`, `data`, e **situação de pagamento** (`pago` | `a_pagar`) com `vencimento?` e `pagoEm?`.
+- Ao registrar uma compra: incrementar o estoque (reaproveitando a lógica de reposição) **e** criar o registro de compra.
+- No fluxo de caixa: compras **pagas** entram como saída na data do pagamento; compras **a pagar** entram em "contas a pagar" (espelho das contas a receber), sem duplicar com os `Expense`.
+- Manter a reposição simples de quantidade como operação separada (sem efeito no caixa), para ajustes que não são compras.
+- Só então conectar vendas, recebimentos, gastos e compras no caixa, sempre distinguindo lucro de dinheiro disponível.
 
 ## O que falta, na ordem combinada
 

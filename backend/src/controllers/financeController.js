@@ -1,24 +1,9 @@
 import Sale from '../models/Sale.js';
 import Expense from '../models/Expense.js';
+import { lerPeriodo } from '../utils/periodo.js';
 
 /** Arredonda para centavos. */
 const arred = (n) => Number((n || 0).toFixed(2));
-
-/**
- * Le o período pedido (mesmo padrão dos outros controllers).
- * O frontend manda inicio/fim já calculados no fuso de quem usa o app.
- * Sem nada, assume o mês atual do servidor.
- */
-const lerPeriodo = (query) => {
-  if (query.inicio && query.fim) {
-    return { inicio: new Date(query.inicio), fim: new Date(query.fim) };
-  }
-  const agora = new Date();
-  return {
-    inicio: new Date(agora.getFullYear(), agora.getMonth(), 1),
-    fim: new Date(agora.getFullYear(), agora.getMonth() + 1, 1),
-  };
-};
 
 /** Início do dia de hoje (no fuso do servidor), para separar "atrasado" de "a vencer". */
 const inicioDeHoje = () => {

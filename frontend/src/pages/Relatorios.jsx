@@ -3,7 +3,6 @@ import { api, lerErro, dinheiro } from '../api/client.js';
 import { mesAtual, moverMes, rotuloMes, rotuloMesCurto, ehMesAtual, ehFuturo, inicioDoMes, fimDoMes } from '../utils/datas.js';
 import { plural } from '../utils/texto.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { compartilharRelatorioPdf } from '../utils/gerarRelatorioPdf.js';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
@@ -89,6 +88,8 @@ export default function Relatorios() {
     if (!dados) return;
     setGerandoPdf(true);
     try {
+      // Import sob demanda: o jsPDF só é baixado quando a pessoa clica em gerar.
+      const { compartilharRelatorioPdf } = await import('../utils/gerarRelatorioPdf.js');
       await compartilharRelatorioPdf(dados, rotuloMes(periodo.ano, periodo.mes), usuario?.loja?.nome || usuario?.nome || 'Minha loja');
     } catch (e) {
       setErro(e.message || 'Não foi possível gerar o PDF.');

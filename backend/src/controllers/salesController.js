@@ -4,25 +4,16 @@ import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
 import Expense from '../models/Expense.js';
 import { plural } from '../utils/helpers.js';
-import { valorEmCentavos, precoEmCentavos, reaisDeCentavos } from '../utils/valoresVenda.js';
+import { valorEmCentavos, precoEmCentavos, reaisDeCentavos, repartirCentavos } from '../utils/valoresVenda.js';
+import { lerPeriodo } from '../utils/periodo.js';
 
 /** Arredonda para centavos. */
 const arred = (n) => Number((n || 0).toFixed(2));
 
-/**
- * Le o período pedido. O frontend manda as datas já calculadas no fuso
- * horário de quem esta usando, então o mês nunca "vira" errado.
- * Se não vier nada, assume o mês atual do servidor.
- */
-const lerPeriodo = (query) => {
-  if (query.inicio && query.fim) {
-    return { inicio: new Date(query.inicio), fim: new Date(query.fim) };
-  }
-  const agora = new Date();
-  return {
-    inicio: new Date(agora.getFullYear(), agora.getMonth(), 1),
-    fim: new Date(agora.getFullYear(), agora.getMonth() + 1, 1),
-  };
+/** Reparte um total em centavos por pesos, preservando o sinal (lucro pode ser negativo). */
+const ratearComSinal = (totalCentavos, pesos) => {
+  const sinal = totalCentavos < 0 ? -1 : 1;
+  return repartirCentavos(Math.abs(totalCentavos), pesos).map((parte) => parte * sinal);
 };
 
 /** Soma os totais de uma lista de vendas. */
@@ -154,7 +145,7 @@ export const relatorioMensal = async (req, res, next) => {
 
     const [vendas, gastos] = await Promise.all([
       Sale.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim } })
-        .select('faturamento custoTotal lucro canalVenda formaPagamento produto nomeProduto quantidade itens.produto itens.nomeProduto itens.quantidade itens.faturamento itens.lucro')
+        .select('faturamento custoTotal lucro canalVenda formaPagamento pagamentos.formaPagamento pagamentos.valor produto nomeProduto quantidade itens.produto itens.nomeProduto itens.quantidade itens.faturamento itens.lucro')
         .lean(),
       Expense.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim } }).select('valor categoria').lean(),
     ]);
@@ -186,6 +177,52 @@ export const relatorioMensal = async (req, res, next) => {
       return [...mapa.entries()]
         .map(([rotulo, valor]) => ({ rotulo, valor: arred(valor) }))
         .sort((a, b) => b.valor - a.valor);
+    })();
+
+    /**
+     * POR FORMA DE PAGAMENTO — com rateio para vendas divididas.
+     *
+     * Regra determinística (em centavos):
+     * - Venda SEM `pagamentos` (histórico antigo): todo o faturamento e o lucro
+     *   vão para `formaPagamento`.
+     * - Venda COM `pagamentos`: faturamento e lucro são repartidos entre as
+     *   partes usando `parte.valor` como peso (repartirCentavos garante que a
+     *   soma feche exatamente com o total, sem duplicar nem perder centavos).
+     *   O lucro já vem líquido das taxas de pagamento (a taxa entra no custo da
+     *   venda), então é rateado proporcionalmente junto com o resto.
+     * - `vendas`: número de vendas que tocaram aquela forma. Uma venda dividida
+     *   em duas formas conta 1 em CADA forma (por isso a soma de `vendas` por
+     *   forma pode ser maior que o total de vendas do período).
+     */
+    const porPagamento = (() => {
+      const mapa = new Map();
+      const acrescentar = (forma, faturamentoCent, lucroCent) => {
+        const chave = forma || 'Outro';
+        const item = mapa.get(chave) || { rotulo: chave, faturamentoCent: 0, lucroCent: 0, vendas: 0 };
+        item.faturamentoCent += faturamentoCent;
+        item.lucroCent += lucroCent;
+        mapa.set(chave, item);
+        return item;
+      };
+      for (const v of vendas) {
+        const faturamentoCent = precoEmCentavos(v.faturamento);
+        const lucroCent = precoEmCentavos(v.lucro);
+        if (v.pagamentos?.length) {
+          const pesos = v.pagamentos.map((parte) => Math.max(0, precoEmCentavos(parte.valor)));
+          const fatRateado = repartirCentavos(faturamentoCent, pesos);
+          const lucroRateado = ratearComSinal(lucroCent, pesos);
+          const formasContadas = new Set();
+          v.pagamentos.forEach((parte, indice) => {
+            const item = acrescentar(parte.formaPagamento, fatRateado[indice], lucroRateado[indice]);
+            if (!formasContadas.has(item.rotulo)) { item.vendas += 1; formasContadas.add(item.rotulo); }
+          });
+        } else {
+          acrescentar(v.formaPagamento, faturamentoCent, lucroCent).vendas += 1;
+        }
+      }
+      return [...mapa.values()]
+        .map((i) => ({ rotulo: i.rotulo, lucro: reaisDeCentavos(i.lucroCent), faturamento: reaisDeCentavos(i.faturamentoCent), vendas: i.vendas }))
+        .sort((a, b) => b.lucro - a.lucro);
     })();
 
     // Ranking de produtos DO MÊS (soma itens do carrinho e vendas antigas de 1 produto).
@@ -222,7 +259,7 @@ export const relatorioMensal = async (req, res, next) => {
         numeroVendas: vendas.length,
       },
       porCanal: agrupar('canalVenda'),
-      porPagamento: agrupar('formaPagamento'),
+      porPagamento,
       gastosPorCategoria,
       produtos,
     });
@@ -391,14 +428,26 @@ export const excluirVenda = async (req, res, next) => {
       for (const linha of linhas) {
         const produto = porId.get(String(linha.produto));
         const saldoAnterior = produto.quantidadeEstoque;
-        const variante = linha.varianteId
-          ? produto.variantes.id(linha.varianteId)
-          : produto.variantes.length ? produto.variantes[0] : null;
-        if (linha.varianteId && !variante) {
-          const erro = new Error('A variação desta venda não existe mais. Não foi possível estornar o estoque.');
+
+        // Para qual variação devolver o estoque?
+        let variante = null;
+        if (linha.varianteId) {
+          // Venda que registrou a variação: só devolve se ela ainda existir.
+          variante = produto.variantes.id(linha.varianteId);
+          if (!variante) {
+            const erro = new Error('A variação desta venda não existe mais. Ajuste o estoque manualmente e remova a venda depois.');
+            erro.status = 409;
+            throw erro;
+          }
+        } else if (produto.variantes.length) {
+          // Venda antiga (sem variação) de um produto que HOJE tem variações:
+          // não dá para saber a qual variação o estoque pertence. Nunca escolher
+          // a primeira de forma arbitrária — bloqueia e explica.
+          const erro = new Error(`"${produto.nome}" passou a ter variações depois desta venda, então não é possível saber para qual variação devolver o estoque. Ajuste o estoque da variação certa manualmente e remova a venda depois.`);
           erro.status = 409;
           throw erro;
         }
+        // Sem variações: devolve no estoque do próprio produto (comportamento normal).
         if (variante) {
           variante.quantidadeEstoque += linha.quantidade;
           variante.quantidadeVendida = Math.max(0, variante.quantidadeVendida - linha.quantidade);
