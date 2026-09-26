@@ -56,25 +56,42 @@ export const PLANOS = [
       'Suporte com prioridade',
     ],
   },
+  {
+    id: 'crescer',
+    nome: 'Crescer',
+    preco: 49.9,
+    resumo: 'Para quem tem uma operação em ritmo forte e quer atenção mais próxima.',
+    paraQuem: 'Quero escalar',
+    limites: { produtos: null },
+    recursos: [
+      'Tudo do Profissional, mais:',
+      'Atendimento prioritário',
+      'Acesso antecipado às próximas ferramentas',
+      'Canal direto para sugerir melhorias',
+      'Acompanhamento mais próximo na organização da loja',
+    ],
+  },
 ];
 
 /** Linhas da tabela de comparação da landing. */
 export const COMPARACAO = [
-  { recurso: 'Produtos cadastrados', essencial: 'Até 100', profissional: 'Ilimitados' },
-  { recurso: 'Vendas registradas', essencial: 'Ilimitadas', profissional: 'Ilimitadas' },
-  { recurso: 'Lucro automático por venda', essencial: true, profissional: true },
-  { recurso: 'Controle de estoque', essencial: true, profissional: true },
-  { recurso: 'Cadastro de clientes', essencial: true, profissional: true },
-  { recurso: 'Gastos do negócio', essencial: true, profissional: true },
-  { recurso: 'Loja online com pedido no WhatsApp', essencial: true, profissional: true },
-  { recurso: 'Cards de produto para redes', essencial: true, profissional: true },
-  { recurso: 'Relatório do mês', essencial: true, profissional: true },
-  { recurso: 'Relatórios por canal e pagamento', essencial: false, profissional: true },
-  { recurso: 'Metas de lucro', essencial: false, profissional: true },
-  { recurso: 'Desempenho da loja online', essencial: false, profissional: true },
-  { recurso: 'Catálogo em PDF', essencial: false, profissional: true },
-  { recurso: 'Programa Parceiro', essencial: false, profissional: true },
-  { recurso: 'Suporte com prioridade', essencial: false, profissional: true },
+  { recurso: 'Produtos cadastrados', essencial: 'Até 100', profissional: 'Ilimitados', crescer: 'Ilimitados' },
+  { recurso: 'Vendas registradas', essencial: 'Ilimitadas', profissional: 'Ilimitadas', crescer: 'Ilimitadas' },
+  { recurso: 'Lucro automático por venda', essencial: true, profissional: true, crescer: true },
+  { recurso: 'Controle de estoque', essencial: true, profissional: true, crescer: true },
+  { recurso: 'Cadastro de clientes', essencial: true, profissional: true, crescer: true },
+  { recurso: 'Gastos do negócio', essencial: true, profissional: true, crescer: true },
+  { recurso: 'Loja online com pedido no WhatsApp', essencial: true, profissional: true, crescer: true },
+  { recurso: 'Cards de produto para redes', essencial: true, profissional: true, crescer: true },
+  { recurso: 'Relatório do mês', essencial: true, profissional: true, crescer: true },
+  { recurso: 'Relatórios por canal e pagamento', essencial: false, profissional: true, crescer: true },
+  { recurso: 'Metas de lucro', essencial: false, profissional: true, crescer: true },
+  { recurso: 'Desempenho da loja online', essencial: false, profissional: true, crescer: true },
+  { recurso: 'Catálogo em PDF', essencial: false, profissional: true, crescer: true },
+  { recurso: 'Programa Parceiro', essencial: false, profissional: true, crescer: true },
+  { recurso: 'Atendimento prioritário', essencial: false, profissional: true, crescer: true },
+  { recurso: 'Acesso antecipado a novidades', essencial: false, profissional: false, crescer: true },
+  { recurso: 'Canal de sugestões com o time', essencial: false, profissional: false, crescer: true },
 ];
 
 /** Perguntas frequentes da landing. */
@@ -113,4 +130,5 @@ export const PERGUNTAS = [
 export const acharPlano = (id) => PLANOS.find((p) => p.id === id) || PLANOS[0];
 
 /** Preço formatado como "R$ 10". */
-export const precoTexto = (plano) => `R$ ${String(plano.preco).replace('.', ',')}`;
+export const precoTexto = (plano) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(plano.preco);

@@ -138,8 +138,8 @@ export default function Planos() {
           )}
           {estourouProdutos && (
             <p className="texto-suave" style={{ marginTop: 10, fontSize: 'var(--texto-sm)' }}>
-              Você chegou ao limite de produtos do plano {planoDoUsuario.nome}. No Profissional os
-              produtos são ilimitados.
+              Você chegou ao limite de produtos do plano {planoDoUsuario.nome}. Nos planos
+              Profissional e Crescer os produtos são ilimitados.
             </p>
           )}
         </div>

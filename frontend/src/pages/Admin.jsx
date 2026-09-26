@@ -4,6 +4,7 @@ import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
 import { plural } from '../utils/texto.js';
+import { PLANOS } from '../utils/planos.js';
 
 const ROTULO_PLANO = {
   teste: 'Em teste',
@@ -22,6 +23,7 @@ const STATUS_PARCEIRO = {
   ativo: { rotulo: 'Ativo', estilo: 'etiqueta-lucro' },
   recusado: { rotulo: 'Recusado', estilo: 'etiqueta-negativo' },
 };
+const nomeDoNivel = (nivel) => PLANOS.find((p) => p.id === nivel)?.nome || 'Essencial';
 
 /** PAINEL DO ADMIN - assinaturas, níveis de plano e programa Parceiro. */
 export default function Admin() {
@@ -211,23 +213,23 @@ export default function Admin() {
                     </span>
                   </td>
                   <td>
-                    <span className={`etiqueta ${u.plano?.nivel === 'profissional' ? 'etiqueta-lucro' : ''}`}>
-                      {u.plano?.nivel === 'profissional' ? 'Profissional' : 'Essencial'}
+                    <span className={`etiqueta ${u.plano?.nivel !== 'essencial' ? 'etiqueta-lucro' : ''}`}>
+                      {nomeDoNivel(u.plano?.nivel)}
                     </span>
                   </td>
                   <td>{u.totalIndicacoes || 0}</td>
                   <td>
                     <div className="acoes-tabela">
-                      <button
-                        className="btn btn-secundario btn-pequeno"
-                        onClick={() =>
-                          alterarPlano(u.id, {
-                            nivel: u.plano?.nivel === 'profissional' ? 'essencial' : 'profissional',
-                          })
-                        }
+                      <select
+                        className="campo"
+                        aria-label={`Plano de ${u.nome}`}
+                        value={u.plano?.nivel || 'essencial'}
+                        onChange={(e) => alterarPlano(u.id, { nivel: e.target.value })}
                       >
-                        {u.plano?.nivel === 'profissional' ? '→ Essencial' : '→ Profissional'}
-                      </button>
+                        {PLANOS.map((plano) => (
+                          <option value={plano.id} key={plano.id}>{plano.nome}</option>
+                        ))}
+                      </select>
                       <button className="btn btn-sucesso btn-pequeno" onClick={() => alterarPlano(u.id, { tipo: 'vitalicio' })}>
                         Grátis vitalício
                       </button>

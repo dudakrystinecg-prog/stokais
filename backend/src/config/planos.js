@@ -11,6 +11,7 @@
 export const PLANOS = [
   { id: 'essencial', nome: 'Essencial', preco: 10 },
   { id: 'profissional', nome: 'Profissional', preco: 29 },
+  { id: 'crescer', nome: 'Crescer', preco: 49.9 },
 ];
 
 /** Nível necessário para participar do programa Parceiro. */

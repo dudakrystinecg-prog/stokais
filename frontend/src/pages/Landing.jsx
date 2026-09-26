@@ -572,7 +572,7 @@ export default function Landing() {
                 {COMPARACAO.map((linha) => (
                   <tr key={linha.recurso}>
                     <th scope="row">{linha.recurso}</th>
-                    {['essencial', 'profissional'].map((id) => {
+                    {PLANOS.map(({ id }) => {
                       const v = linha[id];
                       return (
                         <td key={id}>
