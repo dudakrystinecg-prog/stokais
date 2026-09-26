@@ -71,6 +71,12 @@ export default function Painel() {
   const linkCatalogo = `${window.location.origin}/catalogo/${usuario?.slug}`;
   const nomeLoja = usuario?.loja?.nome || usuario?.nome || 'minha loja';
   const mensagemCatalogo = `Confira os produtos da ${nomeLoja}:\n${linkCatalogo}`;
+  const etapasInicio = [
+    { pronta: produtos.length > 0, icone: 'caixa', titulo: 'Cadastre um produto', texto: 'Inclua foto, preço e quantidade para começar.', para: '/produtos?novo=1', acao: 'Cadastrar' },
+    { pronta: Boolean(usuario?.catalogoAtivo && usuario?.loja?.whatsapp && produtos.some((produto) => produto.quantidadeEstoque > 0)), icone: 'loja', titulo: 'Deixe o catálogo pronto', texto: 'Configure sua loja e compartilhe seus produtos.', para: '/perfil', acao: 'Configurar' },
+    { pronta: vendasRecentes.length > 0, icone: 'carrinho', titulo: 'Registre a primeira venda', texto: 'O Stokais atualiza estoque e lucro automaticamente.', para: '/vendas?nova=1', acao: 'Registrar' },
+  ];
+  const inicioConcluido = etapasInicio.every((etapa) => etapa.pronta);
 
   const compartilharCatalogo = async () => {
     try {
@@ -99,11 +105,17 @@ export default function Painel() {
         <Link to="/vendas?nova=1" className="btn btn-primario inicio-nova-venda"><Icone nome="mais" /> Nova venda</Link>
       </header>
 
-      {produtos.length === 0 && (
-        <section className="inicio-primeiros-passos">
-          <span><Icone nome="caixa" /></span>
-          <div><small>Primeiro passo</small><h2>Cadastre seu primeiro produto</h2><p>Depois disso você poderá vender, controlar o estoque e montar seu catálogo.</p></div>
-          <Link to="/produtos?novo=1" className="btn btn-primario"><Icone nome="mais" /> Cadastrar produto</Link>
+      {!inicioConcluido && (
+        <section className="inicio-guia">
+          <div className="inicio-guia-topo"><div><small>Comece por aqui</small><h2>Deixe sua operação pronta</h2></div><strong>{etapasInicio.filter((etapa) => etapa.pronta).length}/3</strong></div>
+          <p>Três passos rápidos para transformar seus produtos em vendas organizadas.</p>
+          <div className="inicio-guia-etapas">
+            {etapasInicio.map((etapa, indice) => <div key={etapa.titulo} className={etapa.pronta ? 'concluida' : ''}>
+              <span>{etapa.pronta ? <Icone nome="certo" /> : indice + 1}</span>
+              <div><strong>{etapa.titulo}</strong><small>{etapa.texto}</small></div>
+              {!etapa.pronta && <Link to={etapa.para}>{etapa.acao} <Icone nome="direita" /></Link>}
+            </div>)}
+          </div>
         </section>
       )}
 

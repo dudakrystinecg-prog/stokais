@@ -77,6 +77,21 @@
 .inicio-erro h1 { font-size: clamp(21px, 4vw, 28px); }
 .inicio-erro p { margin: 8px 0 20px; color: var(--cor-texto-2); font-size: 13px; }
 .inicio-primeiros-passos { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 14px; margin-bottom: 14px; padding: 16px; border: 1px solid color-mix(in srgb, var(--cor-primaria) 28%, var(--cor-linha)); border-radius: 16px; background: var(--cor-primaria-suave); }
+.inicio-guia { margin-bottom: 16px; padding: 18px; border: 1px solid color-mix(in srgb, var(--cor-primaria) 28%, var(--cor-linha)); border-radius: 18px; background: linear-gradient(135deg, var(--cor-primaria-suave), var(--cor-superficie)); }
+.inicio-guia-topo { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.inicio-guia-topo small { color: var(--cor-primaria); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.inicio-guia-topo h2 { margin-top: 3px; font-size: 18px; }
+.inicio-guia-topo > strong { display: grid; place-items: center; min-width: 42px; height: 30px; border-radius: var(--raio-pilula); color: var(--cor-primaria); background: var(--cor-superficie); font-size: 13px; }
+.inicio-guia > p { margin: 7px 0 14px; color: var(--cor-texto-2); font-size: 12px; }
+.inicio-guia-etapas { display: grid; gap: 8px; }
+.inicio-guia-etapas > div { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: var(--cor-superficie); }
+.inicio-guia-etapas > div > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--cor-primaria); background: var(--cor-primaria-suave); font-size: 12px; font-weight: 800; }
+.inicio-guia-etapas > div.concluida > span { color: #fff; background: var(--cor-lucro); }
+.inicio-guia-etapas strong, .inicio-guia-etapas small { display: block; }
+.inicio-guia-etapas strong { font-size: 13px; }
+.inicio-guia-etapas small { margin-top: 2px; color: var(--cor-texto-3); font-size: 11px; }
+.inicio-guia-etapas a { display: inline-flex; align-items: center; gap: 3px; color: var(--cor-primaria); font-size: 12px; font-weight: 750; }
+.inicio-guia-etapas a .icone-svg { width: 14px; height: 14px; }
 .inicio-primeiros-passos > span { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 13px; color: var(--cor-primaria); background: var(--cor-superficie); }
 .inicio-primeiros-passos small { color: var(--cor-primaria); font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
 .inicio-primeiros-passos h2 { margin-top: 2px; font-size: 15px; }
@@ -168,6 +183,9 @@
   .inicio-acoes nav { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 560px) {
+  .inicio-guia { padding: 15px; }
+  .inicio-guia-etapas > div { grid-template-columns: 30px minmax(0, 1fr); }
+  .inicio-guia-etapas a { grid-column: 2; }
   .inicio-cabecalho { align-items: stretch; flex-direction: column; gap: 12px; }
   .inicio-nova-venda { display: none; }
   .inicio-primeiros-passos { grid-template-columns: 42px 1fr; }
