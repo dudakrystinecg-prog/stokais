@@ -184,7 +184,7 @@ export default function CatalogoPublico() {
         '--cat-destaque-suave': tema.destaqueSuave,
       }}
     >
-      <header className={`catalogo-topo catalogo-capa-${loja.estiloCapa || 'essencial'}`}>
+      <header className={`catalogo-topo catalogo-capa-${loja.estiloCapa || 'essencial'}${loja.capaUrl ? ' catalogo-capa-imagem' : ''}`} style={loja.capaUrl ? { backgroundImage: `url("${urlImagem(loja.capaUrl)}")` } : undefined}>
         <div className="catalogo-topo-interno">
           <div className="catalogo-capa-selo">{loja.estiloCapa === 'ofertas' ? 'OFERTAS DA SEMANA' : loja.estiloCapa === 'novidades' ? 'CHEGARAM NOVIDADES' : 'CATÁLOGO ONLINE'}</div>
           <h1>{loja.nome}</h1>

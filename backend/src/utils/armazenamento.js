@@ -56,7 +56,7 @@ const urlDeEntrega = (urlOriginal, pasta) => {
 };
 
 export const salvarImagem = async (conteudo, pasta) => {
-  if (!['produtos', 'galeria'].includes(pasta)) throw new Error(`Pasta de imagem invalida: ${pasta}`);
+  if (!['produtos', 'galeria', 'capas'].includes(pasta)) throw new Error(`Pasta de imagem invalida: ${pasta}`);
   const otimizada = await otimizarImagem(conteudo, pasta);
   const nome = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.webp`;
 

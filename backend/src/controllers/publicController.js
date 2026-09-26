@@ -45,6 +45,7 @@ export const catalogoPublico = async (req, res, next) => {
         descricao: dono.loja.descricao,
         mensagemDestaque: dono.loja.mensagemDestaque,
         estiloCapa: dono.loja.estiloCapa,
+        capaUrl: dono.loja.capaUrl,
         corTema: dono.loja.corTema,
         logoUrl: dono.loja.logoUrl,
       },

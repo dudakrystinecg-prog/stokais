@@ -1002,6 +1002,11 @@
 .escolha-capa.ofertas { background: linear-gradient(135deg, color-mix(in srgb, #ff8040 16%, var(--cor-superficie-2)), var(--cor-superficie-2)); }
 .escolha-capa.novidades { background: linear-gradient(135deg, color-mix(in srgb, var(--cor-primaria) 16%, var(--cor-superficie-2)), var(--cor-superficie-2)); }
 .escolha-capa.selecionada { border-color: var(--cor-primaria); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cor-primaria) 18%, transparent); }
+.capa-upload { display: flex; align-items: center; gap: 14px; padding: 11px; border: 1px dashed var(--cor-linha); border-radius: 14px; background: var(--cor-superficie-2); }
+.capa-upload > img, .capa-upload > div:first-child { width: 120px; height: 68px; flex: none; border-radius: 9px; object-fit: cover; }
+.capa-upload > div:first-child { display: grid; place-items: center; padding: 7px; color: var(--cor-texto-3); text-align: center; background: var(--cor-superficie-3); font-size: 10px; line-height: 1.25; }
+.capa-upload > div:last-child { display: flex; flex-wrap: wrap; gap: 7px; }
+.capa-upload label input { display: none; }
 
 /* ---------- CATÁLOGO PÚBLICO ----------
    Neutro e escuro. Só faixa, preço e botões usam a cor da loja.
@@ -1026,6 +1031,9 @@
 .catalogo-capa-ofertas::before { border-radius: 28px; transform: rotate(26deg); border-width: 42px; }
 .catalogo-capa-novidades { background: linear-gradient(135deg, color-mix(in srgb, var(--cat-destaque) 82%, #172136), var(--cat-destaque)); }
 .catalogo-capa-novidades::before { border-style: dashed; }
+.catalogo-capa-imagem { background-position: center; background-size: cover; }
+.catalogo-capa-imagem::before { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; background: linear-gradient(90deg, color-mix(in srgb, #07111f 84%, transparent), color-mix(in srgb, #07111f 35%, transparent)); }
+.catalogo-capa-imagem::after { display: none; }
 .catalogo-capa-selo { display: inline-flex; margin-bottom: 12px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--cat-sobre-destaque) 50%, transparent); border-radius: var(--raio-pilula); background: color-mix(in srgb, var(--cat-sobre-destaque) 10%, transparent); font-size: 10px; font-weight: 800; letter-spacing: .09em; }
 .catalogo-topo-interno {
   max-width: 1120px;
@@ -1776,6 +1784,7 @@
 @media (max-width: 560px) {
   .escolhas-capa { grid-template-columns: 1fr; }
   .escolha-capa { min-height: auto; }
+  .capa-upload { align-items: flex-start; flex-direction: column; }
   .balanco {
     padding: 16px;
   }

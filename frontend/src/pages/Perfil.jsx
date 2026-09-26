@@ -127,6 +127,7 @@ export default function Perfil() {
   const [sucesso, setSucesso] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [enviandoCapa, setEnviandoCapa] = useState(false);
   const [copiado, setCopiado] = useState('');
 
   const linkIndicacao = `${window.location.origin}/entrar?novo=1&indicacao=${usuario?.codigoIndicacao}`;
@@ -212,6 +213,31 @@ export default function Perfil() {
   };
 
   const corMudouSemSalvar = form.corTema !== (normalizarHex(usuario?.loja?.corTema) || COR_PADRAO);
+
+  const enviarCapa = async (arquivo) => {
+    if (!arquivo) return;
+    setErro('');
+    setEnviandoCapa(true);
+    try {
+      const dados = new FormData();
+      dados.append('capa', arquivo);
+      const { data } = await api.post('/auth/perfil/capa', dados);
+      atualizarUsuario(data.usuario);
+      setSucesso(data.mensagem);
+    } catch (e) { setErro(lerErro(e)); }
+    finally { setEnviandoCapa(false); }
+  };
+
+  const removerCapa = async () => {
+    setErro('');
+    setEnviandoCapa(true);
+    try {
+      const { data } = await api.delete('/auth/perfil/capa');
+      atualizarUsuario(data.usuario);
+      setSucesso(data.mensagem);
+    } catch (e) { setErro(lerErro(e)); }
+    finally { setEnviandoCapa(false); }
+  };
 
   return (
     <>
@@ -353,6 +379,15 @@ export default function Perfil() {
             <div className="escolhas-capa" role="radiogroup" aria-label="Estilo da capa">
               {[['essencial', 'Essencial', 'Sua marca em primeiro lugar'], ['ofertas', 'Ofertas', 'Visual para promoções'], ['novidades', 'Novidades', 'Visual para lançamentos']].map(([valor, titulo, descricao]) => <button key={valor} type="button" role="radio" aria-checked={form.estiloCapa === valor} className={`escolha-capa ${valor} ${form.estiloCapa === valor ? 'selecionada' : ''}`} onClick={() => setForm((atual) => ({ ...atual, estiloCapa: valor }))}><strong>{titulo}</strong><small>{descricao}</small></button>)}
             </div>
+          </div>
+
+          <div className="campo">
+            <label>Imagem de capa (opcional)</label>
+            <div className="capa-upload">
+              {usuario?.loja?.capaUrl ? <img src={urlImagem(usuario.loja.capaUrl)} alt="Capa atual do catálogo" /> : <div><Icone nome="imagem" /><span>Use uma foto, uma arte de promoção ou uma imagem da sua marca.</span></div>}
+              <div><label className="btn btn-secundario" aria-busy={enviandoCapa}><Icone nome="imagem" /> {enviandoCapa ? 'Enviando...' : 'Escolher imagem'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => enviarCapa(e.target.files?.[0])} disabled={enviandoCapa} /></label>{usuario?.loja?.capaUrl && <button type="button" className="btn btn-fantasma btn-pequeno" onClick={removerCapa} disabled={enviandoCapa}>Usar estilo pronto</button>}</div>
+            </div>
+            <p className="dica">A imagem é otimizada automaticamente. O título e os botões continuam legíveis por cima dela.</p>
           </div>
 
           <label className="caixa-marcar">

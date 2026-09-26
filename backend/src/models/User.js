@@ -32,6 +32,8 @@ const userSchema = new mongoose.Schema(
         enum: ['essencial', 'ofertas', 'novidades'],
         default: 'essencial',
       },
+      capaUrl: { type: String, default: '', maxlength: 2048 },
+      capaId: { type: String, default: '', select: false },
       // Cor de destaque do catálogo público e do PDF (as telas internas não mudam).
       corTema: {
         type: String,

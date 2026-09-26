@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 import { gerarToken, gerarCodigo, criarSlug, usuarioPublico } from '../utils/helpers.js';
 import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
 import { situacaoCadastro, conviteValido } from '../config/cadastro.js';
@@ -163,6 +164,38 @@ export const atualizarPerfil = async (req, res, next) => {
   } catch (erro) {
     next(erro);
   }
+};
+
+/** POST /api/auth/perfil/capa - capa opcional do catálogo público. */
+export const atualizarCapaCatalogo = async (req, res, next) => {
+  let novaCapa;
+  try {
+    if (!req.file) return res.status(400).json({ erro: 'Escolha uma imagem para a capa.' });
+    novaCapa = await salvarImagem(req.file.buffer, 'capas');
+    const usuario = await User.findById(req.user._id).select('+loja.capaId');
+    const capaAnterior = { id: usuario.loja.capaId, url: usuario.loja.capaUrl };
+    usuario.loja.capaUrl = novaCapa.url;
+    usuario.loja.capaId = novaCapa.id;
+    await usuario.save();
+    await apagarImagem(capaAnterior);
+    res.json({ usuario: usuarioPublico(usuario), mensagem: 'Capa atualizada!' });
+  } catch (erro) {
+    if (novaCapa) await apagarImagem(novaCapa);
+    next(erro);
+  }
+};
+
+/** DELETE /api/auth/perfil/capa - volta aos estilos prontos. */
+export const removerCapaCatalogo = async (req, res, next) => {
+  try {
+    const usuario = await User.findById(req.user._id).select('+loja.capaId');
+    const capa = { id: usuario.loja.capaId, url: usuario.loja.capaUrl };
+    usuario.loja.capaUrl = '';
+    usuario.loja.capaId = '';
+    await usuario.save();
+    await apagarImagem(capa);
+    res.json({ usuario: usuarioPublico(usuario), mensagem: 'Capa removida.' });
+  } catch (erro) { next(erro); }
 };
 
 /** PUT /api/auth/senha - troca a senha. */

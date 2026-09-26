@@ -22,6 +22,7 @@ const receberImagem = multer({
 
 export const uploadProduto = receberImagem;
 export const uploadGaleria = receberImagem;
+export const uploadCapaCatalogo = receberImagem;
 export const uploadFotosProduto = multer({
   storage: multer.memoryStorage(), fileFilter: filtroImagem,
   limits: { fileSize: 5 * 1024 * 1024, files: 4 },

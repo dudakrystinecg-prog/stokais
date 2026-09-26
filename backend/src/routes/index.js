@@ -1,7 +1,7 @@
 import express from 'express';
 
 import { protegido, somenteAdmin, assinaturaAtiva } from '../middleware/auth.js';
-import { uploadProduto, uploadGaleria, uploadFotosProduto } from '../middleware/upload.js';
+import { uploadProduto, uploadGaleria, uploadFotosProduto, uploadCapaCatalogo } from '../middleware/upload.js';
 
 import * as auth from '../controllers/authController.js';
 import * as produtos from '../controllers/productController.js';
@@ -42,6 +42,8 @@ router.post('/publico/catalogo/:slug/pedido', limiteContadores, publico.registra
    ============================================================ */
 router.get('/auth/eu', protegido, auth.meusDados);
 router.put('/auth/perfil', protegido, auth.atualizarPerfil);
+router.post('/auth/perfil/capa', protegido, uploadCapaCatalogo.single('capa'), auth.atualizarCapaCatalogo);
+router.delete('/auth/perfil/capa', protegido, auth.removerCapaCatalogo);
 router.put('/auth/senha', protegido, limiteTrocaSenha, auth.trocarSenha);
 
 // --- Produtos (o upload.single('foto') recebe a imagem enviada) ---
