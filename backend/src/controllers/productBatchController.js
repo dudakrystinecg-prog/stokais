@@ -5,6 +5,7 @@ import StockMovement from '../models/StockMovement.js';
 import BatchLock from '../models/BatchLock.js';
 import { normalizarNome, textoSeguro } from '../utils/normalizacao.js';
 import { validarEntradaImportacao, validarIdsLote } from '../utils/produtoImportacao.js';
+import { limiteProdutosDoUsuario } from '../config/planos.js';
 
 const erro = (mensagem, status = 400) => Object.assign(new Error(mensagem), { status });
 
@@ -64,6 +65,14 @@ export const importarProdutos = async (req, res, next) => {
         { dono: req.user._id }, { $inc: { versao: 1 } }, { upsert: true, session: sessao }
       );
       resultado = await analisar(req.user._id, req.body, sessao);
+      const novas = resultado.linhas.filter((linha) => linha.status === 'valida').length;
+      const limiteProdutos = limiteProdutosDoUsuario(req.user);
+      if (limiteProdutos != null && novas) {
+        const totalAtual = await Product.countDocuments({ dono: req.user._id, arquivado: { $ne: true } }).session(sessao);
+        if (totalAtual + novas > limiteProdutos) {
+          throw erro(`Esta importação passaria do limite de ${limiteProdutos} produtos do plano Essencial. Faça upgrade para continuar.`, 403);
+        }
+      }
       const processaveis = resultado.linhas.filter((l) => l.status === 'valida' || (l.status === 'conflito' && modo === 'atualizar'));
       const categorias = [...new Set(processaveis.map((l) => l.item.categoria))];
       for (const nome of categorias) {

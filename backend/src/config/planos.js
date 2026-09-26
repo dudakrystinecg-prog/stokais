@@ -9,12 +9,20 @@
    ========================================================== */
 
 export const PLANOS = [
-  { id: 'essencial', nome: 'Essencial', preco: 10 },
-  { id: 'profissional', nome: 'Profissional', preco: 29 },
-  { id: 'crescer', nome: 'Crescer', preco: 49.9 },
+  { id: 'essencial', nome: 'Essencial', preco: 10, limites: { produtos: 100 } },
+  { id: 'profissional', nome: 'Profissional', preco: 29, limites: { produtos: null } },
+  { id: 'crescer', nome: 'Crescer', preco: 49.9, limites: { produtos: null } },
 ];
 
 /** Nível necessário para participar do programa Parceiro. */
 export const NIVEL_PARCEIRO = 'profissional';
 
 export const ehNivelValido = (id) => PLANOS.some((p) => p.id === id);
+
+export const acharPlano = (id) => PLANOS.find((plano) => plano.id === id) || PLANOS[0];
+
+/** Durante o teste a pessoa conhece o produto completo. `null` é ilimitado. */
+export const limiteProdutosDoUsuario = (usuario) => {
+  if (usuario?.plano?.tipo === 'teste') return null;
+  return acharPlano(usuario?.plano?.nivel).limites.produtos;
+};

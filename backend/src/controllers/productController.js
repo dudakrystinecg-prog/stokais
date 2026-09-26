@@ -11,6 +11,7 @@ import { regexDeBusca, plural, reais } from '../utils/helpers.js';
 import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 import { normalizarNome, textoSeguro } from '../utils/normalizacao.js';
 import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
+import { limiteProdutosDoUsuario } from '../config/planos.js';
 
 
 /** Converte "19,90" ou "19.90" em número. */
@@ -24,6 +25,18 @@ const erroDeEntrada = (mensagem) => {
   const erro = new Error(mensagem);
   erro.status = 400;
   return erro;
+};
+
+const garantirLimiteDeProdutos = async (usuario, dono, quantidadeNova = 1) => {
+  const limite = limiteProdutosDoUsuario(usuario);
+  if (limite == null) return;
+  const total = await Product.countDocuments({ dono, arquivado: { $ne: true } });
+  if (total + quantidadeNova > limite) {
+    const erro = new Error(`O plano Essencial permite até ${limite} produtos. Faça upgrade para continuar cadastrando.`);
+    erro.status = 403;
+    erro.codigo = 'LIMITE_PRODUTOS';
+    throw erro;
+  }
 };
 
 const inteiroNaoNegativo = (valor, rotulo) => {
@@ -230,6 +243,8 @@ export const criarProduto = async (req, res, next) => {
     }
 
     // Guarda a foto primeiro; se o cadastro falhar depois, ela é apagada (veja o catch).
+    await garantirLimiteDeProdutos(req.user, req.user._id);
+
     foto = req.file ? await salvarImagem(req.file.buffer, 'produtos') : null;
 
     const [categoriaProduto, fornecedor, skuProduto, barrasProduto] = await Promise.all([
