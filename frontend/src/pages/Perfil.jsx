@@ -115,6 +115,8 @@ export default function Perfil() {
     telefone: usuario?.loja?.telefone || '',
     instagram: usuario?.loja?.instagram || '',
     descricao: usuario?.loja?.descricao || '',
+    mensagemDestaque: usuario?.loja?.mensagemDestaque || '',
+    estiloCapa: usuario?.loja?.estiloCapa || 'essencial',
     corTema: normalizarHex(usuario?.loja?.corTema) || COR_PADRAO,
     catalogoAtivo: usuario?.catalogoAtivo !== false,
     metaLucroMensal: usuario?.metaLucroMensal ? String(usuario.metaLucroMensal).replace('.', ',') : '',
@@ -160,6 +162,8 @@ export default function Perfil() {
           telefone: form.telefone,
           instagram: form.instagram,
           descricao: form.descricao,
+          mensagemDestaque: form.mensagemDestaque,
+          estiloCapa: form.estiloCapa,
           corTema: form.corTema,
         },
       });
@@ -336,6 +340,19 @@ export default function Perfil() {
               onChange={mudar('descricao')}
               placeholder="Ex: Maquiagem importada com o melhor preço da região"
             />
+          </div>
+
+          <div className="campo">
+            <label>Mensagem em destaque</label>
+            <input value={form.mensagemDestaque} onChange={mudar('mensagemDestaque')} maxLength="120" placeholder="Ex: Frete grátis acima de R$ 100" />
+            <p className="dica">Aparece no topo do seu catálogo para chamar atenção a uma campanha.</p>
+          </div>
+
+          <div className="campo">
+            <label>Estilo da capa do catálogo</label>
+            <div className="escolhas-capa" role="radiogroup" aria-label="Estilo da capa">
+              {[['essencial', 'Essencial', 'Sua marca em primeiro lugar'], ['ofertas', 'Ofertas', 'Visual para promoções'], ['novidades', 'Novidades', 'Visual para lançamentos']].map(([valor, titulo, descricao]) => <button key={valor} type="button" role="radio" aria-checked={form.estiloCapa === valor} className={`escolha-capa ${valor} ${form.estiloCapa === valor ? 'selecionada' : ''}`} onClick={() => setForm((atual) => ({ ...atual, estiloCapa: valor }))}><strong>{titulo}</strong><small>{descricao}</small></button>)}
+            </div>
           </div>
 
           <label className="caixa-marcar">

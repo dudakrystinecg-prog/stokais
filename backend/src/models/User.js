@@ -26,6 +26,12 @@ const userSchema = new mongoose.Schema(
       telefone: { type: String, default: '', maxlength: 30 },
       instagram: { type: String, default: '', maxlength: 80 },
       descricao: { type: String, default: '', maxlength: 1000 },
+      mensagemDestaque: { type: String, default: '', maxlength: 120 },
+      estiloCapa: {
+        type: String,
+        enum: ['essencial', 'ofertas', 'novidades'],
+        default: 'essencial',
+      },
       // Cor de destaque do catálogo público e do PDF (as telas internas não mudam).
       corTema: {
         type: String,

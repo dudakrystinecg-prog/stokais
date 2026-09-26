@@ -184,10 +184,12 @@ export default function CatalogoPublico() {
         '--cat-destaque-suave': tema.destaqueSuave,
       }}
     >
-      <header className="catalogo-topo">
+      <header className={`catalogo-topo catalogo-capa-${loja.estiloCapa || 'essencial'}`}>
         <div className="catalogo-topo-interno">
+          <div className="catalogo-capa-selo">{loja.estiloCapa === 'ofertas' ? 'OFERTAS DA SEMANA' : loja.estiloCapa === 'novidades' ? 'CHEGARAM NOVIDADES' : 'CATÁLOGO ONLINE'}</div>
           <h1>{loja.nome}</h1>
           {loja.descricao && <p className="catalogo-frase">{loja.descricao}</p>}
+          {loja.mensagemDestaque && <p className="catalogo-mensagem-destaque">{loja.mensagemDestaque}</p>}
 
           <div className="catalogo-contatos">
             {loja.whatsapp && (

@@ -149,7 +149,10 @@ export const atualizarPerfil = async (req, res, next) => {
         loja.corTema = cor.toUpperCase();
       }
 
-      const permitidos = ['nome', 'whatsapp', 'telefone', 'instagram', 'descricao', 'corTema', 'logoUrl'];
+      if (loja.estiloCapa !== undefined && !['essencial', 'ofertas', 'novidades'].includes(loja.estiloCapa)) {
+        return res.status(400).json({ erro: 'Estilo de capa inválido.' });
+      }
+      const permitidos = ['nome', 'whatsapp', 'telefone', 'instagram', 'descricao', 'mensagemDestaque', 'estiloCapa', 'corTema', 'logoUrl'];
       permitidos.forEach((campo) => {
         if (loja[campo] !== undefined) usuario.loja[campo] = loja[campo];
       });
