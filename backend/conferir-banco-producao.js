@@ -147,13 +147,27 @@ else aviso(`O banco já tem dados: ${colecoes.join(', ')}. Se não era para ter,
 const teste = '_conferencia_stokais';
 try {
   await db.collection(teste).insertOne({ em: new Date() });
-  await db.collection(teste).drop();
   ok('Consegue gravar e apagar (o app vai funcionar)');
 } catch (e) {
   erro(`Não tem permissão para gravar: dê a este usuário "readWrite" no banco ${banco}.`);
 }
 
-/* ---------- 7. Acesso restrito ---------- */
+/* ---------- 7. Suporte a transações ---------- */
+const sessao = await mongoose.startSession();
+try {
+  await sessao.withTransaction(async () => {
+    const resultado = await db.collection(teste).insertOne({ transacao: true, em: new Date() }, { session: sessao });
+    await db.collection(teste).deleteOne({ _id: resultado.insertedId }, { session: sessao });
+  });
+  ok('Suporta transações (vendas, compras e estoque ficam consistentes)');
+} catch (e) {
+  erro('O banco não suporta transações. Use um cluster Atlas com replica set antes de publicar.');
+} finally {
+  await sessao.endSession();
+  await db.collection(teste).drop().catch(() => {});
+}
+
+/* ---------- 8. Acesso restrito ---------- */
 try {
   const r = await db.admin().command({ listDatabases: 1, nameOnly: true, authorizedDatabases: true });
   const visiveis = r.databases.map((d) => d.name).filter((n) => !['admin', 'local', 'config'].includes(n));

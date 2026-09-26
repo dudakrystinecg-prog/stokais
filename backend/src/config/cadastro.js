@@ -39,9 +39,3 @@ export const conviteValido = (digitado) => {
     crypto.createHash('sha256').update(String(texto ?? '').trim().toLowerCase()).digest();
   return crypto.timingSafeEqual(resumo(digitado), resumo(esperado));
 };
-
-/** O e-mail de ADMIN_EMAIL vira administrador (só promove; nunca rebaixa ninguém). */
-export const ehEmailAdmin = (email) => {
-  const admin = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-  return Boolean(admin) && String(email || '').trim().toLowerCase() === admin;
-};

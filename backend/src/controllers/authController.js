@@ -1,7 +1,7 @@
 import User from '../models/User.js';
 import { gerarToken, gerarCodigo, criarSlug, usuarioPublico } from '../utils/helpers.js';
 import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
-import { situacaoCadastro, conviteValido, ehEmailAdmin } from '../config/cadastro.js';
+import { situacaoCadastro, conviteValido } from '../config/cadastro.js';
 
 /**
  * CADASTRO (funcionalidade 1)
@@ -26,8 +26,8 @@ export const cadastrar = async (req, res, next) => {
     if (!nome || !email || !senha) {
       return res.status(400).json({ erro: 'Preencha nome, e-mail e senha.' });
     }
-    if (senha.length < 6) {
-      return res.status(400).json({ erro: 'A senha precisa ter pelo menos 6 caracteres.' });
+    if (senha.length < 8) {
+      return res.status(400).json({ erro: 'A senha precisa ter pelo menos 8 caracteres.' });
     }
 
     const jaExiste = await User.findOne({ email: email.toLowerCase() });
@@ -66,7 +66,8 @@ export const cadastrar = async (req, res, next) => {
       codigoIndicacao: gerarCodigo(),
       indicadoPor: quemIndicou?._id || null,
       loja: { nome: nomeLoja || nome, whatsapp: whatsapp || '' },
-      isAdmin: ehEmailAdmin(email),
+      // Administradores são promovidos somente pelo comando seguro no terminal.
+      isAdmin: false,
       plano: { tipo: 'teste', inicioTeste: new Date(), fimTeste, diasConcedidos: diasTeste, numeroUsuario },
     });
 
@@ -103,12 +104,6 @@ export const login = async (req, res, next) => {
     const usuario = await User.findOne({ email: email.toLowerCase() }).select('+senha');
     if (!usuario || !(await usuario.conferirSenha(senha))) {
       return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
-    }
-
-    // Quem está em ADMIN_EMAIL vira administrador ao entrar (útil num banco novo).
-    if (!usuario.isAdmin && ehEmailAdmin(usuario.email)) {
-      usuario.isAdmin = true;
-      await usuario.save();
     }
 
     res.json({ token: gerarToken(usuario._id), usuario: usuarioPublico(usuario) });
@@ -171,8 +166,8 @@ export const atualizarPerfil = async (req, res, next) => {
 export const trocarSenha = async (req, res, next) => {
   try {
     const { senhaAtual, senhaNova } = req.body;
-    if (!senhaNova || senhaNova.length < 6) {
-      return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 6 caracteres.' });
+    if (!senhaNova || senhaNova.length < 8) {
+      return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 8 caracteres.' });
     }
 
     const usuario = await User.findById(req.user._id).select('+senha');

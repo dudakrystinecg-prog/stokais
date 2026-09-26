@@ -25,11 +25,17 @@
   width: 30px;
   height: 30px;
   flex: none;
+  display: block;
+  border-radius: 22%;
 }
 .logo-nome {
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: -0.03em;
+  display: block;
+  width: 82px;
+  height: 18px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: url('/marca/stokais-nome.svg') center / contain no-repeat;
+  mask: url('/marca/stokais-nome.svg') center / contain no-repeat;
 }
 
 /* ---------- BARRA SUPERIOR (so no celular) ---------- */
@@ -295,7 +301,8 @@
   height: 38px;
 }
 .entrada-topo .logo-nome {
-  font-size: 24px;
+  width: 108px;
+  height: 24px;
 }
 .entrada-topo h1 {
   font-size: 22px;

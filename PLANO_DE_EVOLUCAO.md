@@ -15,10 +15,10 @@ Este é o roteiro combinado para cobrir as necessidades dos vendedores atendidos
 | 6 | Financeiro integrado (caixa, contas a receber e a pagar) | Implementado localmente: entradas, gastos, compras de estoque, pagamentos parciais, contas a receber e contas a pagar, sem transformar simples ajustes de estoque em saída financeira. Falta validação com banco real |
 | 7 | Catálogo, loja e pedidos | Pedidos do catálogo implementados e revisados localmente: validação de disponibilidade e conversão transacional em venda. Identidade visual do catálogo parcial; falta validação com banco real |
 | 8 | Relatórios e análises avançadas | Quase completo localmente: PDF, **CSV**, ranking do mês, evolução, **estoque investido**, **produtos sem giro** e **sugestões práticas** (regras determinísticas). Falta validação com banco real. Ver "Lacunas conhecidas" |
-| 9 | Ferramentas de produtividade (código de barras, importação, edição em massa) | Parcial: **leitor de código de barras** (BarcodeDetector, com fallback) e **exportação CSV de produtos** prontos localmente. **Importação** e **edição em massa** ainda não implementadas (interface/contrato documentados abaixo). Falta validação com banco real |
+| 9 | Ferramentas de produtividade (código de barras, importação, edição em massa) | Implementada localmente: leitor de código de barras, exportação/importação CSV e edição em massa. Falta validação com banco real e revisão mobile |
 | 10 | Testes com banco real, migração e lançamento gradual | Pendente — nada validado com banco real nem publicado |
 
-Os cadastros de canais e pagamentos são opções internas. Não são integração automática com marketplace, banco ou WhatsApp. O código de barras é armazenado e pode ser lido pela câmera em navegadores compatíveis; importação por planilha ainda não existe.
+Os cadastros de canais e pagamentos são opções internas. Não são integração automática com marketplace, banco ou WhatsApp. O código de barras é armazenado e pode ser lido pela câmera em navegadores compatíveis; a importação usa arquivos CSV.
 
 > **Importante:** nada nas etapas 5–8 foi testado com banco de dados real nem publicado. "Implementado localmente" significa que passa em testes locais (unitários e com banco em memória) e no build, mas ainda depende de validação com dados reais antes de qualquer deploy.
 
@@ -29,10 +29,10 @@ Os cadastros de canais e pagamentos são opções internas. Não são integraç�
 - ~~Produtos sem giro dentro de Relatórios~~ — **feito** (distingue "nunca vendido" de "sem vender há N dias").
 - ~~Sugestões práticas baseadas em cálculos (sem IA)~~ — **feito** (regras determinísticas, sem alarme sem dados).
 - ~~Leitor de código de barras pela câmera~~ — **feito** (API nativa BarcodeDetector, com fallback para digitação).
-- **Importação de produtos** (CSV) — ainda não feita (ver contrato recomendado na etapa 9).
-- **Edição em massa** de produtos — ainda não feita (usaria os endpoints atuais; ver etapa 9).
-- **Margem após taxas/descontos** consolidada em Relatórios (hoje a margem aparece em Análises).
-- **CSV de contas a receber** — não feito nesta rodada (dado pertence ao Financeiro, de outro agente).
+- ~~Importação de produtos (CSV)~~ — **feito**, com pré-validação e resultado por linha.
+- ~~Edição em massa de produtos~~ — **feito**, com campos permitidos e escopo por proprietário.
+- ~~Margem após taxas/descontos consolidada em Relatórios~~ — **feito**.
+- ~~CSV de contas a receber e a pagar~~ — **feito**.
 - **Testes integrados com banco real e revisão mobile** de todas as etapas (revisão mobile desta rodada foi por build + inspeção; falta live nos 4 tamanhos).
 
 ## Compra/reposição de estoque no fluxo de caixa — implementada localmente
@@ -83,13 +83,13 @@ Os cadastros de canais e pagamentos são opções internas. Não são integraç�
 
 - **Feito (local, sem banco real):** exportação em **PDF e CSV** do relatório do mês; **estoque investido** (custo parado, usando o custo da variação quando houver); **produtos sem giro** (com custo investido e distinção "nunca vendido" × "sem vender há N dias"); **sugestões práticas** com regras determinísticas (estoque baixo, estoque parado, concentração em um produto, margem baixa e contas a receber atrasadas), sem apresentar alarme quando faltam dados; ranking de produtos do mês e evolução de meses.
 - Cálculos ficam em funções puras testadas (`frontend/src/utils/relatorioInsights.js`, `frontend/src/utils/gerarCsv.js`).
-- **Pendente:** consolidar a **margem após taxas/descontos** também em Relatórios (hoje em Análises); CSV de contas a receber (dado do Financeiro, de outro agente); validação com banco real.
+- **Pendente:** validação com banco real e revisão dos resultados com dados reais.
 
 ### 9. Ferramentas de produtividade
 
 - **Feito (local):** **leitor de código de barras** reutilizável (`frontend/src/components/LeitorCodigoBarras.jsx`) com a API nativa `BarcodeDetector` (sem biblioteca pesada), câmera pedida só ao clicar e sempre encerrada ao fechar/ler/desmontar, com fallback claro para digitação e mensagem quando o navegador não suporta. Integrado no formulário de produto e na busca de Produtos (não em Vendas, por coordenação). **Exportação CSV de produtos** pronta.
-- **Preparado / a implementar — importação de produtos (CSV):** a interface deve mostrar prévia, validar campos obrigatórios/números/monetários, detectar SKU/código de barras duplicados e permitir escolher entre ignorar ou atualizar, com resultado por linha e limite de tamanho. Recomenda-se um **endpoint em lote** `POST /api/produtos/importar` (body: `{ modo: 'ignorar'|'atualizar', itens: [...] }`) que valide no servidor e retorne o resultado por linha, evitando centenas de requisições. Enquanto ele não existir, dá para criar/atualizar via os endpoints atuais (`POST /produtos`, `PUT /produtos/:id`) com concorrência limitada — a decidir com o dono do `productController`.
-- **Preparado / a implementar — edição em massa:** seleção múltipla em Produtos para **categoria, visibilidade no catálogo, arquivar e estoque mínimo**, usando os endpoints atuais (`PUT /produtos/:id`, `PUT /produtos/:id/arquivar`) com confirmação, concorrência limitada, progresso e resultado parcial. Nunca alterar preço/custo/estoque em massa sem confirmação especialmente clara. Um endpoint em lote seria desejável mas não é obrigatório.
+- **Feito (local):** importação de produtos por CSV com prévia, validação, detecção de conflitos, modos ignorar/atualizar, limite de tamanho e resultado por linha, apoiada por endpoints em lote no servidor.
+- **Feito (local):** seleção e edição em massa de categoria, visibilidade, arquivamento e estoque mínimo, com validação de propriedade e campos permitidos no servidor.
 - Melhorias de velocidade e mobile em andamento: **code splitting por rota** (React.lazy) reduziu o pacote principal de ~809 KB para ~256 KB; `aria-label` em botões só com ícone e área de toque de 44 px nos novos controles. Tutoriais e automações seguem pendentes.
 
 ### 10. Testes, migração e lançamento gradual

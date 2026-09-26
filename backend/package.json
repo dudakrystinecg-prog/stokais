@@ -13,6 +13,7 @@
     "demo": "node semear-demo.js",
     "demo:limpar": "node semear-demo.js --limpar",
     "conferir-producao": "node conferir-banco-producao.js",
+    "promover-admin": "node scripts/promover-admin.js",
     "migrar:imagekit": "node scripts/migrar-cloudinary-imagekit.js"
   },
   "dependencies": {

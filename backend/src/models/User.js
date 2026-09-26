@@ -7,31 +7,32 @@ import bcrypt from 'bcryptjs';
  */
 const userSchema = new mongoose.Schema(
   {
-    nome: { type: String, required: [true, 'O nome é obrigatório'], trim: true },
+    nome: { type: String, required: [true, 'O nome é obrigatório'], trim: true, maxlength: 120 },
     email: {
       type: String,
       required: [true, 'O e-mail é obrigatório'],
       unique: true,
       lowercase: true,
       trim: true,
+      maxlength: 254,
     },
     // A senha NUNCA e guardada em texto puro - so o "embaralhado" (hash).
-    senha: { type: String, required: true, minlength: 6, select: false },
+    senha: { type: String, required: true, minlength: 8, maxlength: 128, select: false },
 
     // ---------- PERFIL DA LOJA (funcionalidade 6) ----------
     loja: {
-      nome: { type: String, default: '' },
-      whatsapp: { type: String, default: '' },
-      telefone: { type: String, default: '' },
-      instagram: { type: String, default: '' },
-      descricao: { type: String, default: '' },
+      nome: { type: String, default: '', maxlength: 120 },
+      whatsapp: { type: String, default: '', maxlength: 30 },
+      telefone: { type: String, default: '', maxlength: 30 },
+      instagram: { type: String, default: '', maxlength: 80 },
+      descricao: { type: String, default: '', maxlength: 1000 },
       // Cor de destaque do catálogo público e do PDF (as telas internas não mudam).
       corTema: {
         type: String,
         default: '#00D4FF',
         match: [/^#[0-9A-Fa-f]{6}$/, 'Cor inválida. Use o formato #RRGGBB.'],
       },
-      logoUrl: { type: String, default: '' },
+      logoUrl: { type: String, default: '', maxlength: 2048 },
     },
 
     // Endereço único do catálogo público: /catalogo/<slug>

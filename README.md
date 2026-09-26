@@ -269,7 +269,7 @@ No `frontend/.env`, antes do build: `VITE_API_URL=https://stokais.com.br`.
 Depois de criar a conta, dentro da pasta `backend` (troque o e-mail):
 
 ```bash
-node -e "require('dns').setServers(['8.8.8.8']);import('dotenv/config').then(async()=>{const m=await import('mongoose');await m.default.connect(process.env.MONGO_URI);const U=(await import('./src/models/User.js')).default;const r=await U.updateOne({email:'seu@email.com'},{isAdmin:true});console.log(r.modifiedCount?'Pronto, voce e admin!':'E-mail nao encontrado.');process.exit(0)})"
+npm run promover-admin -- seu@email.com
 ```
 
 Saia e entre de novo — a aba **Administração** aparece no menu.

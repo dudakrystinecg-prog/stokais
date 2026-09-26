@@ -134,9 +134,9 @@ export default function Entrar() {
                 type="password"
                 value={form.senha}
                 onChange={mudar('senha')}
-                placeholder="Mínimo 6 caracteres"
+                placeholder={modoCadastro ? 'Mínimo 8 caracteres' : 'Sua senha'}
                 autoComplete={modoCadastro ? 'new-password' : 'current-password'}
-                minLength={6}
+                minLength={modoCadastro ? 8 : undefined}
                 required
               />
             </div>

@@ -43,7 +43,7 @@ services:
         sync: false
       - key: CLIENT_URL         # endereço público: primeiro o do Render, depois https://stokais.com.br
         sync: false
-      - key: ADMIN_EMAIL        # seu e-mail: essa conta vira administradora
+      - key: ADMIN_EMAIL        # usado apenas pelo comando manual npm run promover-admin
         sync: false
       - key: CODIGO_CONVITE     # código que as testadoras usam para criar conta (8+ caracteres)
         sync: false
