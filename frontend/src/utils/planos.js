@@ -15,9 +15,24 @@
 
 /** Dias de teste grátis (precisa bater com o .env do servidor). */
 export const TESTE_DIAS = 15;
-export const TESTE_DIAS_PIONEIRO = 30; // para os 100 primeiros cadastros
+export const TESTE_DIAS_PIONEIRO = 15;
 
 export const PLANOS = [
+  {
+    id: 'gratis',
+    nome: 'Grátis',
+    preco: 0,
+    resumo: 'Para testar a organização do negócio sem compromisso.',
+    paraQuem: 'Quero começar',
+    limites: { produtos: 5 },
+    recursos: [
+      'Até 5 produtos cadastrados',
+      'Sem fotos de produto',
+      'Controle básico de vendas e estoque',
+      'Categorias, canais e pagamentos',
+      'Painel simplificado',
+    ],
+  },
   {
     id: 'essencial',
     nome: 'Essencial',
@@ -75,23 +90,24 @@ export const PLANOS = [
 
 /** Linhas da tabela de comparação da landing. */
 export const COMPARACAO = [
-  { recurso: 'Produtos cadastrados', essencial: 'Até 100', profissional: 'Ilimitados', crescer: 'Ilimitados' },
-  { recurso: 'Vendas registradas', essencial: 'Ilimitadas', profissional: 'Ilimitadas', crescer: 'Ilimitadas' },
-  { recurso: 'Lucro automático por venda', essencial: true, profissional: true, crescer: true },
-  { recurso: 'Controle de estoque', essencial: true, profissional: true, crescer: true },
-  { recurso: 'Cadastro de clientes', essencial: true, profissional: true, crescer: true },
-  { recurso: 'Gastos do negócio', essencial: true, profissional: true, crescer: true },
-  { recurso: 'Loja online com pedido no WhatsApp', essencial: true, profissional: true, crescer: true },
-  { recurso: 'Cards de produto para redes', essencial: true, profissional: true, crescer: true },
-  { recurso: 'Relatório do mês', essencial: true, profissional: true, crescer: true },
-  { recurso: 'Relatórios por canal e pagamento', essencial: false, profissional: true, crescer: true },
-  { recurso: 'Metas de lucro', essencial: false, profissional: true, crescer: true },
-  { recurso: 'Desempenho da loja online', essencial: false, profissional: true, crescer: true },
-  { recurso: 'Catálogo em PDF', essencial: false, profissional: true, crescer: true },
-  { recurso: 'Programa Parceiro', essencial: false, profissional: true, crescer: true },
-  { recurso: 'Atendimento prioritário', essencial: false, profissional: true, crescer: true },
-  { recurso: 'Acesso antecipado a novidades', essencial: false, profissional: false, crescer: true },
-  { recurso: 'Canal de sugestões com o time', essencial: false, profissional: false, crescer: true },
+  { recurso: 'Produtos cadastrados', gratis: 'Até 5', essencial: 'Até 100', profissional: 'Ilimitados', crescer: 'Ilimitados' },
+  { recurso: 'Fotos de produto', gratis: false, essencial: true, profissional: true, crescer: true },
+  { recurso: 'Vendas registradas', gratis: 'Ilimitadas', essencial: 'Ilimitadas', profissional: 'Ilimitadas', crescer: 'Ilimitadas' },
+  { recurso: 'Lucro automático por venda', gratis: true, essencial: true, profissional: true, crescer: true },
+  { recurso: 'Controle de estoque', gratis: true, essencial: true, profissional: true, crescer: true },
+  { recurso: 'Cadastro de clientes', gratis: true, essencial: true, profissional: true, crescer: true },
+  { recurso: 'Gastos do negócio', gratis: false, essencial: true, profissional: true, crescer: true },
+  { recurso: 'Loja online com pedido no WhatsApp', gratis: false, essencial: true, profissional: true, crescer: true },
+  { recurso: 'Cards de produto para redes', gratis: false, essencial: true, profissional: true, crescer: true },
+  { recurso: 'Relatório do mês', gratis: false, essencial: true, profissional: true, crescer: true },
+  { recurso: 'Relatórios por canal e pagamento', gratis: false, essencial: false, profissional: true, crescer: true },
+  { recurso: 'Metas de lucro', gratis: false, essencial: false, profissional: true, crescer: true },
+  { recurso: 'Desempenho da loja online', gratis: false, essencial: false, profissional: true, crescer: true },
+  { recurso: 'Catálogo em PDF', gratis: false, essencial: false, profissional: true, crescer: true },
+  { recurso: 'Programa Parceiro', gratis: false, essencial: false, profissional: true, crescer: true },
+  { recurso: 'Atendimento prioritário', gratis: false, essencial: false, profissional: true, crescer: true },
+  { recurso: 'Acesso antecipado a novidades', gratis: false, essencial: false, profissional: false, crescer: true },
+  { recurso: 'Canal de sugestões com o time', gratis: false, essencial: false, profissional: false, crescer: true },
 ];
 
 /** Perguntas frequentes da landing. */

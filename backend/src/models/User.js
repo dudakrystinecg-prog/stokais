@@ -55,7 +55,7 @@ const userSchema = new mongoose.Schema(
     plano: {
       tipo: {
         type: String,
-        enum: ['teste', 'ativo', 'vitalicio', 'expirado'],
+        enum: ['gratuito', 'teste', 'ativo', 'vitalicio', 'expirado'],
         default: 'teste',
       },
       // Qual plano (nível). O mais alto libera o programa Parceiro. Ver config/planos.js.
@@ -109,6 +109,7 @@ userSchema.methods.conferirSenha = function (senhaDigitada) {
 // Diz se a pessoa ainda pode usar o sistema.
 userSchema.methods.temAcesso = function () {
   const hoje = new Date();
+  if (this.plano.tipo === 'gratuito') return true;
   if (this.plano.tipo === 'vitalicio') return true;
   if (this.plano.tipo === 'ativo' && this.plano.pagoAte && this.plano.pagoAte > hoje) return true;
   if (this.plano.tipo === 'teste' && this.plano.fimTeste && this.plano.fimTeste > hoje) return true;

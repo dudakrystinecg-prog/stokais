@@ -1,6 +1,7 @@
 import GalleryImage from '../models/GalleryImage.js';
 import { regexDeBusca } from '../utils/helpers.js';
 import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
+import { podeEnviarImagens } from '../config/planos.js';
 
 /**
  * GALERIA COMPARTILHADA (funcionalidade 8)
@@ -38,6 +39,7 @@ export const criarItemGaleria = async (req, res, next) => {
       return res.status(400).json({ erro: 'Informe um título.' });
     }
 
+    if (!podeEnviarImagens(req.user)) return res.status(403).json({ erro: 'O plano Grátis não inclui envio de imagens.' });
     imagem = req.file ? await salvarImagem(req.file.buffer, 'galeria') : null;
 
     const item = await GalleryImage.create({

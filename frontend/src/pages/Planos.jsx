@@ -19,6 +19,7 @@ import Icone from '../components/Icone.jsx';
 
 const ROTULO_TIPO = {
   teste: 'Período de teste',
+  gratuito: 'Plano grátis',
   ativo: 'Assinatura ativa',
   vitalicio: 'Acesso vitalício',
   expirado: 'Teste encerrado',
@@ -186,7 +187,7 @@ export default function Planos() {
               </ul>
 
               <button className="btn btn-secundario btn-bloco" disabled>
-                {ehAtual ? 'Seu plano atual' : 'Assinar — em breve'}
+                {ehAtual ? 'Seu plano atual' : p.id === 'gratis' ? 'Começar grátis' : 'Assinar — em breve'}
               </button>
             </div>
           );

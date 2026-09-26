@@ -11,7 +11,7 @@ import { regexDeBusca, plural, reais } from '../utils/helpers.js';
 import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 import { normalizarNome, textoSeguro } from '../utils/normalizacao.js';
 import { CANAIS_VENDA, FORMAS_PAGAMENTO } from '../utils/opcoesVenda.js';
-import { limiteProdutosDoUsuario } from '../config/planos.js';
+import { limiteProdutosDoUsuario, podeEnviarImagens } from '../config/planos.js';
 
 
 /** Converte "19,90" ou "19.90" em número. */
@@ -37,6 +37,14 @@ const garantirLimiteDeProdutos = async (usuario, dono, quantidadeNova = 1) => {
     erro.codigo = 'LIMITE_PRODUTOS';
     throw erro;
   }
+};
+
+const garantirImagensPermitidas = (usuario) => {
+  if (podeEnviarImagens(usuario)) return;
+  const erro = new Error('O plano Grátis não inclui fotos. Faça upgrade para adicionar imagens aos produtos.');
+  erro.status = 403;
+  erro.codigo = 'IMAGENS_NAO_INCLUSAS';
+  throw erro;
 };
 
 const inteiroNaoNegativo = (valor, rotulo) => {
@@ -245,6 +253,7 @@ export const criarProduto = async (req, res, next) => {
     // Guarda a foto primeiro; se o cadastro falhar depois, ela é apagada (veja o catch).
     await garantirLimiteDeProdutos(req.user, req.user._id);
 
+    if (req.file) garantirImagensPermitidas(req.user);
     foto = req.file ? await salvarImagem(req.file.buffer, 'produtos') : null;
 
     const [categoriaProduto, fornecedor, skuProduto, barrasProduto] = await Promise.all([
@@ -336,6 +345,7 @@ export const atualizarProduto = async (req, res, next) => {
 
     let fotoAntiga = null;
     if (req.file) {
+      garantirImagensPermitidas(req.user);
       fotoNova = await salvarImagem(req.file.buffer, 'produtos');
       fotoAntiga = { id: produto.fotoId, url: produto.fotoUrl };
       produto.fotoUrl = fotoNova.url;
@@ -372,6 +382,7 @@ export const adicionarFotosProduto = async (req, res, next) => {
     const produto = await Product.findOne({ _id: req.params.id, dono: req.user._id });
     if (!produto) return res.status(404).json({ erro: 'Produto não encontrado.' });
     if (!req.files?.length) return res.status(400).json({ erro: 'Escolha ao menos uma foto.' });
+    garantirImagensPermitidas(req.user);
     if (produto.fotos.length + req.files.length > 4) return res.status(400).json({ erro: 'Cada produto pode ter até quatro fotos extras.' });
     for (const arquivo of req.files) salvas.push(await salvarImagem(arquivo.buffer, 'produtos'));
     produto.fotos.push(...salvas.map((foto) => ({ url: foto.url, arquivoId: foto.id })));

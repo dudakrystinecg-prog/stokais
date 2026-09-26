@@ -9,9 +9,10 @@
    ========================================================== */
 
 export const PLANOS = [
-  { id: 'essencial', nome: 'Essencial', preco: 10, limites: { produtos: 100 } },
-  { id: 'profissional', nome: 'Profissional', preco: 29, limites: { produtos: null } },
-  { id: 'crescer', nome: 'Crescer', preco: 49.9, limites: { produtos: null } },
+  { id: 'gratis', nome: 'Grátis', preco: 0, limites: { produtos: 5, imagens: false } },
+  { id: 'essencial', nome: 'Essencial', preco: 10, limites: { produtos: 100, imagens: true } },
+  { id: 'profissional', nome: 'Profissional', preco: 29, limites: { produtos: null, imagens: true } },
+  { id: 'crescer', nome: 'Crescer', preco: 49.9, limites: { produtos: null, imagens: true } },
 ];
 
 /** Nível necessário para participar do programa Parceiro. */
@@ -26,3 +27,6 @@ export const limiteProdutosDoUsuario = (usuario) => {
   if (usuario?.plano?.tipo === 'teste') return null;
   return acharPlano(usuario?.plano?.nivel).limites.produtos;
 };
+
+export const podeEnviarImagens = (usuario) =>
+  usuario?.plano?.tipo === 'teste' || Boolean(acharPlano(usuario?.plano?.nivel).limites.imagens);

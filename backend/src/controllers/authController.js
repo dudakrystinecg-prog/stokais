@@ -3,6 +3,7 @@ import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 import { gerarToken, gerarCodigo, criarSlug, usuarioPublico } from '../utils/helpers.js';
 import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
 import { situacaoCadastro, conviteValido } from '../config/cadastro.js';
+import { podeEnviarImagens } from '../config/planos.js';
 
 /**
  * CADASTRO (funcionalidade 1)
@@ -39,11 +40,7 @@ export const cadastrar = async (req, res, next) => {
     // Qual o número desta pessoa na fila? (para a regra dos 100 primeiros)
     const totalUsuarios = await User.countDocuments();
     const numeroUsuario = totalUsuarios + 1;
-    const limitePioneiros = Number(process.env.LIMITE_USUARIOS_PIONEIROS || 100);
-    const diasTeste =
-      numeroUsuario <= limitePioneiros
-        ? Number(process.env.TRIAL_DIAS_PRIMEIROS || 30)
-        : Number(process.env.TRIAL_DIAS_PADRAO || 15);
+    const diasTeste = Number(process.env.TRIAL_DIAS_PADRAO || 15);
 
     const fimTeste = new Date();
     fimTeste.setDate(fimTeste.getDate() + diasTeste);
@@ -171,6 +168,7 @@ export const atualizarCapaCatalogo = async (req, res, next) => {
   let novaCapa;
   try {
     if (!req.file) return res.status(400).json({ erro: 'Escolha uma imagem para a capa.' });
+    if (!podeEnviarImagens(req.user)) return res.status(403).json({ erro: 'O plano Grátis não inclui imagens para o catálogo.' });
     novaCapa = await salvarImagem(req.file.buffer, 'capas');
     const usuario = await User.findById(req.user._id).select('+loja.capaId');
     const capaAnterior = { id: usuario.loja.capaId, url: usuario.loja.capaUrl };

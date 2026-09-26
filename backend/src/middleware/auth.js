@@ -20,6 +20,12 @@ export const protegido = async (req, res, next) => {
       return res.status(401).json({ erro: 'Usuário não encontrado.' });
     }
 
+    if (usuario.plano?.tipo === 'teste' && usuario.plano.fimTeste && usuario.plano.fimTeste <= new Date()) {
+      usuario.plano.tipo = 'gratuito';
+      usuario.plano.nivel = 'gratis';
+      await usuario.save();
+    }
+
     req.user = usuario;
     next();
   } catch {
