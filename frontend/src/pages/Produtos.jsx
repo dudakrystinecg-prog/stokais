@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 import { api, lerErro, dinheiro, urlImagem } from '../api/client.js';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
@@ -15,9 +16,11 @@ import LeitorCodigoBarras, { suportaLeitorCodigo } from '../components/LeitorCod
 import ImportarProdutos from '../components/ImportarProdutos.jsx';
 import { serializarCsv, baixarCsv, dinheiroCsv } from '../utils/gerarCsv.js';
 import { alternar, selecionarTodos, limpar, removerConcluidos, todosSelecionados, manterVisiveis } from '../utils/selecaoLote.js';
+import { temRecursoDoPlano } from '../utils/planos.js';
 
 /** TELA DE PRODUTOS (funcionalidade 2) */
 export default function Produtos() {
+  const { usuario } = useAuth();
   const [parametros, setParametros] = useSearchParams();
   const [produtos, setProdutos] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -51,6 +54,8 @@ export default function Produtos() {
   const [valorLote, setValorLote] = useState('');
   const [processandoLote, setProcessandoLote] = useState(false);
   const [progressoLote, setProgressoLote] = useState({ feito: 0, total: 0, falhas: 0 });
+  const podeImportar = temRecursoDoPlano(usuario, 'importacao');
+  const podeGerarCards = temRecursoDoPlano(usuario, 'cards');
 
   const carregar = useCallback(async () => {
     try {
@@ -290,10 +295,10 @@ export default function Produtos() {
           <p>{plural(produtos.length, 'produto cadastrado', 'produtos cadastrados')}</p>
         </div>
         <div className="cabecalho-acoes">
-          <button className="btn btn-secundario" onClick={() => setImportAberto(true)} aria-label="Importar produtos de um arquivo CSV">
+          {podeImportar && <button className="btn btn-secundario" onClick={() => setImportAberto(true)} aria-label="Importar produtos de um arquivo CSV">
             <Icone nome="baixar" /> Importar
-          </button>
-          {produtos.length > 0 && (
+          </button>}
+          {podeImportar && produtos.length > 0 && (
             <button className="btn btn-secundario" onClick={exportarCsv} aria-label="Exportar produtos em CSV">
               <Icone nome="baixar" /> CSV
             </button>
@@ -376,7 +381,7 @@ export default function Produtos() {
               aoEditar={abrirEdicao}
               aoVender={abrirVenda}
               aoExcluir={setExcluindo}
-              aoGerarCard={setCardDe}
+              aoGerarCard={podeGerarCards ? setCardDe : undefined}
               aoDetalhar={abrirDetalhes}
               selecionavel
               selecionado={selecao.has(produto._id)}

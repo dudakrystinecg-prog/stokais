@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import Layout from './components/Layout.jsx';
 import RotaPrivada from './components/RotaPrivada.jsx';
 import Carregando from './components/Carregando.jsx';
+import RecursoDoPlano from './components/RecursoDoPlano.jsx';
 
 // Entradas públicas leves ficam no pacote inicial (sem espera para o visitante).
 import Landing from './pages/Landing.jsx';
@@ -69,19 +70,19 @@ export default function App() {
               }
             >
               <Route path="/painel" element={<Painel />} />
-              <Route path="/analises" element={<Analises />} />
+              <Route path="/analises" element={<RecursoDoPlano recurso="analises"><Analises /></RecursoDoPlano>} />
               <Route path="/produtos" element={<Produtos />} />
               <Route path="/planos" element={<Planos />} />
-              <Route path="/clientes" element={<Clientes />} />
+              <Route path="/clientes" element={<RecursoDoPlano recurso="organizacao"><Clientes /></RecursoDoPlano>} />
               <Route path="/cadastros" element={<Cadastros />} />
-              <Route path="/pedidos" element={<Pedidos />} />
+              <Route path="/pedidos" element={<RecursoDoPlano recurso="catalogo"><Pedidos /></RecursoDoPlano>} />
               <Route path="/vendas" element={<Vendas />} />
-              <Route path="/gastos" element={<Gastos />} />
-              <Route path="/financeiro" element={<Financeiro />} />
-              <Route path="/relatorios" element={<Relatorios />} />
+              <Route path="/gastos" element={<RecursoDoPlano recurso="organizacao"><Gastos /></RecursoDoPlano>} />
+              <Route path="/financeiro" element={<RecursoDoPlano recurso="analises"><Financeiro /></RecursoDoPlano>} />
+              <Route path="/relatorios" element={<RecursoDoPlano recurso="analises"><Relatorios /></RecursoDoPlano>} />
               <Route path="/galeria" element={<Galeria />} />
               <Route path="/comunidade" element={<Comunidade />} />
-              <Route path="/parceiro" element={<Parceiro />} />
+              <Route path="/parceiro" element={<RecursoDoPlano recurso="parceiro"><Parceiro /></RecursoDoPlano>} />
               <Route path="/perfil" element={<Perfil />} />
               <Route path="/admin" element={<Admin />} />
             </Route>

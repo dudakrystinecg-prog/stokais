@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { limiteProdutosDoUsuario, podeEnviarImagens } from '../src/config/planos.js';
+import { limiteProdutosDoUsuario, podeEnviarImagens, temRecurso } from '../src/config/planos.js';
 
 test('teste libera produtos sem limite, independentemente do nível inicial', () => {
   assert.equal(limiteProdutosDoUsuario({ plano: { tipo: 'teste', nivel: 'essencial' } }), null);
@@ -18,4 +18,13 @@ test('Grátis e teste permitem imagens dentro do limite de produtos', () => {
   assert.equal(podeEnviarImagens({ plano: { tipo: 'gratuito', nivel: 'gratis' } }), true);
   assert.equal(podeEnviarImagens({ plano: { tipo: 'teste', nivel: 'gratis' } }), true);
   assert.equal(podeEnviarImagens({ plano: { tipo: 'ativo', nivel: 'essencial' } }), true);
+});
+
+test('recursos respeitam a escala do plano sem limitar teste ou vitalício', () => {
+  assert.equal(temRecurso({ plano: { tipo: 'gratuito', nivel: 'gratis' } }, 'analises'), false);
+  assert.equal(temRecurso({ plano: { tipo: 'ativo', nivel: 'essencial' } }, 'cards'), true);
+  assert.equal(temRecurso({ plano: { tipo: 'ativo', nivel: 'profissional' } }, 'parceiro'), true);
+  assert.equal(temRecurso({ plano: { tipo: 'ativo', nivel: 'plus' } }, 'importacao'), true);
+  assert.equal(temRecurso({ plano: { tipo: 'teste', nivel: 'gratis' } }, 'importacao'), true);
+  assert.equal(temRecurso({ plano: { tipo: 'vitalicio', nivel: 'gratis' } }, 'analises'), true);
 });

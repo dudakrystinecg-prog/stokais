@@ -76,9 +76,9 @@ export default function CartaoProduto({ produto, aoEditar, aoVender, aoExcluir, 
           <button className="btn btn-sucesso btn-pequeno" onClick={() => aoVender(produto)} disabled={semEstoque || produto.arquivado}>
             Vender
           </button>
-          <button className="btn btn-secundario btn-pequeno" onClick={() => aoGerarCard(produto)}>
+          {aoGerarCard && <button className="btn btn-secundario btn-pequeno" onClick={() => aoGerarCard(produto)}>
             <Icone nome="imagem" /> Gerar card
-          </button>
+          </button>}
           <button
             className="btn btn-secundario btn-pequeno btn-icone"
             onClick={() => aoEditar(produto)}

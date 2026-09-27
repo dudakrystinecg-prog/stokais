@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { protegido, somenteAdmin, assinaturaAtiva } from '../middleware/auth.js';
+import { protegido, somenteAdmin, assinaturaAtiva, requerRecurso } from '../middleware/auth.js';
 import { uploadProduto, uploadGaleria, uploadFotosProduto, uploadCapaCatalogo } from '../middleware/upload.js';
 
 import * as auth from '../controllers/authController.js';
@@ -53,8 +53,8 @@ router.get('/pagamentos/meus', protegido, pagamentos.meusPagamentos);
 // --- Produtos (o upload.single('foto') recebe a imagem enviada) ---
 router.get('/produtos', protegido, assinaturaAtiva, produtos.listarProdutos);
 router.post('/produtos', protegido, assinaturaAtiva, uploadProduto.single('foto'), produtos.criarProduto);
-router.post('/produtos/importar/validar', protegido, assinaturaAtiva, produtosLote.validarImportacao);
-router.post('/produtos/importar', protegido, assinaturaAtiva, produtosLote.importarProdutos);
+router.post('/produtos/importar/validar', protegido, assinaturaAtiva, requerRecurso('importacao'), produtosLote.validarImportacao);
+router.post('/produtos/importar', protegido, assinaturaAtiva, requerRecurso('importacao'), produtosLote.importarProdutos);
 router.put('/produtos/lote', protegido, assinaturaAtiva, produtosLote.atualizarProdutosEmLote);
 router.get('/produtos/:id', protegido, assinaturaAtiva, produtos.buscarProduto);
 router.get('/produtos/:id/detalhes', protegido, assinaturaAtiva, produtos.detalhesProduto);
@@ -81,15 +81,15 @@ router.put('/cadastros/:tipo/:id', protegido, assinaturaAtiva, cadastros.atualiz
 router.delete('/cadastros/:tipo/:id', protegido, assinaturaAtiva, cadastros.excluirCadastro);
 
 // --- Pedidos do catálogo ---
-router.get('/pedidos', protegido, assinaturaAtiva, pedidos.listarPedidos);
-router.put('/pedidos/:id/status', protegido, assinaturaAtiva, pedidos.atualizarStatusPedido);
-router.delete('/pedidos/:id', protegido, assinaturaAtiva, pedidos.excluirPedido);
+router.get('/pedidos', protegido, assinaturaAtiva, requerRecurso('catalogo'), pedidos.listarPedidos);
+router.put('/pedidos/:id/status', protegido, assinaturaAtiva, requerRecurso('catalogo'), pedidos.atualizarStatusPedido);
+router.delete('/pedidos/:id', protegido, assinaturaAtiva, requerRecurso('catalogo'), pedidos.excluirPedido);
 
 // --- Gastos operacionais ---
-router.get('/gastos', protegido, assinaturaAtiva, gastos.listarGastos);
-router.post('/gastos', protegido, assinaturaAtiva, gastos.criarGasto);
-router.put('/gastos/:id', protegido, assinaturaAtiva, gastos.atualizarGasto);
-router.delete('/gastos/:id', protegido, assinaturaAtiva, gastos.excluirGasto);
+router.get('/gastos', protegido, assinaturaAtiva, requerRecurso('organizacao'), gastos.listarGastos);
+router.post('/gastos', protegido, assinaturaAtiva, requerRecurso('organizacao'), gastos.criarGasto);
+router.put('/gastos/:id', protegido, assinaturaAtiva, requerRecurso('organizacao'), gastos.atualizarGasto);
+router.delete('/gastos/:id', protegido, assinaturaAtiva, requerRecurso('organizacao'), gastos.excluirGasto);
 
 // --- Compras de estoque e contas a pagar ---
 router.get('/compras', protegido, assinaturaAtiva, compras.listarCompras);
@@ -99,14 +99,14 @@ router.delete('/compras/:id', protegido, assinaturaAtiva, compras.cancelarCompra
 
 // --- Dashboard ---
 router.get('/inicio', protegido, assinaturaAtiva, inicio.resumoInicio);
-router.get('/financeiro', protegido, assinaturaAtiva, financeiro.resumoFinanceiro);
+router.get('/financeiro', protegido, assinaturaAtiva, requerRecurso('analises'), financeiro.resumoFinanceiro);
 router.get('/estatisticas', protegido, assinaturaAtiva, stats.estatisticas);
 router.get('/catalogo/estatisticas', protegido, assinaturaAtiva, stats.estatisticasCatalogo);
 
 // --- Balanço mensal / histórico de vendas ---
 router.get('/vendas/balanco', protegido, assinaturaAtiva, vendas.balancoMensal);
-router.get('/vendas/relatorio', protegido, assinaturaAtiva, vendas.relatorioMensal);
-router.get('/vendas/evolucao', protegido, assinaturaAtiva, vendas.evolucaoMensal);
+router.get('/vendas/relatorio', protegido, assinaturaAtiva, requerRecurso('analises'), vendas.relatorioMensal);
+router.get('/vendas/evolucao', protegido, assinaturaAtiva, requerRecurso('analises'), vendas.evolucaoMensal);
 router.get('/vendas/meses', protegido, assinaturaAtiva, vendas.mesesComVendas);
 router.post('/vendas', protegido, assinaturaAtiva, vendasCarrinho.registrarVendaCarrinho);
 router.post('/vendas/:id/pagamentos/:parteId/receber', protegido, assinaturaAtiva, vendas.registrarRecebimento);
@@ -125,11 +125,11 @@ router.put('/comunidade/:id', protegido, somenteAdmin, comunidade.atualizarGrupo
 router.delete('/comunidade/:id', protegido, somenteAdmin, comunidade.excluirGrupo);
 
 // --- Programa Parceiro (Nível 2) ---
-router.get('/parceiro', protegido, assinaturaAtiva, parceiro.meuParceiro);
-router.post('/parceiro/solicitar', protegido, assinaturaAtiva, parceiro.solicitarParceiro);
-router.post('/parceiro/grupos', protegido, assinaturaAtiva, parceiro.criarGrupoParceiro);
-router.put('/parceiro/grupos/:id', protegido, assinaturaAtiva, parceiro.atualizarGrupoParceiro);
-router.delete('/parceiro/grupos/:id', protegido, assinaturaAtiva, parceiro.excluirGrupoParceiro);
+router.get('/parceiro', protegido, assinaturaAtiva, requerRecurso('parceiro'), parceiro.meuParceiro);
+router.post('/parceiro/solicitar', protegido, assinaturaAtiva, requerRecurso('parceiro'), parceiro.solicitarParceiro);
+router.post('/parceiro/grupos', protegido, assinaturaAtiva, requerRecurso('parceiro'), parceiro.criarGrupoParceiro);
+router.put('/parceiro/grupos/:id', protegido, assinaturaAtiva, requerRecurso('parceiro'), parceiro.atualizarGrupoParceiro);
+router.delete('/parceiro/grupos/:id', protegido, assinaturaAtiva, requerRecurso('parceiro'), parceiro.excluirGrupoParceiro);
 
 /* ============================================================
    ROTAS DE ADMINISTRADOR

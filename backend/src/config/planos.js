@@ -18,6 +18,14 @@ export const PLANOS = [
 /** Nível necessário para participar do programa Parceiro. */
 export const NIVEL_PARCEIRO = 'profissional';
 
+/** Recursos comerciais. O teste e o acesso vitalício conhecem tudo. */
+const RECURSOS_POR_NIVEL = {
+  gratis: ['operacao_basica'],
+  essencial: ['operacao_basica', 'organizacao', 'catalogo', 'cards'],
+  profissional: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'analises', 'parceiro'],
+  plus: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'analises', 'parceiro', 'importacao'],
+};
+
 export const ehNivelValido = (id) => PLANOS.some((p) => p.id === id);
 
 // "crescer" foi o plano Empresa temporário. Quem o tiver continuará no Plus
@@ -32,6 +40,12 @@ export const limiteProdutosDoUsuario = (usuario) => {
 
 export const podeEnviarImagens = (usuario) =>
   usuario?.plano?.tipo === 'teste' || Boolean(acharPlano(usuario?.plano?.nivel).limites.imagens);
+
+export const temRecurso = (usuario, recurso) => {
+  if (usuario?.plano?.tipo === 'teste' || usuario?.plano?.tipo === 'vitalicio') return true;
+  const nivel = usuario?.plano?.nivel === 'crescer' ? 'plus' : usuario?.plano?.nivel;
+  return Boolean(RECURSOS_POR_NIVEL[nivel]?.includes(recurso));
+};
 
 export const opcaoDeCobranca = (nivel, periodo = 'mensal') => {
   const plano = acharPlano(nivel);

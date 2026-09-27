@@ -152,6 +152,19 @@ export const PERGUNTAS = [
 /** Acha um plano pelo id (ex.: para saber em qual o usuário está). */
 export const acharPlano = (id) => PLANOS.find((p) => p.id === id) || PLANOS[0];
 
+const RECURSOS_POR_NIVEL = {
+  gratis: ['operacao_basica'],
+  essencial: ['operacao_basica', 'organizacao', 'catalogo', 'cards'],
+  profissional: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'analises', 'parceiro'],
+  plus: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'analises', 'parceiro', 'importacao'],
+};
+
+export const temRecursoDoPlano = (usuario, recurso) => {
+  if (usuario?.plano?.tipo === 'teste' || usuario?.plano?.tipo === 'vitalicio') return true;
+  const nivel = usuario?.plano?.nivel === 'crescer' ? 'plus' : usuario?.plano?.nivel;
+  return Boolean(RECURSOS_POR_NIVEL[nivel]?.includes(recurso));
+};
+
 /** Preço formatado como "R$ 10". */
 export const precoTexto = (plano) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(plano.preco);

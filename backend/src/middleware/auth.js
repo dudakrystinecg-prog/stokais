@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { temRecurso } from '../config/planos.js';
 
 /**
  * PORTEIRO: confere o "cracha" (token) antes de deixar entrar.
@@ -47,6 +48,18 @@ export const assinaturaAtiva = (req, res, next) => {
     return res.status(402).json({
       erro: 'Seu período de teste terminou. Assine para continuar usando.',
       codigo: 'ASSINATURA_NECESSARIA',
+    });
+  }
+  next();
+};
+
+/** Exige um recurso do plano, depois que o middleware `protegido` carregou o usuário. */
+export const requerRecurso = (recurso) => (req, res, next) => {
+  if (!temRecurso(req.user, recurso)) {
+    return res.status(403).json({
+      erro: 'Este recurso não está incluído no seu plano atual.',
+      codigo: 'RECURSO_DO_PLANO',
+      recurso,
     });
   }
   next();
