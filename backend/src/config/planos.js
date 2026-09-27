@@ -12,7 +12,7 @@ export const PLANOS = [
   { id: 'gratis', nome: 'Grátis', preco: 0, limites: { produtos: 5, imagens: false } },
   { id: 'essencial', nome: 'Essencial', preco: 10, limites: { produtos: 100, imagens: true } },
   { id: 'profissional', nome: 'Profissional', preco: 29, limites: { produtos: null, imagens: true } },
-  { id: 'crescer', nome: 'Crescer', preco: 49.9, limites: { produtos: null, imagens: true } },
+  { id: 'crescer', nome: 'Empresa', preco: 79, limites: { produtos: null, imagens: true } },
 ];
 
 /** Nível necessário para participar do programa Parceiro. */

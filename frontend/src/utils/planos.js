@@ -73,14 +73,17 @@ export const PLANOS = [
   },
   {
     id: 'crescer',
-    nome: 'Crescer',
-    preco: 49.9,
-    resumo: 'Para quem tem uma operação em ritmo forte e quer atenção mais próxima.',
-    paraQuem: 'Quero escalar',
+    nome: 'Empresa',
+    preco: 79,
+    resumo: 'Para empresas que precisam de escala, autonomia e atendimento próximo.',
+    paraQuem: 'Tenho operação maior',
     limites: { produtos: null },
     recursos: [
       'Tudo do Profissional, mais:',
+      'Produtos e fotos ilimitados',
       'Atendimento prioritário',
+      'Ajuda para importar e organizar o catálogo',
+      'Exportação completa dos seus dados',
       'Acesso antecipado às próximas ferramentas',
       'Canal direto para sugerir melhorias',
       'Acompanhamento mais próximo na organização da loja',
@@ -91,6 +94,7 @@ export const PLANOS = [
 /** Linhas da tabela de comparação da landing. */
 export const COMPARACAO = [
   { recurso: 'Produtos cadastrados', gratis: 'Até 5', essencial: 'Até 100', profissional: 'Ilimitados', crescer: 'Ilimitados' },
+  { recurso: 'Fotos ativas', gratis: 'Não inclui', essencial: 'Incluídas', profissional: 'Incluídas', crescer: 'Ilimitadas' },
   { recurso: 'Fotos de produto', gratis: false, essencial: true, profissional: true, crescer: true },
   { recurso: 'Vendas registradas', gratis: 'Ilimitadas', essencial: 'Ilimitadas', profissional: 'Ilimitadas', crescer: 'Ilimitadas' },
   { recurso: 'Lucro automático por venda', gratis: true, essencial: true, profissional: true, crescer: true },
