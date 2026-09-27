@@ -69,10 +69,10 @@ router.post('/produtos/:id/movimentar', protegido, assinaturaAtiva, produtos.mov
 
 // --- Clientes ---
 router.get('/clientes', protegido, assinaturaAtiva, clientes.listarClientes);
-router.post('/clientes', protegido, assinaturaAtiva, clientes.criarCliente);
+router.post('/clientes', protegido, assinaturaAtiva, requerRecurso('organizacao'), clientes.criarCliente);
 router.get('/clientes/:id', protegido, assinaturaAtiva, clientes.buscarCliente);
-router.put('/clientes/:id', protegido, assinaturaAtiva, clientes.atualizarCliente);
-router.delete('/clientes/:id', protegido, assinaturaAtiva, clientes.excluirCliente);
+router.put('/clientes/:id', protegido, assinaturaAtiva, requerRecurso('organizacao'), clientes.atualizarCliente);
+router.delete('/clientes/:id', protegido, assinaturaAtiva, requerRecurso('organizacao'), clientes.excluirCliente);
 
 // --- Cadastros auxiliares: categorias, fornecedores, canais e pagamentos ---
 router.get('/cadastros', protegido, assinaturaAtiva, cadastros.listarCadastros);
