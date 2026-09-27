@@ -2963,10 +2963,12 @@
 }
 .bloqueio-plano h1 { margin: 8px 0; font-size: var(--texto-xl); }
 .bloqueio-plano .btn { margin-top: 18px; }
+.filtros-admin { display: grid; grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
 @media (max-width: 520px) {
   .bloqueio-plano { padding: 22px; gap: 14px; }
   .bloqueio-plano-icone { width: 38px; height: 38px; border-radius: 12px; }
   .bloqueio-plano h1 { font-size: var(--texto-lg); }
+  .filtros-admin { grid-template-columns: 1fr; }
 }
 
 /* ===== CADASTROS AUXILIARES ===== */

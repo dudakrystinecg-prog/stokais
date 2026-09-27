@@ -1,5 +1,6 @@
 import User from '../models/User.js';
 import Product from '../models/Product.js';
+import SubscriptionPayment from '../models/SubscriptionPayment.js';
 import { usuarioPublico } from '../utils/helpers.js';
 import { ehNivelValido } from '../config/planos.js';
 import { formatarCNPJ } from '../utils/documentos.js';
@@ -117,6 +118,33 @@ export const resumoGeral = async (req, res, next) => {
         Number(process.env.LIMITE_USUARIOS_PIONEIROS || 100) - totalUsuarios
       ),
       porPlano,
+    });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/** GET /api/admin/pagamentos - últimos pagamentos, sem dados sensíveis do checkout. */
+export const listarPagamentos = async (req, res, next) => {
+  try {
+    const pagamentos = await SubscriptionPayment.find()
+      .sort('-createdAt')
+      .limit(100)
+      .populate('usuario', 'nome email loja.nome')
+      .lean();
+    res.json({
+      pagamentos: pagamentos.map((p) => ({
+        id: p._id,
+        plano: p.plano,
+        periodo: p.periodo,
+        meses: p.meses,
+        valor: p.valor,
+        status: p.status,
+        criadoEm: p.createdAt,
+        aprovadoEm: p.aprovadoEm || null,
+        acessoAte: p.acessoAte || null,
+        usuario: p.usuario ? { nome: p.usuario.nome, email: p.usuario.email, loja: p.usuario.loja?.nome || '' } : null,
+      })),
     });
   } catch (erro) {
     next(erro);

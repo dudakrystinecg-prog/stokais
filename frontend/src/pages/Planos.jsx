@@ -38,6 +38,7 @@ export default function Planos() {
   const [erro, setErro] = useState('');
   const [planoEscolhido, setPlanoEscolhido] = useState(null);
   const [pagando, setPagando] = useState(false);
+  const [pagamentos, setPagamentos] = useState([]);
   const retornoPagamento = new URLSearchParams(window.location.search).get('pagamento');
   const precisaRenovar = new URLSearchParams(window.location.search).get('renovar') === '1';
 
@@ -54,6 +55,10 @@ export default function Planos() {
       })
       .then(({ data }) => setTotalProdutos(data.resumo?.totalProdutos ?? 0))
       .catch((e) => setErro(lerErro(e)));
+  }, []);
+
+  useEffect(() => {
+    api.get('/pagamentos/meus').then(({ data }) => setPagamentos(data.pagamentos || [])).catch(() => {});
   }, []);
 
   const plano = usuario?.plano || {};
@@ -167,6 +172,27 @@ export default function Planos() {
           )}
         </div>
       </section>
+
+      {pagamentos.length > 0 && (
+        <section className="cartao" style={{ marginTop: 14 }}>
+          <h2 className="titulo-secao">Histórico de pagamentos</h2>
+          <div className="tabela-rolavel">
+            <table className="tabela">
+              <thead><tr><th>Plano</th><th>Período</th><th>Valor</th><th>Status</th><th>Data</th><th>Acesso até</th></tr></thead>
+              <tbody>{pagamentos.map((pagamento) => (
+                <tr key={pagamento._id}>
+                  <td>{PLANOS.find((item) => item.id === pagamento.plano)?.nome || pagamento.plano}</td>
+                  <td>{pagamento.meses} {pagamento.meses === 1 ? 'mês' : 'meses'}</td>
+                  <td>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(pagamento.valor)}</td>
+                  <td><span className={`etiqueta ${pagamento.status === 'aprovado' ? 'etiqueta-lucro' : pagamento.status === 'recusado' || pagamento.status === 'cancelado' ? 'etiqueta-negativo' : 'etiqueta-primaria'}`}>{pagamento.status}</span></td>
+                  <td>{new Date(pagamento.createdAt).toLocaleDateString('pt-BR')}</td>
+                  <td>{pagamento.acessoAte ? new Date(pagamento.acessoAte).toLocaleDateString('pt-BR') : '—'}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* ---------- Os planos ---------- */}
       <h2 className="titulo-bloco" style={{ marginTop: 22 }}>

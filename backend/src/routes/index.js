@@ -139,5 +139,6 @@ router.put('/admin/usuarios/:id/plano', protegido, somenteAdmin, admin.alterarPl
 router.get('/admin/parceiros', protegido, somenteAdmin, admin.listarParceiros);
 router.put('/admin/parceiros/:id', protegido, somenteAdmin, admin.atualizarParceiro);
 router.get('/admin/resumo', protegido, somenteAdmin, admin.resumoGeral);
+router.get('/admin/pagamentos', protegido, somenteAdmin, admin.listarPagamentos);
 
 export default router;

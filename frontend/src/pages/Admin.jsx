@@ -31,17 +31,23 @@ const nomeDoNivel = (nivel) => PLANOS.find((p) => p.id === nivel)?.nome || 'Esse
 export default function Admin() {
   const [usuarios, setUsuarios] = useState([]);
   const [parceiros, setParceiros] = useState([]);
+  const [pagamentos, setPagamentos] = useState([]);
   const [resumo, setResumo] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
+  const [busca, setBusca] = useState('');
+  const [filtroTipo, setFiltroTipo] = useState('todos');
+  const [filtroNivel, setFiltroNivel] = useState('todos');
+  const [filtroVencimento, setFiltroVencimento] = useState('todos');
 
   const carregar = () => {
-    Promise.all([api.get('/admin/usuarios'), api.get('/admin/resumo'), api.get('/admin/parceiros')])
-      .then(([u, r, p]) => {
+    Promise.all([api.get('/admin/usuarios'), api.get('/admin/resumo'), api.get('/admin/parceiros'), api.get('/admin/pagamentos')])
+      .then(([u, r, p, pagamentosResposta]) => {
         setUsuarios(u.data.usuarios);
         setResumo(r.data);
         setParceiros(p.data.parceiros);
+        setPagamentos(pagamentosResposta.data.pagamentos || []);
       })
       .catch((e) => setErro(lerErro(e)))
       .finally(() => setCarregando(false));
@@ -75,6 +81,22 @@ export default function Admin() {
   };
 
   if (carregando) return <Carregando texto="Carregando painel admin..." />;
+
+  const hoje = new Date();
+  const emSeteDias = new Date(hoje.getTime() + 7 * 86400000);
+  const usuariosFiltrados = usuarios.filter((u) => {
+    const texto = `${u.nome} ${u.email} ${u.loja?.nome || ''}`.toLowerCase();
+    if (busca && !texto.includes(busca.toLowerCase())) return false;
+    if (filtroTipo !== 'todos' && u.plano?.tipo !== filtroTipo) return false;
+    if (filtroNivel !== 'todos' && u.plano?.nivel !== filtroNivel) return false;
+    if (filtroVencimento === 'todos' || u.plano?.tipo === 'vitalicio') return filtroVencimento === 'todos';
+    const data = u.plano?.pagoAte || u.plano?.fimTeste;
+    if (!data) return filtroVencimento !== 'vencidos';
+    const vencimento = new Date(data);
+    if (filtroVencimento === 'vencidos') return vencimento < hoje;
+    if (filtroVencimento === 'vence7') return vencimento >= hoje && vencimento <= emSeteDias;
+    return true;
+  });
 
   return (
     <>
@@ -186,7 +208,13 @@ export default function Admin() {
 
       {/* USUÁRIOS */}
       <section className="cartao" style={{ marginTop: 14 }}>
-        <h2 className="titulo-secao">Usuários</h2>
+        <h2 className="titulo-secao">Usuários <span className="etiqueta">{usuariosFiltrados.length}</span></h2>
+        <div className="filtros-admin">
+          <input className="campo" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, loja ou e-mail" />
+          <select className="campo" value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)}><option value="todos">Todos os acessos</option><option value="teste">Em teste</option><option value="gratuito">Grátis</option><option value="ativo">Pagantes</option><option value="vitalicio">Vitalícios</option></select>
+          <select className="campo" value={filtroNivel} onChange={(e) => setFiltroNivel(e.target.value)}><option value="todos">Todos os planos</option>{PLANOS.map((plano) => <option key={plano.id} value={plano.id}>{plano.nome}</option>)}</select>
+          <select className="campo" value={filtroVencimento} onChange={(e) => setFiltroVencimento(e.target.value)}><option value="todos">Qualquer vencimento</option><option value="vence7">Vence em 7 dias</option><option value="vencidos">Vencidos</option></select>
+        </div>
 
         <div className="tabela-rolavel">
           <table className="tabela">
@@ -202,7 +230,7 @@ export default function Admin() {
               </tr>
             </thead>
             <tbody>
-              {usuarios.map((u) => (
+              {usuariosFiltrados.map((u) => (
                 <tr key={u.id}>
                   <td>{u.plano?.numeroUsuario ?? '-'}</td>
                   <td>
@@ -247,6 +275,11 @@ export default function Admin() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="cartao" style={{ marginTop: 14 }}>
+        <h2 className="titulo-secao">Últimos pagamentos</h2>
+        {pagamentos.length === 0 ? <p className="texto-suave">Nenhum pagamento registrado ainda.</p> : <div className="tabela-rolavel"><table className="tabela"><thead><tr><th>Usuária</th><th>Plano</th><th>Valor</th><th>Status</th><th>Data</th><th>Acesso até</th></tr></thead><tbody>{pagamentos.map((p) => <tr key={p.id}><td>{p.usuario?.nome || 'Usuária removida'}<br /><small className="texto-suave">{p.usuario?.email || ''}</small></td><td>{nomeDoNivel(p.plano)}</td><td>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.valor)}</td><td><span className={`etiqueta ${p.status === 'aprovado' ? 'etiqueta-lucro' : p.status === 'recusado' || p.status === 'cancelado' ? 'etiqueta-negativo' : 'etiqueta-primaria'}`}>{p.status}</span></td><td>{new Date(p.criadoEm).toLocaleDateString('pt-BR')}</td><td>{p.acessoAte ? new Date(p.acessoAte).toLocaleDateString('pt-BR') : '—'}</td></tr>)}</tbody></table></div>}
       </section>
     </>
   );
