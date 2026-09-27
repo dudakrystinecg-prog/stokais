@@ -21,6 +21,7 @@ import * as financeiro from '../controllers/financeController.js';
 import * as pedidos from '../controllers/orderController.js';
 import * as cadastros from '../controllers/registryController.js';
 import * as compras from '../controllers/purchaseController.js';
+import * as pagamentos from '../controllers/paymentController.js';
 import { limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores } from '../middleware/limites.js';
 
 const router = express.Router();
@@ -30,6 +31,7 @@ const router = express.Router();
    ============================================================ */
 router.post('/auth/cadastrar', limiteCadastro, auth.cadastrar);
 router.post('/auth/login', limiteLogin, auth.login);
+router.post('/pagamentos/webhook', pagamentos.receberWebhook);
 router.get('/publico/cadastro', publico.situacaoDoCadastro);
 router.get('/publico/catalogo/:slug', publico.catalogoPublico);
 router.get('/publico/catalogo/:slug/meta', publico.metaTagsCatalogo);
@@ -45,6 +47,8 @@ router.put('/auth/perfil', protegido, auth.atualizarPerfil);
 router.post('/auth/perfil/capa', protegido, uploadCapaCatalogo.single('capa'), auth.atualizarCapaCatalogo);
 router.delete('/auth/perfil/capa', protegido, auth.removerCapaCatalogo);
 router.put('/auth/senha', protegido, limiteTrocaSenha, auth.trocarSenha);
+router.post('/pagamentos/checkout', protegido, pagamentos.criarCheckout);
+router.get('/pagamentos/meus', protegido, pagamentos.meusPagamentos);
 
 // --- Produtos (o upload.single('foto') recebe a imagem enviada) ---
 router.get('/produtos', protegido, assinaturaAtiva, produtos.listarProdutos);

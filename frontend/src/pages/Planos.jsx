@@ -5,6 +5,7 @@ import { mesAtual, inicioDoMes, fimDoMes } from '../utils/datas.js';
 import { PLANOS, TESTE_DIAS, precoTexto } from '../utils/planos.js';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
+import Modal from '../components/Modal.jsx';
 
 /* ==========================================================
    TELA DE PLANOS (dentro do app)
@@ -35,6 +36,10 @@ export default function Planos() {
   const { usuario } = useAuth();
   const [totalProdutos, setTotalProdutos] = useState(null);
   const [erro, setErro] = useState('');
+  const [planoEscolhido, setPlanoEscolhido] = useState(null);
+  const [pagando, setPagando] = useState(false);
+  const retornoPagamento = new URLSearchParams(window.location.search).get('pagamento');
+  const precisaRenovar = new URLSearchParams(window.location.search).get('renovar') === '1';
 
   /* Busca quantos produtos já existem, para mostrar o uso do limite. */
   useEffect(() => {
@@ -67,6 +72,19 @@ export default function Planos() {
       : 0;
   const estourouProdutos = limiteProdutos != null && totalProdutos >= limiteProdutos;
 
+  const iniciarCheckout = async (periodo) => {
+    if (!planoEscolhido) return;
+    setErro('');
+    setPagando(true);
+    try {
+      const { data } = await api.post('/pagamentos/checkout', { plano: planoEscolhido.id, periodo });
+      window.location.assign(data.checkoutUrl);
+    } catch (e) {
+      setErro(lerErro(e));
+      setPagando(false);
+    }
+  };
+
   return (
     <>
       <div className="cabecalho-pagina">
@@ -77,6 +95,10 @@ export default function Planos() {
       </div>
 
       <Aviso tipo="erro">{erro}</Aviso>
+      {precisaRenovar && <Aviso tipo="erro">Seu acesso pago venceu. Escolha um plano para renovar e continuar usando.</Aviso>}
+      {retornoPagamento === 'sucesso' && <Aviso tipo="sucesso">Pagamento recebido. Assim que o Mercado Pago confirmar, seu acesso será liberado automaticamente.</Aviso>}
+      {retornoPagamento === 'pendente' && <Aviso tipo="info">Seu pagamento está pendente. Assim que for aprovado, seu acesso será liberado automaticamente.</Aviso>}
+      {retornoPagamento === 'falhou' && <Aviso tipo="erro">O pagamento não foi concluído. Você pode tentar novamente.</Aviso>}
 
       {/* ---------- Situação atual ---------- */}
       <section className="cartao">
@@ -193,18 +215,32 @@ export default function Planos() {
                 })}
               </ul>
 
-              <button className="btn btn-secundario btn-bloco" disabled>
-                {ehAtual ? 'Seu plano atual' : p.id === 'gratis' ? 'Começar grátis' : 'Assinar — em breve'}
+              <button
+                className={`btn btn-bloco ${p.destaque ? 'btn-primario' : 'btn-secundario'}`}
+                disabled={ehAtual || p.id === 'gratis' || tipo === 'vitalicio'}
+                onClick={() => setPlanoEscolhido(p)}
+              >
+                {ehAtual ? 'Seu plano atual' : p.id === 'gratis' ? 'Plano grátis' : tipo === 'vitalicio' ? 'Acesso vitalício ativo' : 'Escolher plano'}
               </button>
             </div>
           );
         })}
       </div>
 
-      <p className="texto-suave" style={{ marginTop: 18, fontSize: 'var(--texto-sm)' }}>
-        A cobrança ainda não está ativa. Durante essa fase o acesso é liberado manualmente — nada
-        será cobrado de você sem aviso.
-      </p>
+      <Modal titulo={planoEscolhido ? `Assinar ${planoEscolhido.nome}` : 'Assinar plano'} aberto={Boolean(planoEscolhido)} aoFechar={() => !pagando && setPlanoEscolhido(null)}>
+        {planoEscolhido && <div className="modal-formulario">
+          <p className="texto-suave">Escolha o período. O pagamento é único; não existe renovação automática.</p>
+          <button className="btn btn-primario btn-bloco" disabled={pagando} onClick={() => iniciarCheckout('mensal')}>
+            {pagando ? 'Abrindo pagamento...' : `1 mês por ${precoTexto(planoEscolhido)}`}
+          </button>
+          {planoEscolhido.trimestral && (
+            <button className="btn btn-secundario btn-bloco" disabled={pagando} onClick={() => iniciarCheckout('trimestral')}>
+              3 meses por {precoTexto({ preco: planoEscolhido.trimestral })} · economize 15% ou mais
+            </button>
+          )}
+          <p className="texto-suave" style={{ fontSize: 'var(--texto-sm)', marginTop: 12 }}>Pix, cartão de crédito e débito são escolhidos no checkout seguro do Mercado Pago.</p>
+        </div>}
+      </Modal>
     </>
   );
 }

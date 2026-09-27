@@ -37,6 +37,9 @@ api.interceptors.response.use(
         window.location.href = '/entrar';
       }
     }
+    if (erro.response?.status === 402 && !window.location.pathname.startsWith('/planos')) {
+      window.location.href = '/planos?renovar=1';
+    }
     return Promise.reject(erro);
   }
 );

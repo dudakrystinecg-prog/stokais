@@ -33,8 +33,11 @@ export const alterarPlano = async (req, res, next) => {
     if (diasExtras) {
       const agora = new Date();
       const base =
-        usuario.plano.fimTeste && usuario.plano.fimTeste > agora ? usuario.plano.fimTeste : agora;
-      usuario.plano.fimTeste = new Date(base.getTime() + Number(diasExtras) * 24 * 60 * 60 * 1000);
+        usuario.plano.pagoAte && usuario.plano.pagoAte > agora ? usuario.plano.pagoAte : agora;
+      if (usuario.plano.tipo !== 'vitalicio') {
+        usuario.plano.tipo = 'ativo';
+        usuario.plano.pagoAte = new Date(base.getTime() + Number(diasExtras) * 24 * 60 * 60 * 1000);
+      }
     }
 
     await usuario.save();

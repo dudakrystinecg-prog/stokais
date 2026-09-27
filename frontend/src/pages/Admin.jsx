@@ -8,12 +8,14 @@ import { PLANOS } from '../utils/planos.js';
 
 const ROTULO_PLANO = {
   teste: 'Em teste',
+  gratuito: 'Grátis',
   ativo: 'Pagante',
   vitalicio: 'Grátis vitalício',
   expirado: 'Expirado',
 };
 const ESTILO_PLANO = {
   teste: 'etiqueta-primaria',
+  gratuito: '',
   ativo: 'etiqueta-lucro',
   vitalicio: 'etiqueta-lucro',
   expirado: 'etiqueta-negativo',
@@ -194,6 +196,7 @@ export default function Admin() {
                 <th>Nome</th>
                 <th>Plano</th>
                 <th>Nível</th>
+                <th>Vence em</th>
                 <th>Indic.</th>
                 <th>Ações</th>
               </tr>
@@ -217,6 +220,7 @@ export default function Admin() {
                       {nomeDoNivel(u.plano?.nivel)}
                     </span>
                   </td>
+                  <td>{u.plano?.tipo === 'vitalicio' ? 'Nunca' : u.plano?.pagoAte ? new Date(u.plano.pagoAte).toLocaleDateString('pt-BR') : u.plano?.fimTeste ? new Date(u.plano.fimTeste).toLocaleDateString('pt-BR') : '—'}</td>
                   <td>{u.totalIndicacoes || 0}</td>
                   <td>
                     <div className="acoes-tabela">
@@ -233,7 +237,7 @@ export default function Admin() {
                       <button className="btn btn-sucesso btn-pequeno" onClick={() => alterarPlano(u.id, { tipo: 'vitalicio' })}>
                         Grátis vitalício
                       </button>
-                      <button className="btn btn-secundario btn-pequeno" onClick={() => alterarPlano(u.id, { tipo: 'teste', diasExtras: 30 })}>
+                      <button className="btn btn-secundario btn-pequeno" onClick={() => alterarPlano(u.id, { diasExtras: 30 })}>
                         +30 dias
                       </button>
                     </div>

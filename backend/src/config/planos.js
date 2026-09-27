@@ -31,3 +31,11 @@ export const limiteProdutosDoUsuario = (usuario) => {
 
 export const podeEnviarImagens = (usuario) =>
   usuario?.plano?.tipo === 'teste' || Boolean(acharPlano(usuario?.plano?.nivel).limites.imagens);
+
+export const opcaoDeCobranca = (nivel, periodo = 'mensal') => {
+  const plano = acharPlano(nivel);
+  if (plano.id === 'gratis') return null;
+  if (periodo === 'trimestral' && plano.trimestral) return { plano, valor: plano.trimestral, meses: 3, periodo };
+  if (periodo === 'mensal') return { plano, valor: plano.preco, meses: 1, periodo };
+  return null;
+};
