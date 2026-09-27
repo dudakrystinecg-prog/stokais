@@ -8,6 +8,7 @@ import { plural } from '../utils/texto.js';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
 import CompartilharCatalogo from '../components/CompartilharCatalogo.jsx';
+import { temRecursoDoPlano } from '../utils/planos.js';
 
 /**
  * SELETOR DA COR DE DESTAQUE
@@ -107,6 +108,7 @@ function SeletorCor({ valor, aoMudar, nomeLoja }) {
 /** PERFIL DA LOJA + link do catálogo + PDF */
 export default function Perfil() {
   const { usuario, atualizarUsuario } = useAuth();
+  const podeUsarCatalogo = temRecursoDoPlano(usuario, 'catalogo');
 
   const [form, setForm] = useState({
     nome: usuario?.nome || '',
@@ -251,11 +253,13 @@ export default function Perfil() {
       <Aviso tipo="erro">{erro}</Aviso>
       <Aviso tipo="sucesso">{sucesso}</Aviso>
 
+      {!podeUsarCatalogo && <Aviso tipo="info">O catálogo online, PDF e personalização visual ficam disponíveis a partir do plano Essencial. Seus dados da loja continuam salvos para quando fizer upgrade.</Aviso>}
+
       {/* ---------- COMPARTILHAR O CATÁLOGO ---------- */}
-      <CompartilharCatalogo aoBaixarPdf={baixarPdf} gerandoPdf={gerandoPdf} />
+      {podeUsarCatalogo && <CompartilharCatalogo aoBaixarPdf={baixarPdf} gerandoPdf={gerandoPdf} />}
 
       {/* ---------- DESEMPENHO DO CATÁLOGO ---------- */}
-      {analytics && (analytics.visitas30 > 0 || analytics.pedidos30 > 0) && (
+      {podeUsarCatalogo && analytics && (analytics.visitas30 > 0 || analytics.pedidos30 > 0) && (
         <section className="cartao" style={{ marginTop: 14 }}>
           <h2 className="titulo-secao">
             <Icone nome="grafico" /> Desempenho do catálogo
@@ -391,7 +395,7 @@ export default function Perfil() {
           </div>
 
           <label className="caixa-marcar">
-            <input type="checkbox" checked={form.catalogoAtivo} onChange={mudar('catalogoAtivo')} />
+            <input type="checkbox" checked={podeUsarCatalogo && form.catalogoAtivo} onChange={mudar('catalogoAtivo')} disabled={!podeUsarCatalogo} />
             <span>Catálogo público ativo</span>
           </label>
 

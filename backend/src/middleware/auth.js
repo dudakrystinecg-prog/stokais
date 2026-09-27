@@ -24,6 +24,7 @@ export const protegido = async (req, res, next) => {
     if (usuario.plano?.tipo === 'teste' && usuario.plano.fimTeste && usuario.plano.fimTeste <= new Date()) {
       usuario.plano.tipo = 'gratuito';
       usuario.plano.nivel = 'gratis';
+      usuario.catalogoAtivo = false;
       await usuario.save();
     }
 

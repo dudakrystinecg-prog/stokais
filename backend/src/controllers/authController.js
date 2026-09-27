@@ -3,7 +3,7 @@ import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 import { gerarToken, gerarCodigo, criarSlug, usuarioPublico } from '../utils/helpers.js';
 import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
 import { situacaoCadastro, conviteValido } from '../config/cadastro.js';
-import { podeEnviarImagens } from '../config/planos.js';
+import { podeEnviarImagens, temRecurso } from '../config/planos.js';
 
 /**
  * CADASTRO (funcionalidade 1)
@@ -168,7 +168,7 @@ export const atualizarCapaCatalogo = async (req, res, next) => {
   let novaCapa;
   try {
     if (!req.file) return res.status(400).json({ erro: 'Escolha uma imagem para a capa.' });
-    if (!podeEnviarImagens(req.user)) return res.status(403).json({ erro: 'O plano Grátis não inclui imagens para o catálogo.' });
+    if (!podeEnviarImagens(req.user) || !temRecurso(req.user, 'catalogo')) return res.status(403).json({ erro: 'A capa do catálogo está disponível a partir do plano Essencial.' });
     novaCapa = await salvarImagem(req.file.buffer, 'capas');
     const usuario = await User.findById(req.user._id).select('+loja.capaId');
     const capaAnterior = { id: usuario.loja.capaId, url: usuario.loja.capaUrl };

@@ -6,6 +6,7 @@ import CatalogStat from '../models/CatalogStat.js';
 import Order from '../models/Order.js';
 import { montarMetaTags, imagemDoCatalogo } from '../utils/metaCatalogo.js';
 import { montarItensPedido, validarEntradaPedido } from '../utils/pedidoCatalogo.js';
+import { temRecurso } from '../config/planos.js';
 
 /** Dia de hoje no horário de Brasília (UTC-3), como 'AAAA-MM-DD'. */
 export const diaBRT = (quando = Date.now()) => new Date(quando - 3 * 3600 * 1000).toISOString().slice(0, 10);
@@ -22,7 +23,7 @@ export const catalogoPublico = async (req, res, next) => {
   try {
     const dono = await User.findOne({ slug: req.params.slug });
 
-    if (!dono || !dono.catalogoAtivo) {
+    if (!dono || !dono.catalogoAtivo || !temRecurso(dono, 'catalogo')) {
       return res.status(404).json({ erro: 'Catálogo não encontrado ou desativado.' });
     }
 
@@ -102,8 +103,8 @@ export const imagemPreviaCatalogo = async (req, res, next) => {
 
 /** Acha o dono do catálogo pelo slug (loja ativa). Devolve o id ou null. */
 const donoDoCatalogo = async (slug) => {
-  const dono = await User.findOne({ slug, catalogoAtivo: true }).select('_id').lean();
-  return dono?._id || null;
+  const dono = await User.findOne({ slug, catalogoAtivo: true }).select('_id plano').lean();
+  return dono && temRecurso(dono, 'catalogo') ? dono._id : null;
 };
 
 /**

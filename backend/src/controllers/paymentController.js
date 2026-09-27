@@ -86,6 +86,7 @@ export const receberWebhook = async (req, res, next) => {
         usuario.plano.tipo = 'ativo';
         usuario.plano.nivel = pagamento.plano;
         usuario.plano.pagoAte = adicionarMeses(base, pagamento.meses);
+        usuario.catalogoAtivo = true;
         await usuario.save();
         pagamento.acessoAte = usuario.plano.pagoAte;
       }

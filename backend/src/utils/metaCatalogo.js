@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import User from '../models/User.js';
+import { temRecurso } from '../config/planos.js';
 import Product from '../models/Product.js';
 import { lerImagem } from './armazenamento.js';
 
@@ -45,7 +46,7 @@ const encurtar = (texto, max) => {
  */
 export const dadosDoCatalogo = async (slug) => {
   const dono = await User.findOne({ slug, catalogoAtivo: true }).lean();
-  if (!dono) return null;
+  if (!dono || !temRecurso(dono, 'catalogo')) return null;
 
   const filtro = { dono: dono._id, visivelNoCatalogo: true, quantidadeEstoque: { $gt: 0 } };
   const [total, capa] = await Promise.all([
