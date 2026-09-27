@@ -39,11 +39,14 @@ export const podeEnviarImagens = (usuario) =>
 
 export const temRecurso = (usuario, recurso) => {
   if (usuario?.plano?.tipo === 'teste' || usuario?.plano?.tipo === 'vitalicio') return true;
+  if (usuario?.plano?.tipo === 'gratuito') return RECURSOS_POR_NIVEL.gratis.includes(recurso);
+  if (usuario?.plano?.tipo !== 'ativo') return false;
   const nivel = usuario?.plano?.nivel === 'crescer' ? 'plus' : usuario?.plano?.nivel;
   return Boolean(RECURSOS_POR_NIVEL[nivel]?.includes(recurso));
 };
 
 export const opcaoDeCobranca = (nivel, periodo = 'mensal') => {
+  if (!ehNivelValido(nivel)) return null;
   const plano = acharPlano(nivel);
   if (plano.id === 'gratis') return null;
   if (periodo === 'trimestral' && plano.trimestral) return { plano, valor: plano.trimestral, meses: 3, periodo };
