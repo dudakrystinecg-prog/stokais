@@ -529,7 +529,7 @@ export default function Landing() {
                 className={`lp-plano ${plano.destaque ? 'lp-plano-destaque' : ''}`}
                 key={plano.id}
               >
-                {plano.destaque && <span className="lp-plano-selo">Mais escolhido</span>}
+                {plano.destaque && <span className="lp-plano-selo">Mais recomendado</span>}
                 {!plano.destaque && plano.promocional && <span className="lp-plano-selo">Preço de lançamento</span>}
                 <h3 className="lp-plano-nome">{plano.nome}</h3>
                 <p className="lp-plano-resumo">{plano.resumo}</p>
@@ -538,9 +538,11 @@ export default function Landing() {
                   <b>{precoTexto(plano)}</b>
                   <span>/mês</span>
                 </div>
-                {plano.trimestral && (
-                  <p className="oferta-trimestral"><b>3 meses por {precoTexto({ preco: plano.trimestral })}</b><span>15% ou mais de desconto</span></p>
-                )}
+                <div className="lp-plano-oferta-slot">
+                  {plano.trimestral && (
+                    <p className="oferta-trimestral"><b>3 meses por {precoTexto({ preco: plano.trimestral })}</b><span>15% ou mais de desconto</span></p>
+                  )}
+                </div>
                 <ul className="lp-plano-lista">
                   {plano.recursos.map((r) => {
                     const ehIntro = r.endsWith(':');

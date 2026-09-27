@@ -209,7 +209,7 @@ export default function Planos() {
             >
               {ehAtual && <span className="plano-selo">Plano atual</span>}
               {!ehAtual && p.destaque && (
-                <span className="plano-selo plano-selo-alto">Mais completo</span>
+                <span className="plano-selo plano-selo-alto">Mais recomendado</span>
               )}
               {!ehAtual && !p.destaque && p.promocional && (
                 <span className="plano-selo plano-selo-alto">Preço de lançamento</span>
@@ -223,9 +223,11 @@ export default function Planos() {
                 <b>{precoTexto(p)}</b>
                 <span>/mês</span>
               </div>
-              {p.trimestral && (
-                <p className="oferta-trimestral"><b>3 meses por {precoTexto({ preco: p.trimestral })}</b><span>15% ou mais de desconto</span></p>
-              )}
+              <div className="plano-oferta-slot">
+                {p.trimestral && (
+                  <p className="oferta-trimestral"><b>3 meses por {precoTexto({ preco: p.trimestral })}</b><span>15% ou mais de desconto</span></p>
+                )}
+              </div>
 
               <ul className="plano-cartao-lista">
                 {p.recursos.map((r) => {

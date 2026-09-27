@@ -614,14 +614,17 @@
 /* ---------------- Planos ---------------- */
 .lp-planos-grade {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  grid-template-columns: minmax(0, 1fr); /* celular: uma coluna */
   gap: 18px;
-  max-width: 760px;
+  max-width: 420px;
   margin: 0 auto 48px;
+}
+@media (min-width: 640px) {
+  .lp-planos-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; } /* tablet: duas colunas */
 }
 @media (min-width: 1080px) {
   .lp-planos-grade {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr)); /* desktop largo: quatro na linha */
     max-width: none;
     gap: 12px;
   }
@@ -630,6 +633,14 @@
   .lp-plano-resumo { min-height: 74px; }
   .lp-plano-preco b { font-size: 31px; }
   .lp-plano-lista li { gap: 7px; font-size: 12px; }
+}
+/* Área de oferta com altura consistente (alinha benefícios e botões). */
+.lp-plano-oferta-slot {
+  min-height: 42px;
+  margin-bottom: 20px;
+}
+.lp-plano-oferta-slot .oferta-trimestral {
+  margin: 0;
 }
 .lp-plano {
   position: relative;
