@@ -25,7 +25,6 @@ const Vendas = lazy(() => import('./pages/Vendas.jsx'));
 const Gastos = lazy(() => import('./pages/Gastos.jsx'));
 const Financeiro = lazy(() => import('./pages/Financeiro.jsx'));
 const Relatorios = lazy(() => import('./pages/Relatorios.jsx'));
-const Galeria = lazy(() => import('./pages/Galeria.jsx'));
 const Comunidade = lazy(() => import('./pages/Comunidade.jsx'));
 const Parceiro = lazy(() => import('./pages/Parceiro.jsx'));
 const Perfil = lazy(() => import('./pages/Perfil.jsx'));
@@ -80,7 +79,7 @@ export default function App() {
               <Route path="/gastos" element={<RecursoDoPlano recurso="organizacao"><Gastos /></RecursoDoPlano>} />
               <Route path="/financeiro" element={<RecursoDoPlano recurso="analises"><Financeiro /></RecursoDoPlano>} />
               <Route path="/relatorios" element={<RecursoDoPlano recurso="analises"><Relatorios /></RecursoDoPlano>} />
-              <Route path="/galeria" element={<Galeria />} />
+              <Route path="/galeria" element={<Navigate to="/produtos" replace />} />
               <Route path="/comunidade" element={<Comunidade />} />
               <Route path="/parceiro" element={<RecursoDoPlano recurso="parceiro"><Parceiro /></RecursoDoPlano>} />
               <Route path="/perfil" element={<Perfil />} />

@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { limiteProdutosDoUsuario, podeEnviarImagens, temRecurso } from '../src/config/planos.js';
+import { PLANOS, acharPlano, ehNivelValido, limiteProdutosDoUsuario, podeEnviarImagens, temRecurso } from '../src/config/planos.js';
+
+test('oferta pública contém somente os quatro planos atuais', () => {
+  assert.deepEqual(PLANOS.map((plano) => plano.id), ['gratis', 'essencial', 'profissional', 'plus']);
+  assert.equal(ehNivelValido('crescer'), false);
+  assert.equal(acharPlano('crescer').id, 'plus');
+});
 
 test('teste libera produtos sem limite, independentemente do nível inicial', () => {
   assert.equal(limiteProdutosDoUsuario({ plano: { tipo: 'teste', nivel: 'essencial' } }), null);

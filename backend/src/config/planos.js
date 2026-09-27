@@ -1,11 +1,7 @@
 /* ==========================================================
    NÍVEIS DE PLANO
-   Estrutura mínima criada no C2 (o catálogo completo e os preços
-   finais entram no Bloco E). O que importa aqui: existe um nível
-   mais alto, e ser Parceiro exige estar nele.
-
-   O pagamento ainda não está ativo — por enquanto o admin marca
-   o nível do usuário à mão (Administração).
+   Fonte de verdade do servidor para preços, limites, cobrança e
+   permissões. O frontend mantém a apresentação correspondente.
    ========================================================== */
 
 export const PLANOS = [

@@ -8,9 +8,8 @@
 
    Mudou aqui, muda nos dois lugares.
 
-   OBSERVAÇÃO: o pagamento ainda NÃO está ativo. Os botões de
-   assinatura ficam como "em breve". Quando a cobrança entrar,
-   é só ligar o botão — o resto já está pronto.
+   O Checkout Pro já usa esta configuração para montar as opções
+   de pagamento mensal e trimestral disponíveis para cada plano.
    ========================================================== */
 
 /** Dias de teste grátis (precisa bater com o .env do servidor). */

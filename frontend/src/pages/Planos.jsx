@@ -13,9 +13,8 @@ import Modal from '../components/Modal.jsx';
    Mostra em que plano a pessoa está, quanto falta do teste
    grátis e quanto ela já usou dos limites.
 
-   O pagamento ainda NÃO está ligado: os botões de assinatura
-   ficam em "em breve". Quando a cobrança entrar, é só trocar
-   o botão — os planos e os limites já vêm de utils/planos.js.
+   O checkout, os planos e os limites vêm da configuração central
+   em utils/planos.js e são confirmados pelo servidor.
    ========================================================== */
 
 const ROTULO_TIPO = {

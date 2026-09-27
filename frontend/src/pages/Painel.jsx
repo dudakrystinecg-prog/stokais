@@ -215,7 +215,6 @@ export default function Painel() {
           <Link to="/produtos?novo=1"><span><Icone nome="mais" /></span><strong>Novo produto</strong></Link>
           <Link to="/produtos"><span><Icone nome="caixa" /></span><strong>Repor estoque</strong></Link>
           <Link to="/gastos"><span><Icone nome="gasto" /></span><strong>Registrar gasto</strong></Link>
-          <Link to="/galeria"><span><Icone nome="imagem" /></span><strong>Criar divulgação</strong></Link>
         </nav>
       </section>
 
