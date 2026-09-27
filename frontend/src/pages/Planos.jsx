@@ -165,6 +165,9 @@ export default function Planos() {
               {!ehAtual && p.destaque && (
                 <span className="plano-selo plano-selo-alto">Mais completo</span>
               )}
+              {!ehAtual && !p.destaque && p.promocional && (
+                <span className="plano-selo plano-selo-alto">Preço de lançamento</span>
+              )}
 
               <h3>{p.nome}</h3>
               <p className="plano-cartao-resumo">{p.resumo}</p>

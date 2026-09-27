@@ -530,6 +530,7 @@ export default function Landing() {
                 key={plano.id}
               >
                 {plano.destaque && <span className="lp-plano-selo">Mais escolhido</span>}
+                {!plano.destaque && plano.promocional && <span className="lp-plano-selo">Preço de lançamento</span>}
                 <h3 className="lp-plano-nome">{plano.nome}</h3>
                 <p className="lp-plano-resumo">{plano.resumo}</p>
                 <div className="lp-plano-preco">
