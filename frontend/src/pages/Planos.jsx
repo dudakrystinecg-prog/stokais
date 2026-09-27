@@ -162,7 +162,7 @@ export default function Planos() {
           {estourouProdutos && (
             <p className="texto-suave" style={{ marginTop: 10, fontSize: 'var(--texto-sm)' }}>
               Você chegou ao limite de produtos do plano {planoDoUsuario.nome}. Nos planos
-              Profissional e Crescer os produtos são ilimitados.
+              Profissional permite até 500 produtos e Plus até 1.500 produtos.
             </p>
           )}
         </div>

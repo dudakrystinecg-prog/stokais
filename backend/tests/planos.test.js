@@ -11,7 +11,7 @@ test('limites ativos respeitam a escala de cada plano', () => {
   assert.equal(limiteProdutosDoUsuario({ plano: { tipo: 'ativo', nivel: 'essencial' } }), 100);
   assert.equal(limiteProdutosDoUsuario({ plano: { tipo: 'ativo', nivel: 'profissional' } }), 500);
   assert.equal(limiteProdutosDoUsuario({ plano: { tipo: 'ativo', nivel: 'plus' } }), 1500);
-  assert.equal(limiteProdutosDoUsuario({ plano: { tipo: 'ativo', nivel: 'crescer' } }), null);
+  assert.equal(limiteProdutosDoUsuario({ plano: { tipo: 'ativo', nivel: 'crescer' } }), 1500);
 });
 
 test('Grátis e teste permitem imagens dentro do limite de produtos', () => {

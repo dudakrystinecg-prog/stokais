@@ -621,7 +621,7 @@
 }
 @media (min-width: 1080px) {
   .lp-planos-grade {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     max-width: none;
     gap: 12px;
   }
