@@ -11,8 +11,8 @@
 export const PLANOS = [
   { id: 'gratis', nome: 'Grátis', preco: 0, limites: { produtos: 5, imagens: true } },
   { id: 'essencial', nome: 'Essencial', preco: 13.9, limites: { produtos: 100, imagens: true } },
-  { id: 'profissional', nome: 'Profissional', preco: 29.9, limites: { produtos: 500, imagens: true } },
-  { id: 'plus', nome: 'Plus', preco: 49.9, limites: { produtos: 1500, imagens: true } },
+  { id: 'profissional', nome: 'Profissional', preco: 29.9, trimestral: 75.9, limites: { produtos: 500, imagens: true } },
+  { id: 'plus', nome: 'Plus', preco: 49.9, trimestral: 127, limites: { produtos: 1500, imagens: true } },
   { id: 'crescer', nome: 'Empresa', preco: 79, precoOriginal: 99, limites: { produtos: null, imagens: true } },
 ];
 

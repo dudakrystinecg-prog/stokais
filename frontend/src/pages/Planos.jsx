@@ -177,6 +177,9 @@ export default function Planos() {
                 <b>{precoTexto(p)}</b>
                 <span>/mês</span>
               </div>
+              {p.trimestral && (
+                <p className="oferta-trimestral"><b>3 meses por {precoTexto({ preco: p.trimestral })}</b><span>15% ou mais de desconto</span></p>
+              )}
 
               <ul className="plano-cartao-lista">
                 {p.recursos.map((r) => {

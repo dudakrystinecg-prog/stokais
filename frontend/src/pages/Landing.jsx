@@ -538,6 +538,9 @@ export default function Landing() {
                   <b>{precoTexto(plano)}</b>
                   <span>/mês</span>
                 </div>
+                {plano.trimestral && (
+                  <p className="oferta-trimestral"><b>3 meses por {precoTexto({ preco: plano.trimestral })}</b><span>15% ou mais de desconto</span></p>
+                )}
                 <ul className="lp-plano-lista">
                   {plano.recursos.map((r) => {
                     const ehIntro = r.endsWith(':');
