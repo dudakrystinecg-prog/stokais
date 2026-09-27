@@ -27,7 +27,7 @@ export const PLANOS = [
     limites: { produtos: 5 },
     recursos: [
       'Até 5 produtos cadastrados',
-      'Sem fotos de produto',
+      'Fotos para os seus produtos',
       'Controle básico de vendas e estoque',
       'Categorias, canais e pagamentos',
       'Painel simplificado',
@@ -112,8 +112,8 @@ export const PLANOS = [
 /** Linhas da tabela de comparação da landing. */
 export const COMPARACAO = [
   { recurso: 'Produtos cadastrados', gratis: 'Até 5', essencial: 'Até 100', profissional: 'Até 500', plus: 'Até 1.500', crescer: 'Ilimitados' },
-  { recurso: 'Fotos ativas', gratis: 'Não inclui', essencial: 'Incluídas', profissional: 'Incluídas', plus: 'Incluídas', crescer: 'Ilimitadas' },
-  { recurso: 'Fotos de produto', gratis: false, essencial: true, profissional: true, plus: true, crescer: true },
+  { recurso: 'Fotos ativas', gratis: 'Incluídas', essencial: 'Incluídas', profissional: 'Incluídas', plus: 'Incluídas', crescer: 'Ilimitadas' },
+  { recurso: 'Fotos de produto', gratis: true, essencial: true, profissional: true, plus: true, crescer: true },
   { recurso: 'Vendas registradas', gratis: 'Ilimitadas', essencial: 'Ilimitadas', profissional: 'Ilimitadas', plus: 'Ilimitadas', crescer: 'Ilimitadas' },
   { recurso: 'Lucro automático por venda', gratis: true, essencial: true, profissional: true, plus: true, crescer: true },
   { recurso: 'Controle de estoque', gratis: true, essencial: true, profissional: true, plus: true, crescer: true },

@@ -14,8 +14,8 @@ test('limites ativos respeitam a escala de cada plano', () => {
   assert.equal(limiteProdutosDoUsuario({ plano: { tipo: 'ativo', nivel: 'crescer' } }), null);
 });
 
-test('Grátis não pode enviar imagens, mas o teste libera essa experiência', () => {
-  assert.equal(podeEnviarImagens({ plano: { tipo: 'gratuito', nivel: 'gratis' } }), false);
+test('Grátis e teste permitem imagens dentro do limite de produtos', () => {
+  assert.equal(podeEnviarImagens({ plano: { tipo: 'gratuito', nivel: 'gratis' } }), true);
   assert.equal(podeEnviarImagens({ plano: { tipo: 'teste', nivel: 'gratis' } }), true);
   assert.equal(podeEnviarImagens({ plano: { tipo: 'ativo', nivel: 'essencial' } }), true);
 });
