@@ -142,8 +142,7 @@ export default function Planos() {
 
         {tipo === 'expirado' && (
           <Aviso tipo="erro">
-            Seu período de teste terminou. Assim que a cobrança estiver disponível, você poderá
-            assinar para continuar usando.
+            Seu acesso pago venceu. Escolha um plano abaixo para renovar e continuar usando.
           </Aviso>
         )}
 

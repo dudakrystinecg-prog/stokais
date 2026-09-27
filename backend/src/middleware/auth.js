@@ -28,6 +28,12 @@ export const protegido = async (req, res, next) => {
       await usuario.save();
     }
 
+    if (usuario.plano?.tipo === 'ativo' && usuario.plano.pagoAte && usuario.plano.pagoAte <= new Date()) {
+      usuario.plano.tipo = 'expirado';
+      usuario.catalogoAtivo = false;
+      await usuario.save();
+    }
+
     req.user = usuario;
     next();
   } catch {
