@@ -173,6 +173,7 @@ export default function Planos() {
               <p className="plano-cartao-resumo">{p.resumo}</p>
 
               <div className="plano-cartao-preco">
+                {p.precoOriginal && <del>{precoTexto({ preco: p.precoOriginal })}</del>}
                 <b>{precoTexto(p)}</b>
                 <span>/mês</span>
               </div>

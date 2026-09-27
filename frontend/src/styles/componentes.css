@@ -2878,6 +2878,11 @@
   letter-spacing: -0.02em;
   line-height: 1;
 }
+.plano-cartao-preco del {
+  color: var(--cor-texto-3);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+}
 .plano-cartao-preco span {
   font-size: var(--texto-sm);
   color: var(--cor-texto-3);

@@ -671,6 +671,11 @@
   letter-spacing: -0.03em;
   line-height: 1;
 }
+.lp-plano-preco del {
+  color: var(--cor-texto-3);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+}
 .lp-plano-preco span {
   font-size: var(--texto-sm);
   color: var(--cor-texto-3);

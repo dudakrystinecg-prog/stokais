@@ -534,6 +534,7 @@ export default function Landing() {
                 <h3 className="lp-plano-nome">{plano.nome}</h3>
                 <p className="lp-plano-resumo">{plano.resumo}</p>
                 <div className="lp-plano-preco">
+                  {plano.precoOriginal && <del>{precoTexto({ preco: plano.precoOriginal })}</del>}
                   <b>{precoTexto(plano)}</b>
                   <span>/mês</span>
                 </div>

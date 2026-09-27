@@ -91,6 +91,8 @@ export const PLANOS = [
     id: 'crescer',
     nome: 'Empresa',
     preco: 79,
+    precoOriginal: 99,
+    promocional: true,
     resumo: 'Para empresas que precisam de escala, autonomia e atendimento próximo.',
     paraQuem: 'Tenho operação maior',
     limites: { produtos: null },
