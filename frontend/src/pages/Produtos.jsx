@@ -327,23 +327,23 @@ export default function Produtos() {
 
   return (
     <>
-      <div className="cabecalho-pagina">
+      <div className="cabecalho-pagina produtos-cabecalho">
         <div>
           <h1>Meus produtos</h1>
           <p>{plural(resumoProdutos?.resumo?.produtosAtivos || 0, 'produto ativo', 'produtos ativos')}</p>
         </div>
-        <div className="cabecalho-acoes">
+        <div className="cabecalho-acoes produtos-acoes-topo">
+          <button className="btn btn-primario produto-acao-principal" onClick={abrirNovo}>
+            <Icone nome="mais" /> Novo produto
+          </button>
           {podeImportar && <button className="btn btn-secundario" onClick={() => setImportAberto(true)} aria-label="Importar produtos de um arquivo CSV">
-            <Icone nome="baixar" /> Importar
+            <Icone nome="subir_arquivo" /> Importar
           </button>}
           {podeImportar && produtos.length > 0 && (
             <button className="btn btn-secundario" onClick={exportarCsv} aria-label="Exportar produtos em CSV">
-              <Icone nome="baixar" /> CSV
+              <Icone nome="baixar" /> Exportar
             </button>
           )}
-          <button className="btn btn-primario" onClick={abrirNovo}>
-            <Icone nome="mais" /> Novo produto
-          </button>
         </div>
       </div>
 

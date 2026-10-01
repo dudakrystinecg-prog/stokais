@@ -205,6 +205,22 @@
   .inicio-catalogo-visual { min-height: 178px; }
   .inicio-acoes nav { grid-template-columns: 1fr 1fr; }
 }
+
+/* Cabeçalho da página de produtos: ação principal primeiro, utilidades ao lado. */
+.produtos-acoes-topo { align-items: center; }
+
+@media (max-width: 560px) {
+  .produtos-cabecalho { display: block; }
+  .produtos-acoes-topo { width: 100%; margin-top: 16px; flex-wrap: nowrap; gap: 7px; }
+  .produtos-acoes-topo .btn { min-width: 0; min-height: 46px; flex: 1 1 0; padding-inline: 9px; font-size: 12px; white-space: nowrap; }
+  .produtos-acoes-topo .produto-acao-principal { flex-grow: 1.35; }
+  .produtos-acoes-topo .icone-svg { width: 18px; height: 18px; margin-right: -2px; }
+}
+
+@media (max-width: 350px) {
+  .produtos-acoes-topo { flex-wrap: wrap; }
+  .produtos-acoes-topo .produto-acao-principal { flex-basis: 100%; }
+}
 @media (max-width: 560px) {
   .inicio-guia { padding: 15px; }
   .inicio-guia-etapas > div { grid-template-columns: 30px minmax(0, 1fr); }
