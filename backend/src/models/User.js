@@ -90,6 +90,10 @@ const userSchema = new mongoose.Schema(
     bonusUpgradeMeses: { type: Number, default: 0 },
 
     isAdmin: { type: Boolean, default: false },
+
+    // Preferência do financeiro: considerar lançamentos manuais marcados como
+    // "impactaLucro" no resultado (lucro). Padrão desligado para não mudar números.
+    incluirLancamentosManuaisNoLucro: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

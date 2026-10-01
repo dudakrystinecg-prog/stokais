@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { rotuloMes, mesAtual, diaDoMes } from '../utils/datas.js';
@@ -8,7 +8,7 @@ import Logo, { MarcaStokais } from './Logo.jsx';
 /**
  * Menu do app.
  * - PRINCIPAIS: ficam sempre visíveis (barra de baixo no celular; topo da lateral no PC).
- * - SECUNDARIOS: no PC aparecem logo abaixo; no celular ficam dentro do botão "Mais".
+ * - GRUPOS: no PC aparecem organizados na lateral; no celular, dentro de "Mais".
  * "texto" = nome completo (PC); "curto" = versão que cabe na barra do celular.
  */
 const PRINCIPAIS = [
@@ -18,17 +18,47 @@ const PRINCIPAIS = [
   { para: '/analises', icone: 'grafico', texto: 'Análises', curto: 'Análises' },
 ];
 
-const SECUNDARIOS = [
-  { para: '/perfil', icone: 'loja', texto: 'Minha loja', curto: 'Loja' },
-  { para: '/cadastros', icone: 'ajustes', texto: 'Cadastros', curto: 'Cadastros' },
-  { para: '/pedidos', icone: 'documento', texto: 'Pedidos', curto: 'Pedidos' },
-  { para: '/clientes', icone: 'cliente', texto: 'Clientes', curto: 'Clientes' },
-  { para: '/relatorios', icone: 'grafico', texto: 'Relatórios', curto: 'Relatórios' },
-  { para: '/gastos', icone: 'gasto', texto: 'Gastos', curto: 'Gastos' },
-  { para: '/financeiro', icone: 'dinheiro', texto: 'Financeiro', curto: 'Caixa' },
-  { para: '/comunidade', icone: 'grupos', texto: 'Comunidade', curto: 'Grupos' },
-  { para: '/parceiro', icone: 'parceiro', texto: 'Parceiro', curto: 'Parceiro' },
-  { para: '/planos', icone: 'raio', texto: 'Planos', curto: 'Planos' },
+const GRUPOS = [
+  {
+    id: 'operacao',
+    titulo: 'Operação',
+    itens: [
+      { para: '/pedidos', icone: 'documento', texto: 'Pedidos' },
+      { para: '/servicos', icone: 'ajustes', texto: 'Serviços e orçamentos' },
+      { para: '/categorias', icone: 'etiqueta', texto: 'Categorias' },
+      { para: '/canais', icone: 'compartilhar', texto: 'Canais de venda' },
+      { para: '/formas-pagamento', icone: 'dinheiro', texto: 'Formas de pagamento' },
+    ],
+  },
+  {
+    id: 'financeiro',
+    titulo: 'Financeiro e dados',
+    itens: [
+      { para: '/financeiro', icone: 'dinheiro', texto: 'Fluxo de caixa' },
+      { para: '/gastos', icone: 'gasto', texto: 'Gastos' },
+      { para: '/relatorios', icone: 'grafico', texto: 'Relatórios' },
+    ],
+  },
+  {
+    id: 'marketing',
+    titulo: 'Catálogo e marketing',
+    itens: [
+      { para: '/catalogos', icone: 'loja', texto: 'Catálogos' },
+      { para: '/comunidade', icone: 'grupos', texto: 'Comunidade' },
+      { para: '/tutoriais', icone: 'documento', texto: 'Tutoriais' },
+      { para: '/parceiro', icone: 'parceiro', texto: 'Indique e ganhe' },
+    ],
+  },
+  {
+    id: 'conta',
+    titulo: 'Cadastros e conta',
+    itens: [
+      { para: '/fornecedores', icone: 'loja', texto: 'Fornecedores' },
+      { para: '/clientes', icone: 'cliente', texto: 'Clientes' },
+      { para: '/perfil', icone: 'ajustes', texto: 'Minha loja' },
+      { para: '/planos', icone: 'raio', texto: 'Planos' },
+    ],
+  },
 ];
 
 /**
@@ -43,14 +73,31 @@ export default function Layout() {
   const agora = mesAtual();
   const mesPorExtenso = rotuloMes(agora.ano, agora.mes);
 
-  const secundarios = usuario?.isAdmin
-    ? [...SECUNDARIOS, { para: '/admin', icone: 'ajustes', texto: 'Administração', curto: 'Admin' }]
-    : SECUNDARIOS;
+  const grupos = useMemo(() => usuario?.isAdmin
+    ? [...GRUPOS, {
+      id: 'administracao',
+      titulo: 'Administração',
+      itens: [{ para: '/admin', icone: 'ajustes', texto: 'Painel administrativo' }],
+    }]
+    : GRUPOS, [usuario?.isAdmin]);
+
+  const secundarios = grupos.flatMap((grupo) => grupo.itens);
 
   // "Mais" fica destacado quando você está numa das telas secundárias.
   const emSecundaria = secundarios.some((s) => local.pathname.startsWith(s.para));
 
   const linkClasse = ({ isActive }) => `menu-item ${isActive ? 'ativo' : ''}`;
+
+  useEffect(() => { setMaisAberto(false); }, [local.pathname]);
+
+  useEffect(() => {
+    if (!maisAberto) return undefined;
+    const fecharComEscape = (evento) => {
+      if (evento.key === 'Escape') setMaisAberto(false);
+    };
+    document.addEventListener('keydown', fecharComEscape);
+    return () => document.removeEventListener('keydown', fecharComEscape);
+  }, [maisAberto]);
 
   return (
     <div className="app">
@@ -103,12 +150,16 @@ export default function Layout() {
 
         {/* Secundários: no PC aparecem aqui; no celular ficam escondidos (vão para o "Mais") */}
         <div className="menu-secundarios">
-          {secundarios.map((item) => (
-            <NavLink key={item.para} to={item.para} className={linkClasse}>
-              <Icone nome={item.icone} />
-              <span className="rotulo-longo">{item.texto}</span>
-              <span className="rotulo-curto">{item.curto}</span>
-            </NavLink>
+          {grupos.map((grupo) => (
+            <section className="menu-grupo" key={grupo.id} aria-label={grupo.titulo}>
+              <p className="menu-grupo-titulo">{grupo.titulo}</p>
+              {grupo.itens.map((item) => (
+                <NavLink key={item.para} to={item.para} className={linkClasse}>
+                  <Icone nome={item.icone} />
+                  <span className="rotulo-longo">{item.texto}</span>
+                </NavLink>
+              ))}
+            </section>
           ))}
         </div>
 
@@ -127,22 +178,32 @@ export default function Layout() {
       {/* Folha "Mais" - abre de baixo no celular */}
       {maisAberto && (
         <div className="mais-fundo" onClick={() => setMaisAberto(false)}>
-          <div className="mais-folha" onClick={(e) => e.stopPropagation()}>
+          <div className="mais-folha" role="dialog" aria-modal="true" aria-label="Mais opções" onClick={(e) => e.stopPropagation()}>
             <div className="mais-alca" />
+            <div className="mais-cabecalho">
+              <div><strong>Mais opções</strong><small>Encontre todas as áreas do Stokais</small></div>
+              <button className="btn btn-fantasma btn-icone" onClick={() => setMaisAberto(false)} aria-label="Fechar menu"><Icone nome="fechar" /></button>
+            </div>
             <div className="mais-lista">
-              {secundarios.map((item) => (
-                <NavLink
-                  key={item.para}
-                  to={item.para}
-                  className={({ isActive }) => `mais-item ${isActive ? 'ativo' : ''}`}
-                  onClick={() => setMaisAberto(false)}
-                >
-                  <Icone nome={item.icone} />
-                  <span>{item.texto}</span>
-                </NavLink>
+              {grupos.map((grupo) => (
+                <section className="mais-grupo" key={grupo.id} aria-label={grupo.titulo}>
+                  <p className="mais-grupo-titulo">{grupo.titulo}</p>
+                  <div className="mais-grupo-grade">
+                    {grupo.itens.map((item) => (
+                      <NavLink
+                        key={item.para}
+                        to={item.para}
+                        className={({ isActive }) => `mais-item ${isActive ? 'ativo' : ''}`}
+                      >
+                        <span className="mais-item-icone"><Icone nome={item.icone} /></span>
+                        <span>{item.texto}</span>
+                      </NavLink>
+                    ))}
+                  </div>
+                </section>
               ))}
               <button className="mais-item" onClick={sair}>
-                <Icone nome="sair" />
+                <span className="mais-item-icone"><Icone nome="sair" /></span>
                 <span>Sair da conta</span>
               </button>
             </div>

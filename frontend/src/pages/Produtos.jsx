@@ -18,6 +18,14 @@ import { serializarCsv, baixarCsv, dinheiroCsv } from '../utils/gerarCsv.js';
 import { alternar, selecionarTodos, limpar, removerConcluidos, todosSelecionados, manterVisiveis } from '../utils/selecaoLote.js';
 import { temRecursoDoPlano } from '../utils/planos.js';
 
+const FILTROS_RAPIDOS = [
+  { id: 'todos', rotulo: 'Todos', contador: (dados) => dados?.resumo?.produtosAtivos || 0 },
+  { id: 'sem_estoque', rotulo: 'Sem estoque', contador: (dados) => dados?.atalhos?.semEstoque || 0 },
+  { id: 'estoque_baixo', rotulo: 'Estoque baixo', contador: (dados) => dados?.atalhos?.estoqueBaixo || 0 },
+  { id: 'nunca_vendido', rotulo: 'Nunca vendidos', contador: (dados) => dados?.atalhos?.nuncaVendidos || 0 },
+  { id: 'arquivados', rotulo: 'Arquivados', contador: (dados) => dados?.atalhos?.arquivados || 0 },
+];
+
 /** TELA DE PRODUTOS (funcionalidade 2) */
 export default function Produtos() {
   const { usuario } = useAuth();
@@ -27,7 +35,9 @@ export default function Produtos() {
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
   const [busca, setBusca] = useState(() => parametros.get('busca') || '');
-  const [mostrarArquivados, setMostrarArquivados] = useState(false);
+  const [situacao, setSituacao] = useState('todos');
+  const [resumoProdutos, setResumoProdutos] = useState(null);
+  const mostrarArquivados = situacao === 'arquivados';
 
   const [modalForm, setModalForm] = useState(false);
   const [editando, setEditando] = useState(null);
@@ -59,14 +69,18 @@ export default function Produtos() {
 
   const carregar = useCallback(async () => {
     try {
-      const { data } = await api.get('/produtos', { params: { arquivados: mostrarArquivados } });
-      setProdutos(data.produtos);
+      const [{ data }, { data: dadosResumo }] = await Promise.all([
+        api.get('/produtos', { params: { situacao: situacao === 'todos' ? undefined : situacao } }),
+        api.get('/produtos/resumo'),
+      ]);
+      setProdutos(data.produtos || []);
+      setResumoProdutos(dadosResumo);
     } catch (e) {
       setErro(lerErro(e));
     } finally {
       setCarregando(false);
     }
-  }, [mostrarArquivados]);
+  }, [situacao]);
 
   useEffect(() => {
     carregar();
@@ -292,7 +306,7 @@ export default function Produtos() {
       <div className="cabecalho-pagina">
         <div>
           <h1>Meus produtos</h1>
-          <p>{plural(produtos.length, 'produto cadastrado', 'produtos cadastrados')}</p>
+          <p>{plural(resumoProdutos?.resumo?.produtosAtivos || 0, 'produto ativo', 'produtos ativos')}</p>
         </div>
         <div className="cabecalho-acoes">
           {podeImportar && <button className="btn btn-secundario" onClick={() => setImportAberto(true)} aria-label="Importar produtos de um arquivo CSV">
@@ -309,11 +323,23 @@ export default function Produtos() {
         </div>
       </div>
 
-      {produtos.length > 0 && <CompartilharCatalogo compacto />}
+      {resumoProdutos?.resumo?.produtosAtivos > 0 && <CompartilharCatalogo compacto />}
 
-      <div className="produtos-filtros">
-        <button className={!mostrarArquivados ? 'ativo' : ''} onClick={() => setMostrarArquivados(false)}>Em uso</button>
-        <button className={mostrarArquivados ? 'ativo' : ''} onClick={() => setMostrarArquivados(true)}>Arquivados</button>
+      {resumoProdutos && (
+        <section className="produtos-resumo" aria-label="Resumo do estoque">
+          <article><span><Icone nome="dinheiro" /></span><div><small>Investido no estoque</small><strong>{dinheiro(resumoProdutos.resumo.valorInvestido)}</strong><p>{plural(resumoProdutos.resumo.unidadesEmEstoque, 'unidade disponível', 'unidades disponíveis')}</p></div></article>
+          <article><span><Icone nome="etiqueta" /></span><div><small>Venda potencial</small><strong>{dinheiro(resumoProdutos.resumo.valorVendaPotencial)}</strong><p>Se vender o estoque atual</p></div></article>
+          <article className={resumoProdutos.resumo.lucroPotencial < 0 ? 'negativo' : 'lucro'}><span><Icone nome={resumoProdutos.resumo.lucroPotencial < 0 ? 'caiu' : 'subiu'} /></span><div><small>Lucro potencial</small><strong>{dinheiro(resumoProdutos.resumo.lucroPotencial)}</strong><p>Antes das despesas do negócio</p></div></article>
+          <article><span><Icone nome="grafico" /></span><div><small>Margem potencial</small><strong>{Number(resumoProdutos.resumo.margemPotencial || 0).toLocaleString('pt-BR')}%</strong><p>Sobre a venda do estoque</p></div></article>
+        </section>
+      )}
+
+      <div className="produtos-filtros-rapidos" role="group" aria-label="Filtrar produtos por situação">
+        {FILTROS_RAPIDOS.map((filtro) => (
+          <button key={filtro.id} className={situacao === filtro.id ? 'ativo' : ''} aria-pressed={situacao === filtro.id} onClick={() => { setSituacao(filtro.id); setSelecao(new Set()); }}>
+            <span>{filtro.rotulo}</span><small>{filtro.contador(resumoProdutos)}</small>
+          </button>
+        ))}
       </div>
 
       <Aviso tipo="erro">{erro}</Aviso>
@@ -360,13 +386,13 @@ export default function Produtos() {
           <div className="vazio-icone">
             <Icone nome="caixa" />
           </div>
-          <h3>{busca ? 'Nenhum produto encontrado' : mostrarArquivados ? 'Nenhum produto arquivado' : 'Você ainda não tem produtos'}</h3>
+          <h3>{busca ? 'Nenhum produto encontrado' : mostrarArquivados ? 'Nenhum produto arquivado' : situacao !== 'todos' ? 'Nenhum produto neste filtro' : 'Você ainda não tem produtos'}</h3>
           <p>
             {busca
               ? 'Tente buscar por outro nome.'
-              : mostrarArquivados ? 'Os produtos arquivados aparecerão aqui.' : 'Cadastre o primeiro produto para começar a acompanhar seus lucros.'}
+              : mostrarArquivados ? 'Os produtos arquivados aparecerão aqui.' : situacao !== 'todos' ? 'Seu estoque está em dia para esta situação.' : 'Cadastre o primeiro produto para começar a acompanhar seus lucros.'}
           </p>
-          {!busca && !mostrarArquivados && (
+          {!busca && situacao === 'todos' && (
             <button className="btn btn-primario" onClick={abrirNovo} style={{ marginTop: 16 }}>
               Cadastrar primeiro produto
             </button>

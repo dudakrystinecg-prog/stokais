@@ -3,6 +3,8 @@ import Community from '../models/Community.js';
 import { NIVEL_PARCEIRO } from '../config/planos.js';
 import { REGULAMENTO_PARCEIRO } from '../config/regulamentoParceiro.js';
 import { cnpjValido, soDigitos, formatarCNPJ } from '../utils/documentos.js';
+import { textoSeguro } from '../utils/normalizacao.js';
+import { linkWhatsappValido } from '../utils/links.js';
 
 const MAX_GRUPOS = 3;
 
@@ -106,18 +108,22 @@ export const criarGrupoParceiro = async (req, res, next) => {
     if (quantos >= MAX_GRUPOS) {
       return res.status(400).json({ erro: `Você já tem ${MAX_GRUPOS} grupos (o máximo).` });
     }
-    const { titulo, descricao, link, tipo, icone } = req.body;
-    if (!titulo?.trim() || !link?.trim()) {
+    const titulo = textoSeguro(req.body.titulo, 120);
+    const link = String(req.body.link ?? '').trim();
+    if (!titulo || !link) {
       return res.status(400).json({ erro: 'Informe título e link do grupo.' });
+    }
+    if (!linkWhatsappValido(link)) {
+      return res.status(400).json({ erro: 'Informe um link de convite de grupo ou canal do WhatsApp válido.' });
     }
 
     const grupo = await Community.create({
       parceiro: req.user._id,
-      titulo: titulo.trim(),
-      descricao: descricao?.trim() || '',
-      link: link.trim(),
-      tipo: tipo || 'outro',
-      icone: icone || '💬',
+      titulo,
+      descricao: textoSeguro(req.body.descricao, 500),
+      link,
+      tipo: req.body.tipo || 'outro',
+      icone: textoSeguro(req.body.icone, 20) || '💬',
     });
     res.status(201).json({ grupo, mensagem: 'Grupo cadastrado!' });
   } catch (erro) {
@@ -129,11 +135,24 @@ export const criarGrupoParceiro = async (req, res, next) => {
 export const atualizarGrupoParceiro = async (req, res, next) => {
   try {
     if (!exigirParceiroAtivo(req.user, res)) return;
+    if (req.body.link !== undefined && !linkWhatsappValido(String(req.body.link).trim())) {
+      return res.status(400).json({ erro: 'Link de grupo ou canal do WhatsApp inválido.' });
+    }
     const grupo = await Community.findOne({ _id: req.params.id, parceiro: req.user._id });
     if (!grupo) return res.status(404).json({ erro: 'Grupo não encontrado.' });
 
-    for (const campo of ['titulo', 'descricao', 'link', 'tipo', 'icone', 'ativo']) {
-      if (req.body[campo] !== undefined) grupo[campo] = req.body[campo];
+    if (req.body.titulo !== undefined) {
+      const titulo = textoSeguro(req.body.titulo, 120);
+      if (!titulo) return res.status(400).json({ erro: 'Informe o título do grupo.' });
+      grupo.titulo = titulo;
+    }
+    if (req.body.descricao !== undefined) grupo.descricao = textoSeguro(req.body.descricao, 500);
+    if (req.body.link !== undefined) grupo.link = String(req.body.link).trim();
+    if (req.body.tipo !== undefined) grupo.tipo = req.body.tipo;
+    if (req.body.icone !== undefined) grupo.icone = textoSeguro(req.body.icone, 20);
+    if (req.body.ativo !== undefined) {
+      if (typeof req.body.ativo !== 'boolean') return res.status(400).json({ erro: 'O status do grupo é inválido.' });
+      grupo.ativo = req.body.ativo;
     }
     await grupo.save();
     res.json({ grupo, mensagem: 'Grupo atualizado!' });

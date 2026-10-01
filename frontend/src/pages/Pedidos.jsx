@@ -31,7 +31,9 @@ const FILTROS = [
 export default function Pedidos() {
   const navegar = useNavigate();
   const [dados, setDados] = useState(null);
+  const [catalogos, setCatalogos] = useState([]);
   const [filtro, setFiltro] = useState('');
+  const [filtroCatalogo, setFiltroCatalogo] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
@@ -40,14 +42,21 @@ export default function Pedidos() {
   const carregar = useCallback(async () => {
     setCarregando(true);
     try {
-      const { data } = await api.get('/pedidos', { params: filtro ? { status: filtro } : {} });
+      const params = {};
+      if (filtro) params.status = filtro;
+      if (filtroCatalogo) params.catalogoId = filtroCatalogo;
+      const [{ data }, respostaCatalogos] = await Promise.all([
+        api.get('/pedidos', { params }),
+        api.get('/catalogos'),
+      ]);
       setDados(data);
+      setCatalogos(respostaCatalogos.data.catalogos || []);
     } catch (e) {
       setErro(lerErro(e));
     } finally {
       setCarregando(false);
     }
-  }, [filtro]);
+  }, [filtro, filtroCatalogo]);
 
   useEffect(() => {
     carregar();
@@ -123,6 +132,14 @@ export default function Pedidos() {
             {f.chave && porStatus[f.chave] > 0 ? <span className="filtro-contagem">{porStatus[f.chave]}</span> : null}
           </button>
         ))}
+        <label className="pedido-filtro-catalogo">
+          <span>Catálogo</span>
+          <select value={filtroCatalogo} onChange={(e) => setFiltroCatalogo(e.target.value)}>
+            <option value="">Todos os catálogos</option>
+            {catalogos.map((catalogo) => <option key={catalogo._id} value={catalogo._id}>{catalogo.nome}</option>)}
+            <option value="legado">Principal (pedidos antigos)</option>
+          </select>
+        </label>
       </div>
 
       {carregando ? (
@@ -148,6 +165,7 @@ export default function Pedidos() {
                   </div>
                   <span className={`etiqueta ${s.classe}`}>{s.texto}</span>
                 </div>
+                <span className="pedido-origem"><Icone nome="loja" /> {pedido.catalogoInfo?.nome || 'Catálogo principal'}</span>
 
                 <div className="pedido-itens">
                   {pedido.itens.map((item, i) => (

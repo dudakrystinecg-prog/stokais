@@ -1,8 +1,7 @@
 import sharp from 'sharp';
-import User from '../models/User.js';
-import { temRecurso } from '../config/planos.js';
 import Product from '../models/Product.js';
 import { lerImagem } from './armazenamento.js';
+import { resolverCatalogoPublico } from './catalogoPublico.js';
 
 /* ==========================================================
    PRÉ-VISUALIZAÇÃO DO LINK (Open Graph)
@@ -45,10 +44,9 @@ const encurtar = (texto, max) => {
  * o produto com foto, visível e em estoque que MAIS vendeu.
  */
 export const dadosDoCatalogo = async (slug) => {
-  const dono = await User.findOne({ slug, catalogoAtivo: true }).lean();
-  if (!dono || !temRecurso(dono, 'catalogo')) return null;
-
-  const filtro = { dono: dono._id, visivelNoCatalogo: true, quantidadeEstoque: { $gt: 0 } };
+  const contexto = await resolverCatalogoPublico(slug);
+  if (!contexto) return null;
+  const { dono, catalogo, loja, filtroProdutos: filtro } = contexto;
   const [total, capa] = await Promise.all([
     Product.countDocuments(filtro),
     Product.findOne({ ...filtro, fotoUrl: { $ne: '' } })
@@ -57,7 +55,7 @@ export const dadosDoCatalogo = async (slug) => {
       .lean(),
   ]);
 
-  return { dono, total, capa };
+  return { dono, catalogo, loja, total, capa };
 };
 
 /** Monta o bloco de meta tags (já escapado) para o catálogo. */
@@ -65,16 +63,16 @@ export const montarMetaTags = async (slug) => {
   const dados = await dadosDoCatalogo(slug);
   if (!dados) return null;
 
-  const { dono, total, capa } = dados;
-  const nomeLoja = dono.loja?.nome || dono.nome || 'Catálogo';
+  const { loja, total, capa } = dados;
+  const nomeLoja = loja.nome || 'Catálogo';
   const qtd = total === 1 ? '1 produto disponível' : `${total} produtos disponíveis`;
   const descricao = encurtar(
-    dono.loja?.descricao ? `${dono.loja.descricao} · ${qtd}` : `${qtd}. Faça seu pedido pelo WhatsApp.`,
+    loja.descricao ? `${loja.descricao} · ${qtd}` : `${qtd}. Faça seu pedido pelo WhatsApp.`,
     180
   );
 
   // A versão muda quando a capa ou a cor mudam: força o WhatsApp a buscar a imagem nova.
-  const versao = [capa?._id, capa?.updatedAt && new Date(capa.updatedAt).getTime(), dono.loja?.corTema]
+  const versao = [capa?._id, capa?.updatedAt && new Date(capa.updatedAt).getTime(), loja.corTema]
     .filter(Boolean)
     .join('-')
     .replace(/[^a-zA-Z0-9-]/g, '');
@@ -143,8 +141,8 @@ export const imagemDoCatalogo = async (slug) => {
   const dados = await dadosDoCatalogo(slug);
   if (!dados) return null;
 
-  const { dono, capa } = dados;
-  const chave = `${slug}|${capa?._id}|${capa?.updatedAt}|${dono.loja?.corTema}`;
+  const { loja, capa } = dados;
+  const chave = `${slug}|${capa?._id}|${capa?.updatedAt}|${loja.corTema}`;
   if (cache.has(chave)) return cache.get(chave);
 
   let pipeline = null;
@@ -156,7 +154,7 @@ export const imagemDoCatalogo = async (slug) => {
       .resize(OG_LARGURA, OG_ALTURA, { fit: 'cover', position: 'attention' })
       .flatten({ background: '#121212' });
   }
-  if (!pipeline) pipeline = capaSemFoto(dono.loja?.corTema).resize(OG_LARGURA, OG_ALTURA);
+  if (!pipeline) pipeline = capaSemFoto(loja.corTema).resize(OG_LARGURA, OG_ALTURA);
 
   const buffer = await comprimir(pipeline);
   if (cache.size > 200) cache.clear();

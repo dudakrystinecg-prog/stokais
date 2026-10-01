@@ -25,6 +25,7 @@ const itemPedidoSchema = new mongoose.Schema({
 const orderSchema = new mongoose.Schema(
   {
     dono: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    catalogo: { type: mongoose.Schema.Types.ObjectId, ref: 'Catalog', default: null, index: true },
     nomeCliente: { type: String, required: true, trim: true, maxlength: 100 },
     itens: { type: [itemPedidoSchema], default: [] },
     total: { type: Number, required: true, min: 0 },
@@ -38,6 +39,9 @@ const orderSchema = new mongoose.Schema(
     venda: { type: mongoose.Schema.Types.ObjectId, ref: 'Sale', default: null },
     origem: { type: String, default: 'catalogo', maxlength: 40 },
     observacao: { type: String, default: '', trim: true, maxlength: 500 },
+    aceiteTermos: { type: Boolean, default: false },
+    aceiteTermosEm: { type: Date, default: null },
+    versaoTermos: { type: String, default: '', maxlength: 30 },
   },
   { timestamps: true }
 );

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Order from '../models/Order.js';
+import Catalog from '../models/Catalog.js';
 
 const STATUS_VALIDOS = ['novo', 'atendido', 'convertido', 'cancelado'];
 
@@ -13,22 +14,53 @@ export const listarPedidos = async (req, res, next) => {
   try {
     const dono = req.user._id;
     const filtro = { dono };
+    const filtroContagem = { dono: new mongoose.Types.ObjectId(dono) };
     if (req.query.status && STATUS_VALIDOS.includes(req.query.status)) {
       filtro.status = req.query.status;
     }
+    const catalogoId = String(req.query.catalogoId || '').trim();
+    if (catalogoId) {
+      if (catalogoId === 'legado') {
+        filtro.catalogo = null;
+        filtroContagem.catalogo = null;
+      } else {
+        if (!mongoose.isValidObjectId(catalogoId)) {
+          return res.status(400).json({ erro: 'Catálogo inválido.' });
+        }
+        const pertenceAoUsuario = await Catalog.exists({ _id: catalogoId, dono });
+        if (!pertenceAoUsuario) return res.status(404).json({ erro: 'Catálogo não encontrado.' });
+        filtro.catalogo = new mongoose.Types.ObjectId(catalogoId);
+        filtroContagem.catalogo = new mongoose.Types.ObjectId(catalogoId);
+      }
+    }
 
-    const [pedidos, contagem] = await Promise.all([
+    const [pedidos, contagem, catalogos] = await Promise.all([
       Order.find(filtro).sort('-createdAt').limit(200).lean(),
       Order.aggregate([
-        { $match: { dono: new mongoose.Types.ObjectId(dono) } },
+        { $match: filtroContagem },
         { $group: { _id: '$status', total: { $sum: 1 } } },
       ]),
+      Catalog.find({ dono }).select('nome slug padrao').lean(),
     ]);
+
+    const porId = new Map(catalogos.map((catalogo) => [String(catalogo._id), catalogo]));
+    const pedidosComCatalogo = pedidos.map((pedido) => {
+      const catalogo = pedido.catalogo ? porId.get(String(pedido.catalogo)) : null;
+      const catalogoInfo = catalogo
+        ? { id: catalogo._id, nome: catalogo.nome, slug: catalogo.slug, padrao: catalogo.padrao }
+        : pedido.catalogo
+          ? { id: pedido.catalogo, nome: 'Catálogo removido', slug: '', padrao: false, removido: true }
+          : { id: null, nome: 'Catálogo principal (legado)', slug: '', padrao: true, legado: true };
+      return {
+        ...pedido,
+        catalogoInfo,
+      };
+    });
 
     const porStatus = { novo: 0, atendido: 0, convertido: 0, cancelado: 0 };
     for (const linha of contagem) if (linha._id in porStatus) porStatus[linha._id] = linha.total;
 
-    res.json({ pedidos, porStatus, total: pedidos.length });
+    res.json({ pedidos: pedidosComCatalogo, porStatus, total: pedidosComCatalogo.length });
   } catch (erro) {
     next(erro);
   }

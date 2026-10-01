@@ -1,12 +1,12 @@
 import mongoose from 'mongoose';
 import { situacaoCadastro } from '../config/cadastro.js';
-import User from '../models/User.js';
 import Product from '../models/Product.js';
 import CatalogStat from '../models/CatalogStat.js';
+import CatalogStatDetail from '../models/CatalogStatDetail.js';
 import Order from '../models/Order.js';
 import { montarMetaTags, imagemDoCatalogo } from '../utils/metaCatalogo.js';
 import { montarItensPedido, validarEntradaPedido } from '../utils/pedidoCatalogo.js';
-import { temRecurso } from '../config/planos.js';
+import { resolverCatalogoPublico } from '../utils/catalogoPublico.js';
 
 /** Dia de hoje no horário de Brasília (UTC-3), como 'AAAA-MM-DD'. */
 export const diaBRT = (quando = Date.now()) => new Date(quando - 3 * 3600 * 1000).toISOString().slice(0, 10);
@@ -21,35 +21,20 @@ export const diaBRT = (quando = Date.now()) => new Date(quando - 3 * 3600 * 1000
  */
 export const catalogoPublico = async (req, res, next) => {
   try {
-    const dono = await User.findOne({ slug: req.params.slug });
-
-    if (!dono || !dono.catalogoAtivo || !temRecurso(dono, 'catalogo')) {
+    const contexto = await resolverCatalogoPublico(req.params.slug);
+    if (!contexto) {
       return res.status(404).json({ erro: 'Catálogo não encontrado ou desativado.' });
     }
+    const { dono, catalogo, loja, filtroProdutos } = contexto;
 
-    const produtos = await Product.find({
-      dono: dono._id,
-      visivelNoCatalogo: true,
-      quantidadeEstoque: { $gt: 0 },
-      arquivado: { $ne: true },
-    })
+    const produtos = await Product.find(filtroProdutos)
       .select('nome legenda fotoUrl fotos.url precoVenda categoria variantes.nome variantes.fotoUrl variantes.precoVenda variantes.quantidadeEstoque')
       .sort('categoria nome')
       .lean(); // "lean" impede que os campos calculados (lucro) sejam anexados
 
     res.json({
-      loja: {
-        nome: dono.loja.nome || dono.nome,
-        whatsapp: dono.loja.whatsapp,
-        telefone: dono.loja.telefone,
-        instagram: dono.loja.instagram,
-        descricao: dono.loja.descricao,
-        mensagemDestaque: dono.loja.mensagemDestaque,
-        estiloCapa: dono.loja.estiloCapa,
-        capaUrl: dono.loja.capaUrl,
-        corTema: dono.loja.corTema,
-        logoUrl: dono.loja.logoUrl,
-      },
+      catalogo: catalogo ? { id: catalogo._id, slug: catalogo.slug, padrao: catalogo.padrao } : { id: null, slug: dono.slug, padrao: true },
+      loja,
       total: produtos.length,
       produtos: produtos.map((produto) => ({
         _id: produto._id, nome: produto.nome, legenda: produto.legenda,
@@ -102,10 +87,7 @@ export const imagemPreviaCatalogo = async (req, res, next) => {
 };
 
 /** Acha o dono do catálogo pelo slug (loja ativa). Devolve o id ou null. */
-const donoDoCatalogo = async (slug) => {
-  const dono = await User.findOne({ slug, catalogoAtivo: true }).select('_id plano').lean();
-  return dono && temRecurso(dono, 'catalogo') ? dono._id : null;
-};
+const contextoDoCatalogo = (slug) => resolverCatalogoPublico(slug);
 
 /**
  * REGISTRAR VISITA (Bloco B, item 2)
@@ -114,12 +96,18 @@ const donoDoCatalogo = async (slug) => {
  */
 export const registrarVisita = async (req, res, next) => {
   try {
-    const donoId = await donoDoCatalogo(req.params.slug);
-    if (!donoId) return res.status(404).json({ erro: 'Catálogo não encontrado.' });
+    const contexto = await contextoDoCatalogo(req.params.slug);
+    if (!contexto) return res.status(404).json({ erro: 'Catálogo não encontrado.' });
+    const donoId = contexto.dono._id;
 
     await CatalogStat.updateOne(
       { dono: donoId, dia: diaBRT() },
       { $inc: { visitas: 1 } },
+      { upsert: true }
+    );
+    if (contexto.catalogo) await CatalogStatDetail.updateOne(
+      { catalogo: contexto.catalogo._id, dia: diaBRT() },
+      { $setOnInsert: { dono: donoId }, $inc: { visitas: 1 } },
       { upsert: true }
     );
     res.json({ ok: true });
@@ -135,23 +123,40 @@ export const registrarVisita = async (req, res, next) => {
  */
 export const registrarPedido = async (req, res, next) => {
   try {
-    const donoId = await donoDoCatalogo(req.params.slug);
-    if (!donoId) return res.status(404).json({ erro: 'Catálogo não encontrado.' });
+    const contexto = await contextoDoCatalogo(req.params.slug);
+    if (!contexto) return res.status(404).json({ erro: 'Catálogo não encontrado.' });
+    const donoId = contexto.dono._id;
+
+    if (req.body.aceiteTermos !== true) {
+      const falha = new Error('Confirme as condições do pedido antes de continuar.');
+      falha.status = 400;
+      throw falha;
+    }
 
     const { nomeCliente, itens, ids } = validarEntradaPedido(req.body);
     const sessao = await mongoose.startSession();
     let pedido;
     try {
       await sessao.withTransaction(async () => {
-        const produtos = await Product.find({
-          _id: { $in: ids }, dono: donoId, visivelNoCatalogo: true,
-          arquivado: { $ne: true }, quantidadeEstoque: { $gt: 0 },
-        }).select('nome precoVenda quantidadeEstoque variantes').session(sessao).lean();
+        const filtroPedido = { ...contexto.filtroProdutos };
+        const selecaoCatalogo = filtroPedido._id;
+        delete filtroPedido._id;
+        filtroPedido.$and = [{ _id: { $in: ids } }, ...(selecaoCatalogo ? [{ _id: selecaoCatalogo }] : [])];
+        const produtos = await Product.find(filtroPedido)
+          .select('nome precoVenda quantidadeEstoque variantes').session(sessao).lean();
         const itensPedido = montarItensPedido(itens, produtos);
         const total = Number(itensPedido.reduce((soma, item) => soma + item.subtotal, 0).toFixed(2));
-        [pedido] = await Order.create([{ dono: donoId, nomeCliente, itens: itensPedido, total }], { session: sessao });
+        [pedido] = await Order.create([{
+          dono: donoId, catalogo: contexto.catalogo?._id || null, nomeCliente, itens: itensPedido, total,
+          aceiteTermos: true, aceiteTermosEm: new Date(), versaoTermos: 'catalogo-v1',
+        }], { session: sessao });
         await CatalogStat.updateOne(
           { dono: donoId, dia: diaBRT() }, { $inc: { pedidos: 1 } }, { upsert: true, session: sessao }
+        );
+        if (contexto.catalogo) await CatalogStatDetail.updateOne(
+          { catalogo: contexto.catalogo._id, dia: diaBRT() },
+          { $setOnInsert: { dono: donoId }, $inc: { pedidos: 1 } },
+          { upsert: true, session: sessao }
         );
         await Product.updateMany(
           { _id: { $in: ids }, dono: donoId }, { $inc: { pedidosCatalogo: 1 } }, { session: sessao }

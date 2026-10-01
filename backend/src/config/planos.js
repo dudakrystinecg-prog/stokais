@@ -5,10 +5,10 @@
    ========================================================== */
 
 export const PLANOS = [
-  { id: 'gratis', nome: 'Grátis', preco: 0, limites: { produtos: 5, imagens: true } },
-  { id: 'essencial', nome: 'Essencial', preco: 13.9, limites: { produtos: 100, imagens: true } },
-  { id: 'profissional', nome: 'Profissional', preco: 29.9, trimestral: 75.9, limites: { produtos: 500, imagens: true } },
-  { id: 'plus', nome: 'Plus', preco: 49.9, trimestral: 127, limites: { produtos: 1500, imagens: true } },
+  { id: 'gratis', nome: 'Grátis', preco: 0, limites: { produtos: 5, imagens: true, catalogos: 0 } },
+  { id: 'essencial', nome: 'Essencial', preco: 13.9, limites: { produtos: 100, imagens: true, catalogos: 1 } },
+  { id: 'profissional', nome: 'Profissional', preco: 29.9, trimestral: 75.9, limites: { produtos: 500, imagens: true, catalogos: 2 } },
+  { id: 'plus', nome: 'Plus', preco: 49.9, trimestral: 127, limites: { produtos: 1500, imagens: true, catalogos: 4 } },
 ];
 
 /** Nível necessário para participar do programa Parceiro. */
@@ -17,9 +17,9 @@ export const NIVEL_PARCEIRO = 'profissional';
 /** Recursos comerciais. O teste e o acesso vitalício conhecem tudo. */
 const RECURSOS_POR_NIVEL = {
   gratis: ['operacao_basica'],
-  essencial: ['operacao_basica', 'organizacao', 'catalogo', 'cards'],
-  profissional: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'analises', 'parceiro'],
-  plus: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'analises', 'parceiro', 'importacao'],
+  essencial: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'servicos'],
+  profissional: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'servicos', 'analises', 'parceiro'],
+  plus: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'servicos', 'analises', 'parceiro', 'importacao'],
 };
 
 export const ehNivelValido = (id) => PLANOS.some((p) => p.id === id);
@@ -36,6 +36,11 @@ export const limiteProdutosDoUsuario = (usuario) => {
 
 export const podeEnviarImagens = (usuario) =>
   usuario?.plano?.tipo === 'teste' || Boolean(acharPlano(usuario?.plano?.nivel).limites.imagens);
+
+export const limiteCatalogosDoUsuario = (usuario) => {
+  if (usuario?.plano?.tipo === 'teste' || usuario?.plano?.tipo === 'vitalicio') return 4;
+  return acharPlano(usuario?.plano?.nivel).limites.catalogos || 0;
+};
 
 export const temRecurso = (usuario, recurso) => {
   if (usuario?.plano?.tipo === 'teste' || usuario?.plano?.tipo === 'vitalicio') return true;

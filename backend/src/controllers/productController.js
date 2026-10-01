@@ -174,13 +174,80 @@ const validarCodigoUnico = async (dono, campo, valor, ignorarId) => {
   return codigoFinal;
 };
 
+/** Dinheiro em centavos (evita erro de ponto flutuante ao somar estoque). */
+const emCentavos = (valor) => Math.round((Number(valor) || 0) * 100);
+const arred2 = (n) => Number(((Number.isFinite(n) ? n : 0)).toFixed(2));
+
+/**
+ * Resumo financeiro do estoque atual (função pura, testável).
+ * Considera cada variação quando houver; senão, os campos principais do produto.
+ * Recebe apenas produtos ATIVOS (não arquivados). Nunca gera NaN/Infinity/negativo por erro.
+ */
+export const calcularResumoProdutos = (produtosAtivos = []) => {
+  let unidades = 0;
+  let custoCent = 0;
+  let vendaCent = 0;
+  for (const p of produtosAtivos) {
+    const opcoes = p.variantes?.length ? p.variantes : [p];
+    for (const o of opcoes) {
+      const q = Math.max(0, Number(o.quantidadeEstoque) || 0);
+      unidades += q;
+      custoCent += emCentavos(o.precoCusto) * q;
+      vendaCent += emCentavos(o.precoVenda) * q;
+    }
+  }
+  const lucroCent = vendaCent - custoCent;
+  return {
+    produtosAtivos: produtosAtivos.length,
+    unidadesEmEstoque: unidades,
+    valorInvestido: arred2(custoCent / 100),
+    valorVendaPotencial: arred2(vendaCent / 100),
+    lucroPotencial: arred2(lucroCent / 100),
+    // Margem em % (lucro potencial ÷ venda potencial × 100). 0 quando não há venda potencial.
+    margemPotencial: vendaCent > 0 ? arred2((lucroCent / vendaCent) * 100) : 0,
+  };
+};
+
+/**
+ * RESUMO DE PRODUTOS
+ * GET /api/produtos/resumo  (declarada antes de /api/produtos/:id)
+ */
+export const resumoProdutos = async (req, res, next) => {
+  try {
+    const dono = req.user._id;
+    const [ativos, arquivados] = await Promise.all([
+      Product.find({ dono, arquivado: { $ne: true } })
+        .select('quantidadeEstoque estoqueMinimo quantidadeVendida precoCusto precoVenda variantes')
+        .lean(),
+      Product.countDocuments({ dono, arquivado: true }),
+    ]);
+
+    const resumo = calcularResumoProdutos(ativos);
+    const atalhos = {
+      semEstoque: ativos.filter((p) => (Number(p.quantidadeEstoque) || 0) <= 0).length,
+      estoqueBaixo: ativos.filter((p) => {
+        const q = Number(p.quantidadeEstoque) || 0;
+        return q > 0 && q <= (p.estoqueMinimo ?? 5);
+      }).length,
+      nuncaVendidos: ativos.filter((p) => (Number(p.quantidadeVendida) || 0) === 0).length,
+      arquivados,
+    };
+
+    res.json({ resumo, atalhos });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+const SITUACOES_PRODUTO = ['sem_estoque', 'estoque_baixo', 'nunca_vendido', 'arquivados'];
+
 /**
  * LISTAR MEUS PRODUTOS (privado)
  * GET /api/produtos
  */
 export const listarProdutos = async (req, res, next) => {
   try {
-    const { busca, categoria, ordenar = '-createdAt', arquivados = 'false' } = req.query;
+    const { busca, categoria, ordenar = '-createdAt', arquivados = 'false', situacao } = req.query;
 
     const filtro = { dono: req.user._id }; // <- so os produtos DESTE usuário
     filtro.arquivado = arquivados === 'true' ? true : { $ne: true };
@@ -189,6 +256,34 @@ export const listarProdutos = async (req, res, next) => {
       filtro.$or = [{ nome: expressao }, { sku: expressao }, { codigoBarras: expressao }, { 'variantes.sku': expressao }, { 'variantes.codigoBarras': expressao }, { marca: expressao }];
     }
     if (categoria && categoria !== 'todas') filtro.categoria = categoria;
+
+    // Filtro de situação (opcional). Nunca remove o escopo por dono.
+    if (situacao !== undefined && situacao !== '' && situacao !== 'todos') {
+      if (!SITUACOES_PRODUTO.includes(situacao)) {
+        return res.status(400).json({ erro: 'Situação de produto inválida.' });
+      }
+      if (situacao === 'arquivados') {
+        filtro.arquivado = true;
+      } else {
+        filtro.arquivado = { $ne: true }; // situações abaixo valem só para produtos ativos
+        // $ifNull mantém compatibilidade com documentos antigos, criados antes
+        // de esses contadores existirem no schema (campo ausente equivale a zero).
+        if (situacao === 'sem_estoque') {
+          filtro.$expr = { $lte: [{ $ifNull: ['$quantidadeEstoque', 0] }, 0] };
+        }
+        if (situacao === 'nunca_vendido') {
+          filtro.$expr = { $lte: [{ $ifNull: ['$quantidadeVendida', 0] }, 0] };
+        }
+        if (situacao === 'estoque_baixo') {
+          filtro.$expr = {
+            $and: [
+              { $gt: ['$quantidadeEstoque', 0] },
+              { $lte: ['$quantidadeEstoque', { $ifNull: ['$estoqueMinimo', 5] }] },
+            ],
+          };
+        }
+      }
+    }
 
     const produtos = await Product.find(filtro).sort(ordenar);
     res.json({ total: produtos.length, produtos });

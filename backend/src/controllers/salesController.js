@@ -3,9 +3,62 @@ import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import StockMovement from '../models/StockMovement.js';
 import Expense from '../models/Expense.js';
-import { plural } from '../utils/helpers.js';
+import CashEntry from '../models/CashEntry.js';
+import User from '../models/User.js';
+import ServiceOrder from '../models/ServiceOrder.js';
+import { plural, regexDeBusca } from '../utils/helpers.js';
 import { valorEmCentavos, precoEmCentavos, reaisDeCentavos, repartirCentavos } from '../utils/valoresVenda.js';
 import { lerPeriodo } from '../utils/periodo.js';
+import { acumularVendas, construirEficiencia, totaisDoPeriodo, variacao, chaveDiaBRT, arred2 } from '../utils/relatorioFinanceiro.js';
+import { resumirLancamentos, aplicarAjuste } from '../utils/fluxoFinanceiro.js';
+
+/** Um valor de filtro "vale"? (não vazio e diferente de "todos"). */
+const filtroValido = (valor) => {
+  const texto = String(valor ?? '').trim();
+  return texto && texto.toLowerCase() !== 'todos' ? texto : '';
+};
+
+/**
+ * Monta as cláusulas de filtro do histórico de vendas (busca/canal/pagamento/categoria).
+ * Retorna { clausula, aplicados } — a mesma cláusula vale para lista, resumo, gráfico,
+ * top produtos e comparação anterior (só o período muda).
+ */
+const filtrosDeVendas = (query) => {
+  const busca = String(query.busca ?? '').trim();
+  const canal = filtroValido(query.canal);
+  const pagamento = filtroValido(query.pagamento);
+  const categoria = filtroValido(query.categoria);
+
+  const clausulas = [];
+  if (busca) {
+    const rx = regexDeBusca(busca);
+    clausulas.push({ $or: [
+      { nomeProduto: rx },
+      { 'itens.nomeProduto': rx },
+      { nomeCliente: rx },
+      { observacao: rx },
+    ] });
+  }
+  if (canal) clausulas.push({ canalVenda: canal });
+  if (pagamento) {
+    clausulas.push({ $or: [
+      { formaPagamento: pagamento },
+      { 'pagamentos.formaPagamento': pagamento },
+      { 'pagamentos.recebimentos.formaPagamento': pagamento },
+    ] });
+  }
+  if (categoria) {
+    clausulas.push({ $or: [
+      { categoria },
+      { 'itens.categoria': categoria },
+    ] });
+  }
+
+  return {
+    clausula: clausulas.length ? { $and: clausulas } : {},
+    aplicados: { busca, canal, pagamento, categoria },
+  };
+};
 
 /** Arredonda para centavos. */
 const arred = (n) => Number((n || 0).toFixed(2));
@@ -43,9 +96,12 @@ export const balancoMensal = async (req, res, next) => {
     const inicioAnterior = new Date(inicio.getFullYear(), inicio.getMonth() - 1, inicio.getDate());
     const fimAnterior = new Date(inicio);
 
+    // Filtros opcionais (valem para lista, resumo, gráfico, top produtos e período anterior).
+    const { clausula, aplicados } = filtrosDeVendas(req.query);
+
     const [vendas, vendasAnteriores] = await Promise.all([
-      Sale.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim } }).sort('-data'),
-      Sale.find({ dono: req.user._id, data: { $gte: inicioAnterior, $lt: fimAnterior } }),
+      Sale.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim }, ...clausula }).sort('-data'),
+      Sale.find({ dono: req.user._id, data: { $gte: inicioAnterior, $lt: fimAnterior }, ...clausula }),
     ]);
 
     const atual = somar(vendas);
@@ -128,6 +184,7 @@ export const balancoMensal = async (req, res, next) => {
       melhorDia: melhorDia && melhorDia.lucro > 0 ? melhorDia : null,
       topProdutos,
       vendas: vendas.slice(0, 100),
+      filtrosAplicados: aplicados,
     });
   } catch (erro) {
     next(erro);
@@ -142,13 +199,25 @@ export const balancoMensal = async (req, res, next) => {
 export const relatorioMensal = async (req, res, next) => {
   try {
     const { inicio, fim } = lerPeriodo(req.query);
+    const dono = req.user._id;
 
-    const [vendas, gastos] = await Promise.all([
-      Sale.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim } })
-        .select('faturamento custoTotal lucro canalVenda formaPagamento pagamentos.formaPagamento pagamentos.valor produto nomeProduto quantidade itens.produto itens.nomeProduto itens.quantidade itens.faturamento itens.lucro')
-        .lean(),
-      Expense.find({ dono: req.user._id, data: { $gte: inicio, $lt: fim } }).select('valor categoria').lean(),
+    // Período imediatamente anterior de mesma duração (para comparação).
+    const duracao = fim.getTime() - inicio.getTime();
+    const inicioAnterior = new Date(inicio.getTime() - duracao);
+
+    const [vendas, gastos, vendasAnteriores, gastosAnteriores, produtosAtivos, ajustesAtuais, ajustesAnteriores, usuario] = await Promise.all([
+      Sale.find({ dono, data: { $gte: inicio, $lt: fim } }).lean(),
+      Expense.find({ dono, data: { $gte: inicio, $lt: fim } }).select('valor categoria data').lean(),
+      Sale.find({ dono, data: { $gte: inicioAnterior, $lt: inicio } }).lean(),
+      Expense.find({ dono, data: { $gte: inicioAnterior, $lt: inicio } }).select('valor data').lean(),
+      Product.find({ dono, arquivado: { $ne: true } }).select('quantidadeEstoque').lean(),
+      CashEntry.find({ dono, impactaLucro: true, data: { $gte: inicio, $lt: fim } }).lean(),
+      CashEntry.find({ dono, impactaLucro: true, data: { $gte: inicioAnterior, $lt: inicio } }).lean(),
+      User.findById(dono).select('incluirLancamentosManuaisNoLucro').lean(),
     ]);
+    const considerarAjustes = Boolean(usuario?.incluirLancamentosManuaisNoLucro);
+    const resumoAjustes = resumirLancamentos(ajustesAtuais);
+    const resumoAjustesAnterior = resumirLancamentos(ajustesAnteriores);
 
     const faturamento = vendas.reduce((s, v) => s + v.faturamento, 0);
     const custo = vendas.reduce((s, v) => s + v.custoTotal, 0);
@@ -248,6 +317,157 @@ export const relatorioMensal = async (req, res, next) => {
       ...i, faturamento: arred(i.faturamento), lucro: arred(i.lucro),
     }));
 
+    /* ===================== BLOCOS NOVOS (aditivos) ===================== */
+
+    const gastosCent = gastos.reduce((s, g) => s + precoEmCentavos(g.valor || 0), 0);
+    const gastosAnterioresCent = gastosAnteriores.reduce((s, g) => s + precoEmCentavos(g.valor || 0), 0);
+
+    // Objetivo 1 — composição financeira (CMV puro; sem contar taxa/frete duas vezes).
+    const accAtual = acumularVendas(vendas);
+    const eficiencia = construirEficiencia(accAtual, gastosCent);
+    const lucroAntesAjustes = eficiencia.lucroLiquido.valor;
+    eficiencia.lucroLiquido.valor = aplicarAjuste(lucroAntesAjustes, resumoAjustes, considerarAjustes);
+    eficiencia.lucroLiquido.percentual = eficiencia.receita > 0 ? arred2((eficiencia.lucroLiquido.valor / eficiencia.receita) * 100) : 0;
+
+    // Objetivo 2 — comparação com o período anterior (mesmas regras, só muda o período).
+    const accAnterior = acumularVendas(vendasAnteriores);
+    const eficienciaAnterior = construirEficiencia(accAnterior, gastosAnterioresCent);
+    eficienciaAnterior.lucroLiquido.valor = aplicarAjuste(eficienciaAnterior.lucroLiquido.valor, resumoAjustesAnterior, considerarAjustes);
+    eficienciaAnterior.lucroLiquido.percentual = eficienciaAnterior.receita > 0 ? arred2((eficienciaAnterior.lucroLiquido.valor / eficienciaAnterior.receita) * 100) : 0;
+    const totaisAtual = totaisDoPeriodo(accAtual, eficiencia);
+    const totaisAnterior = totaisDoPeriodo(accAnterior, eficienciaAnterior);
+    const comparacaoAnterior = {
+      periodo: { inicio: inicioAnterior, fim: inicio },
+      atual: totaisAtual,
+      anterior: totaisAnterior,
+      variacoes: {
+        faturamento: variacao(totaisAtual.faturamento, totaisAnterior.faturamento),
+        lucroLiquido: variacao(totaisAtual.lucroLiquido, totaisAnterior.lucroLiquido),
+        numeroVendas: variacao(totaisAtual.numeroVendas, totaisAnterior.numeroVendas),
+        unidades: variacao(totaisAtual.unidades, totaisAnterior.unidades),
+        ticketMedio: variacao(totaisAtual.ticketMedio, totaisAnterior.ticketMedio),
+      },
+    };
+
+    // Objetivo 3 — resultado por categoria (lucro líquido rateado reconcilia com resumo).
+    const categoriaMapa = new Map();
+    const acrescentarCategoria = (rotulo, fatCent, cmvCent, lucroCent, unidades) => {
+      const chave = rotulo || 'Sem categoria';
+      const item = categoriaMapa.get(chave) || { rotulo: chave, fatCent: 0, cmvCent: 0, lucroCent: 0, unidades: 0, vendas: 0 };
+      item.fatCent += fatCent; item.cmvCent += cmvCent; item.lucroCent += lucroCent; item.unidades += unidades;
+      categoriaMapa.set(chave, item);
+      return item.rotulo;
+    };
+    for (const v of vendas) {
+      if (v.itens?.length) {
+        const categoriasDaVenda = new Set();
+        for (const it of v.itens) {
+          const rotulo = acrescentarCategoria(it.categoria, precoEmCentavos(it.faturamento || 0), precoEmCentavos(it.precoCustoUnitario || 0) * (it.quantidade || 0), precoEmCentavos(it.lucro || 0), it.quantidade || 0);
+          categoriasDaVenda.add(rotulo);
+        }
+        for (const rotulo of categoriasDaVenda) categoriaMapa.get(rotulo).vendas += 1;
+      } else {
+        const rotulo = acrescentarCategoria(v.categoria, precoEmCentavos(v.faturamento || 0), precoEmCentavos(v.precoCustoUnitario || 0) * (v.quantidade || 0), precoEmCentavos(v.lucro || 0), v.quantidade || 0);
+        categoriaMapa.get(rotulo).vendas += 1;
+      }
+    }
+    const porCategoria = [...categoriaMapa.values()].map((c) => ({
+      rotulo: c.rotulo,
+      faturamento: reaisDeCentavos(c.fatCent),
+      cmv: reaisDeCentavos(c.cmvCent),
+      lucro: reaisDeCentavos(c.lucroCent),
+      unidades: c.unidades,
+      vendas: c.vendas,
+      margem: c.fatCent > 0 ? arred2((c.lucroCent / c.fatCent) * 100) : 0,
+    })).sort((a, b) => b.lucro - a.lucro);
+
+    // Objetivo 4 — evolução diária (todos os dias, inclusive zerados; fuso BRT).
+    const baldesDia = [];
+    const mapaDia = new Map();
+    for (let t = inicio.getTime(); t < fim.getTime(); t += 86400000) {
+      const chave = chaveDiaBRT(new Date(t));
+      const balde = { data: chave, faturamentoCent: 0, lucroVendasCent: 0, gastosCent: 0, vendas: 0, unidades: 0 };
+      baldesDia.push(balde);
+      mapaDia.set(chave, balde);
+    }
+    for (const v of vendas) {
+      const balde = mapaDia.get(chaveDiaBRT(v.data));
+      if (!balde) continue;
+      balde.faturamentoCent += precoEmCentavos(v.faturamento || 0);
+      balde.lucroVendasCent += precoEmCentavos(v.lucro || 0);
+      balde.vendas += 1;
+      balde.unidades += v.itens?.length ? v.itens.reduce((s, it) => s + (it.quantidade || 0), 0) : (v.quantidade || 0);
+    }
+    for (const g of gastos) {
+      const balde = mapaDia.get(chaveDiaBRT(g.data));
+      if (balde) balde.gastosCent += precoEmCentavos(g.valor || 0);
+    }
+    if (considerarAjustes) for (const ajuste of ajustesAtuais) {
+      const balde = mapaDia.get(chaveDiaBRT(ajuste.data));
+      if (balde) balde.gastosCent -= ajuste.tipo === 'entrada' ? precoEmCentavos(ajuste.valor) : -precoEmCentavos(ajuste.valor);
+    }
+    const porDia = baldesDia.map((b) => ({
+      data: b.data,
+      faturamento: reaisDeCentavos(b.faturamentoCent),
+      lucroLiquido: reaisDeCentavos(b.lucroVendasCent - b.gastosCent),
+      vendas: b.vendas,
+      unidades: b.unidades,
+    }));
+
+    // Objetivo 5 — giro e cobertura do estoque (estimativa pelo ritmo do período).
+    const diasPeriodo = Math.max(1, Math.round(duracao / 86400000));
+    const estoqueAtualUnidades = produtosAtivos.reduce((s, p) => s + (Number(p.quantidadeEstoque) || 0), 0);
+    const unidadesVendidas = accAtual.unidades;
+    const mediaVendidaPorDia = arred2(unidadesVendidas / diasPeriodo);
+    const vendidosNoPeriodo = new Set();
+    for (const v of vendas) {
+      if (v.itens?.length) v.itens.forEach((it) => { if (it.produto) vendidosNoPeriodo.add(String(it.produto)); });
+      else if (v.produto) vendidosNoPeriodo.add(String(v.produto));
+    }
+    const produtosSemGiro = produtosAtivos.filter((p) => (Number(p.quantidadeEstoque) || 0) > 0 && !vendidosNoPeriodo.has(String(p._id))).length;
+    const giro = {
+      unidadesVendidas,
+      estoqueAtualUnidades,
+      mediaVendidaPorDia,
+      coberturaEstoqueDias: unidadesVendidas > 0 && mediaVendidaPorDia > 0 ? arred2(estoqueAtualUnidades / mediaVendidaPorDia) : null,
+      produtosSemGiro,
+      metodologia: 'Estimativa baseada no ritmo de vendas do período (unidades vendidas ÷ dias). Não é previsão garantida.',
+    };
+
+    // Objetivo 6 — prazo de recebimento (ponderado pelo valor de cada parte).
+    let pesoRecebimentoCent = 0;
+    let prazoPonderado = 0;
+    let valorPendenteCent = 0;
+    let vendasComPendencia = 0;
+    for (const v of vendas) {
+      if (v.pagamentos?.length) {
+        let pendenteVendaCent = 0;
+        for (const parte of v.pagamentos) {
+          const valorCent = precoEmCentavos(parte.valor || 0);
+          const pendente = valorCent - precoEmCentavos(parte.recebido || 0);
+          if (pendente > 0) pendenteVendaCent += pendente;
+          const dias = parte.vencimento ? Math.max(0, Math.round((new Date(parte.vencimento) - new Date(v.data)) / 86400000)) : 0;
+          pesoRecebimentoCent += valorCent;
+          prazoPonderado += dias * valorCent;
+        }
+        if (pendenteVendaCent > 0) { valorPendenteCent += pendenteVendaCent; vendasComPendencia += 1; }
+      } else {
+        const pendenteCent = precoEmCentavos(v.valorPendente || 0);
+        if (pendenteCent > 0) {
+          valorPendenteCent += pendenteCent;
+          vendasComPendencia += 1; // sem detalhe de prazo: não inventamos prazo
+        } else {
+          pesoRecebimentoCent += precoEmCentavos(v.faturamento || 0); // venda antiga quitada = imediata (0 dias)
+        }
+      }
+    }
+    const recebimentos = {
+      prazoMedioDias: pesoRecebimentoCent > 0 ? arred2(prazoPonderado / pesoRecebimentoCent) : null,
+      valorPendente: reaisDeCentavos(valorPendenteCent),
+      vendasComPendencia,
+      metodologia: 'Prazo médio ponderado pelo valor de cada parte; pagamento imediato conta como zero dias. Vendas antigas sem detalhe de pagamento e ainda pendentes ficam de fora do prazo.',
+    };
+
     res.json({
       periodo: { inicio, fim },
       resumo: {
@@ -255,13 +475,21 @@ export const relatorioMensal = async (req, res, next) => {
         custo: arred(custo),
         lucroBruto: arred(lucroBruto),
         gastos: arred(totalGastos),
-        lucroLiquido: arred(lucroBruto - totalGastos),
+        lucroLiquidoAntesDosAjustes: arred(lucroBruto - totalGastos),
+        ajustesManuais: { ...resumoAjustes, considerado: considerarAjustes },
+        lucroLiquido: aplicarAjuste(lucroBruto - totalGastos, resumoAjustes, considerarAjustes),
         numeroVendas: vendas.length,
       },
       porCanal: agrupar('canalVenda'),
       porPagamento,
       gastosPorCategoria,
       produtos,
+      eficiencia,
+      comparacaoAnterior,
+      porCategoria,
+      porDia,
+      giro,
+      recebimentos,
     });
   } catch (erro) {
     next(erro);
@@ -288,7 +516,7 @@ export const evolucaoMensal = async (req, res, next) => {
     const porChave = new Map();
     for (let i = meses - 1; i >= 0; i--) {
       const d = new Date(Date.UTC(anoBase, mesBase - i, 1));
-      const balde = { ano: d.getUTCFullYear(), mes: d.getUTCMonth(), faturamento: 0, lucro: 0, gastos: 0, numeroVendas: 0 };
+      const balde = { ano: d.getUTCFullYear(), mes: d.getUTCMonth(), faturamento: 0, lucro: 0, gastos: 0, ajustes: 0, numeroVendas: 0 };
       baldes.push(balde);
       porChave.set(`${balde.ano}-${balde.mes}`, balde);
     }
@@ -297,9 +525,11 @@ export const evolucaoMensal = async (req, res, next) => {
     const primeiro = baldes[0];
     const inicioUTC = new Date(Date.UTC(primeiro.ano, primeiro.mes, 1) + HORA_BRT);
 
-    const [vendas, gastos] = await Promise.all([
+    const [vendas, gastos, ajustes, usuario] = await Promise.all([
       Sale.find({ dono: req.user._id, data: { $gte: inicioUTC } }).select('faturamento lucro data').lean(),
       Expense.find({ dono: req.user._id, data: { $gte: inicioUTC } }).select('valor data').lean(),
+      CashEntry.find({ dono: req.user._id, impactaLucro: true, data: { $gte: inicioUTC } }).select('tipo valor data').lean(),
+      User.findById(req.user._id).select('incluirLancamentosManuaisNoLucro').lean(),
     ]);
 
     for (const v of vendas) {
@@ -312,6 +542,11 @@ export const evolucaoMensal = async (req, res, next) => {
       const balde = porChave.get(`${d.getUTCFullYear()}-${d.getUTCMonth()}`);
       if (balde) balde.gastos += g.valor;
     }
+    if (usuario?.incluirLancamentosManuaisNoLucro) for (const ajuste of ajustes) {
+      const d = paraBRT(ajuste.data);
+      const balde = porChave.get(`${d.getUTCFullYear()}-${d.getUTCMonth()}`);
+      if (balde) balde.ajustes += ajuste.tipo === 'entrada' ? ajuste.valor : -ajuste.valor;
+    }
 
     res.json({
       meses: baldes.map((b) => ({
@@ -319,7 +554,9 @@ export const evolucaoMensal = async (req, res, next) => {
         faturamento: arred(b.faturamento),
         lucro: arred(b.lucro),
         gastos: arred(b.gastos),
-        lucroLiquido: arred(b.lucro - b.gastos),
+        ajustesManuais: arred(b.ajustes),
+        lucroLiquidoAntesDosAjustes: arred(b.lucro - b.gastos),
+        lucroLiquido: arred(b.lucro - b.gastos + b.ajustes),
         numeroVendas: b.numeroVendas,
       })),
     });
@@ -418,7 +655,8 @@ export const excluirVenda = async (req, res, next) => {
       }
       quantidade = venda.quantidade;
       const linhas = venda.itens?.length ? venda.itens : [venda];
-      const ids = [...new Set(linhas.map((item) => String(item.produto)))];
+      const linhasComEstoque = linhas.filter((item) => item.produto);
+      const ids = [...new Set(linhasComEstoque.map((item) => String(item.produto)))];
       const produtos = await Product.find({ _id: { $in: ids }, dono: req.user._id }).session(sessao);
       const porId = new Map(produtos.map((produto) => [String(produto._id), produto]));
       if (produtos.length !== ids.length) {
@@ -427,7 +665,7 @@ export const excluirVenda = async (req, res, next) => {
         throw erro;
       }
       const movimentos = [];
-      for (const linha of linhas) {
+      for (const linha of linhasComEstoque) {
         const produto = porId.get(String(linha.produto));
         const saldoAnterior = produto.quantidadeEstoque;
         let reporEstoque = true;
@@ -480,6 +718,13 @@ export const excluirVenda = async (req, res, next) => {
       for (const produto of produtos) await produto.save({ session: sessao });
       if (movimentos.length) await StockMovement.create(movimentos, { session: sessao, ordered: true });
       await venda.deleteOne({ session: sessao });
+      if (venda.ordemServico) {
+        await ServiceOrder.updateOne(
+          { _id: venda.ordemServico, dono: req.user._id, venda: venda._id },
+          { $set: { venda: null } },
+          { session: sessao }
+        );
+      }
     });
     res.json({
       mensagem: quantidadeReposta

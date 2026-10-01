@@ -23,7 +23,7 @@ export const PLANOS = [
     preco: 0,
     resumo: 'Para testar a organização do negócio sem compromisso.',
     paraQuem: 'Quero começar',
-    limites: { produtos: 5 },
+    limites: { produtos: 5, catalogos: 0 },
     recursos: [
       'Até 5 produtos cadastrados',
       'Fotos para os seus produtos',
@@ -39,7 +39,7 @@ export const PLANOS = [
     promocional: true,
     resumo: 'Para quem está organizando o negócio pela primeira vez.',
     paraQuem: 'Comecei agora',
-    limites: { produtos: 100 },
+    limites: { produtos: 100, catalogos: 1 },
     recursos: [
       'Até 100 produtos cadastrados',
       'Vendas ilimitadas',
@@ -47,6 +47,7 @@ export const PLANOS = [
       'Controle de estoque',
       'Cadastro de clientes',
       'Gastos do negócio',
+      'Orçamentos e ordens de serviço',
       'Relatório mensal e painel completo',
       'Catálogo online com pedido pelo WhatsApp',
       'Cards de produto para WhatsApp e Instagram',
@@ -60,13 +61,14 @@ export const PLANOS = [
     destaque: true,
     resumo: 'Para quem já vende todo mês e quer crescer com controle.',
     paraQuem: 'Já tenho giro',
-    limites: { produtos: 500 },
+    limites: { produtos: 500, catalogos: 2 },
     recursos: [
       'Tudo do Essencial, mais:',
       'Até 500 produtos cadastrados',
       'Metas de lucro por mês',
       'Relatórios completos por canal e forma de pagamento',
       'Desempenho da sua loja online',
+      'Até 2 catálogos para públicos diferentes',
       'Catálogo em PDF para enviar',
       'Organização por categorias e canais de venda',
       'Programa Parceiro (indique e ganhe comissão)',
@@ -80,10 +82,11 @@ export const PLANOS = [
     trimestral: 127,
     resumo: 'Para quem quer a operação completa, com escala e suporte prioritário.',
     paraQuem: 'Meu negócio acelerou',
-    limites: { produtos: 1500 },
+    limites: { produtos: 1500, catalogos: 4 },
     recursos: [
       'Tudo do Profissional, mais:',
       'Até 1.500 produtos cadastrados',
+      'Até 4 catálogos com links próprios',
       'Atendimento prioritário',
       'Ajuda para importar e organizar o catálogo',
       'Exportação completa dos seus dados',
@@ -102,6 +105,7 @@ export const COMPARACAO = [
   { recurso: 'Controle de estoque', gratis: true, essencial: true, profissional: true, plus: true },
   { recurso: 'Cadastro de clientes', gratis: true, essencial: true, profissional: true, plus: true },
   { recurso: 'Gastos do negócio', gratis: false, essencial: true, profissional: true, plus: true },
+  { recurso: 'Orçamentos e ordens de serviço', gratis: false, essencial: true, profissional: true, plus: true },
   { recurso: 'Catálogo online com pedido no WhatsApp', gratis: false, essencial: true, profissional: true, plus: true },
   { recurso: 'Cards de produto para redes', gratis: false, essencial: true, profissional: true, plus: true },
   { recurso: 'Relatório mensal', gratis: false, essencial: true, profissional: true, plus: true },
@@ -153,9 +157,9 @@ export const acharPlano = (id) => PLANOS.find((p) => p.id === id) || PLANOS[0];
 
 const RECURSOS_POR_NIVEL = {
   gratis: ['operacao_basica'],
-  essencial: ['operacao_basica', 'organizacao', 'catalogo', 'cards'],
-  profissional: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'analises', 'parceiro'],
-  plus: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'analises', 'parceiro', 'importacao'],
+  essencial: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'servicos'],
+  profissional: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'servicos', 'analises', 'parceiro'],
+  plus: ['operacao_basica', 'organizacao', 'catalogo', 'cards', 'servicos', 'analises', 'parceiro', 'importacao'],
 };
 
 export const temRecursoDoPlano = (usuario, recurso) => {

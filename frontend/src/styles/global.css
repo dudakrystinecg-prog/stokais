@@ -620,6 +620,8 @@ select option {
   flex-wrap: wrap;
   margin-bottom: 18px;
 }
+.pedido-filtro-catalogo { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--cor-texto-3); font-size: 12px; }
+.pedido-filtro-catalogo select { min-width: 210px; min-height: 38px; padding: 7px 34px 7px 10px; border: 1px solid var(--cor-linha); border-radius: var(--raio-pilula); background-color: var(--cor-superficie-2); color: var(--cor-texto); }
 .filtro-chip {
   display: inline-flex;
   align-items: center;
@@ -686,6 +688,8 @@ select option {
   font-size: 12px;
   margin-top: 2px;
 }
+.pedido-origem { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: var(--raio-pilula); background: var(--cor-primaria-suave); color: var(--cor-primaria); font-size: 11px; font-weight: 650; }
+.pedido-origem .icone-svg { width: 13px; height: 13px; }
 .pedido-itens {
   display: flex;
   flex-direction: column;
@@ -724,6 +728,10 @@ select option {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  .pedido-filtro-catalogo { width: 100%; margin-left: 0; justify-content: space-between; }
+  .pedido-filtro-catalogo select { min-width: 0; flex: 1; }
 }
 
 /* ---------- FINANCEIRO ---------- */

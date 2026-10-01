@@ -1,7 +1,10 @@
 import Sale from '../models/Sale.js';
 import Expense from '../models/Expense.js';
 import StockPurchase from '../models/StockPurchase.js';
+import CashEntry from '../models/CashEntry.js';
+import User from '../models/User.js';
 import { lerPeriodo } from '../utils/periodo.js';
+import { resumirLancamentos } from '../utils/fluxoFinanceiro.js';
 
 /** Arredonda para centavos. */
 const arred = (n) => Number((n || 0).toFixed(2));
@@ -71,11 +74,13 @@ export const resumoFinanceiro = async (req, res, next) => {
     }
 
     // 2) SAIU — gastos operacionais + pagamentos reais de compras de estoque.
-    const [gastos, comprasPagas] = await Promise.all([
+    const [gastos, comprasPagas, lancamentos, usuario] = await Promise.all([
       Expense.find({ dono, data: { $gte: inicio, $lt: fim } }).select('valor').lean(),
       StockPurchase.find({
         dono, status: { $ne: 'cancelada' }, 'pagamentos.data': { $gte: inicio, $lt: fim },
       }).select('pagamentos').lean(),
+      CashEntry.find({ dono, data: { $gte: inicio, $lt: fim } }).lean(),
+      User.findById(dono).select('incluirLancamentosManuaisNoLucro').lean(),
     ]);
     const saiuGastos = gastos.reduce((soma, gasto) => soma + gasto.valor, 0);
     let saiuCompras = 0;
@@ -85,7 +90,10 @@ export const resumoFinanceiro = async (req, res, next) => {
         if (quando >= inicio && quando < fim) saiuCompras += pagamento.valor;
       }
     }
-    const saiu = saiuGastos + saiuCompras;
+    const manual = resumirLancamentos(lancamentos);
+    const saldoSemAjustes = entrou - saiuGastos - saiuCompras;
+    entrou += manual.entradas;
+    const saiu = saiuGastos + saiuCompras + manual.saidas;
 
     // 3) A RECEBER — retrato ATUAL do que ainda falta receber (não depende do mês).
     const vendasPendentes = await Sale.find({ dono, valorPendente: { $gt: 0 } })
@@ -169,8 +177,13 @@ export const resumoFinanceiro = async (req, res, next) => {
         saiu: arred(saiu),
         saiuGastos: arred(saiuGastos),
         saiuCompras: arred(saiuCompras),
+        entrouManual: manual.entradas,
+        saiuManual: manual.saidas,
+        saldoSemAjustes: arred(saldoSemAjustes),
         saldo: arred(entrou - saiu),
       },
+      preferencias: { incluirLancamentosManuaisNoLucro: Boolean(usuario?.incluirLancamentosManuaisNoLucro) },
+      resultadoManual: { ...manual, consideradoNoLucro: Boolean(usuario?.incluirLancamentosManuaisNoLucro) },
       recebimentosPorForma,
       aReceber: {
         total: arred(totalReceber),

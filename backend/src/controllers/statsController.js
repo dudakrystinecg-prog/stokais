@@ -1,6 +1,8 @@
 import Product from '../models/Product.js';
 import Sale from '../models/Sale.js';
 import CatalogStat from '../models/CatalogStat.js';
+import CatalogStatDetail from '../models/CatalogStatDetail.js';
+import Catalog from '../models/Catalog.js';
 
 /**
  * DASHBOARD PRIVADO (funcionalidade 3)
@@ -187,9 +189,11 @@ export const estatisticasCatalogo = async (req, res, next) => {
     const hoje = diaBRT();
     const ha30 = diaBRT(Date.now() - 29 * 86400000);
 
-    const dias = await CatalogStat.find({ dono: donoId, dia: { $gte: ha30, $lte: hoje } })
-      .sort('dia')
-      .lean();
+    const [dias, catalogos, detalhes] = await Promise.all([
+      CatalogStat.find({ dono: donoId, dia: { $gte: ha30, $lte: hoje } }).sort('dia').lean(),
+      Catalog.find({ dono: donoId }).select('nome slug ativo padrao').sort({ padrao: -1, createdAt: 1 }).lean(),
+      CatalogStatDetail.find({ dono: donoId, dia: { $gte: ha30, $lte: hoje } }).lean(),
+    ]);
 
     const visitas30 = dias.reduce((s, d) => s + d.visitas, 0);
     const pedidos30 = dias.reduce((s, d) => s + d.pedidos, 0);
@@ -209,6 +213,13 @@ export const estatisticasCatalogo = async (req, res, next) => {
       conversao: visitas30 > 0 ? Number(((pedidos30 / visitas30) * 100).toFixed(1)) : null,
       porDia: dias.map((d) => ({ dia: d.dia, visitas: d.visitas, pedidos: d.pedidos })),
       maisPedidos: maisPedidos.map((p) => ({ id: p._id, nome: p.nome, fotoUrl: p.fotoUrl, pedidos: p.pedidosCatalogo })),
+      porCatalogo: catalogos.map((catalogo) => {
+        const diasCatalogo = detalhes.filter((item) => String(item.catalogo) === String(catalogo._id));
+        const visitas = diasCatalogo.reduce((s, item) => s + item.visitas, 0);
+        const pedidos = diasCatalogo.reduce((s, item) => s + item.pedidos, 0);
+        return { id: catalogo._id, nome: catalogo.nome, slug: catalogo.slug, ativo: catalogo.ativo, padrao: catalogo.padrao,
+          visitas30: visitas, pedidos30: pedidos, conversao: visitas > 0 ? Number(((pedidos / visitas) * 100).toFixed(1)) : null };
+      }),
     });
   } catch (erro) {
     next(erro);

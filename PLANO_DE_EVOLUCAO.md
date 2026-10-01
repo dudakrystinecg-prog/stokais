@@ -1,5 +1,11 @@
 # Roteiro de evolução do Stokais
 
+## Status final — 30/09/2026
+
+As etapas funcionais 0 a 9 deste roteiro foram concluídas no código local, incluindo Tutoriais, importação e edição em massa. Os planos comerciais passaram a ser Grátis, Essencial, Profissional e Plus, com Checkout Pro implementado. As lacunas descritas abaixo são mantidas como histórico do planejamento e não representam mais o estado atual do código.
+
+A etapa 10 está tecnicamente preparada: 143 testes de backend, 37 testes de frontend, build de produção e auditoria das dependências de produção aprovados. A validação com o banco e dispositivos reais será feita pelo proprietário após o primeiro deploy, seguindo [`CHECKLIST_PUBLICACAO.md`](CHECKLIST_PUBLICACAO.md).
+
 Este é o roteiro combinado para cobrir as necessidades dos vendedores atendidos pelo VendaMax, com experiência própria e mais simples no celular. A implementação é local; testar, apresentar ao proprietário e obter aprovação explícita são requisitos antes de publicar.
 
 ## Onde paramos

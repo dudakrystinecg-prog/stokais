@@ -62,23 +62,25 @@ export default function Painel() {
     </div>
   );
 
-  const { resumoHoje, catalogo, produtos, atencao, vendasRecentes } = dados;
+  const { primeirosPassos, resumoHoje, catalogo, produtos, atencao, vendasRecentes, orcamentosAprovados = [] } = dados;
   const estoqueBaixo = atencao.estoqueBaixo || 0;
   const produtosParados = atencao.produtosParados || 0;
   const semFoto = atencao.semFoto || 0;
   const pedidosNovos = atencao.pedidosNovos || 0;
   const receberAtrasado = atencao.receberAtrasado || 0;
   const pagarAtrasado = atencao.pagarAtrasado || 0;
-  const pendencias = estoqueBaixo + produtosParados + semFoto + pedidosNovos + (receberAtrasado > 0 ? 1 : 0) + (pagarAtrasado > 0 ? 1 : 0);
+  const totalOrcamentosAprovados = atencao.orcamentosAprovados || 0;
+  const pendencias = estoqueBaixo + produtosParados + semFoto + pedidosNovos + totalOrcamentosAprovados + (receberAtrasado > 0 ? 1 : 0) + (pagarAtrasado > 0 ? 1 : 0);
   const linkCatalogo = `${window.location.origin}/catalogo/${usuario?.slug}`;
   const nomeLoja = usuario?.loja?.nome || usuario?.nome || 'minha loja';
   const mensagemCatalogo = `Confira os produtos da ${nomeLoja}:\n${linkCatalogo}`;
   const etapasInicio = [
-    { pronta: produtos.length > 0, icone: 'caixa', titulo: 'Cadastre um produto', texto: 'Inclua foto, preço e quantidade para começar.', para: '/produtos?novo=1', acao: 'Cadastrar' },
-    { pronta: Boolean(usuario?.catalogoAtivo && usuario?.loja?.whatsapp && produtos.some((produto) => produto.quantidadeEstoque > 0)), icone: 'loja', titulo: 'Deixe o catálogo pronto', texto: 'Configure sua loja e compartilhe seus produtos.', para: '/perfil', acao: 'Configurar' },
-    { pronta: vendasRecentes.length > 0, icone: 'carrinho', titulo: 'Registre a primeira venda', texto: 'O Stokais atualiza estoque e lucro automaticamente.', para: '/vendas?nova=1', acao: 'Registrar' },
+    { pronta: primeirosPassos?.produto?.concluido ?? produtos.length > 0, icone: 'caixa', titulo: 'Cadastre um produto', texto: 'Inclua foto, preço e quantidade para começar.', para: '/produtos?novo=1', acao: 'Cadastrar' },
+    { pronta: primeirosPassos?.venda?.concluido ?? vendasRecentes.length > 0, icone: 'carrinho', titulo: 'Registre a primeira venda', texto: 'O Stokais atualiza estoque e lucro automaticamente.', para: '/vendas?nova=1', acao: 'Registrar' },
+    { pronta: primeirosPassos?.catalogo?.concluido ?? Boolean(usuario?.catalogoAtivo && produtos.some((produto) => produto.quantidadeEstoque > 0)), icone: 'loja', titulo: 'Publique seu catálogo', texto: 'Deixe produtos visíveis e compartilhe sua loja.', para: '/catalogos', acao: 'Configurar' },
   ];
-  const inicioConcluido = etapasInicio.every((etapa) => etapa.pronta);
+  const etapasConcluidas = primeirosPassos?.concluidos ?? etapasInicio.filter((etapa) => etapa.pronta).length;
+  const inicioConcluido = etapasConcluidas === etapasInicio.length;
 
   const compartilharCatalogo = async () => {
     try {
@@ -109,7 +111,7 @@ export default function Painel() {
 
       {!inicioConcluido && (
         <section className="inicio-guia">
-          <div className="inicio-guia-topo"><div><small>Comece por aqui</small><h2>Deixe sua operação pronta</h2></div><strong>{etapasInicio.filter((etapa) => etapa.pronta).length}/3</strong></div>
+          <div className="inicio-guia-topo"><div><small>Comece por aqui</small><h2>Deixe sua operação pronta</h2></div><strong>{etapasConcluidas}/{etapasInicio.length}</strong></div>
           <p>Três passos rápidos para transformar seus produtos em vendas organizadas.</p>
           <div className="inicio-guia-etapas">
             {etapasInicio.map((etapa, indice) => <div key={etapa.titulo} className={etapa.pronta ? 'concluida' : ''}>
@@ -177,7 +179,7 @@ export default function Painel() {
                 <button className="btn btn-primario" onClick={compartilharCatalogo}><Icone nome={copiado ? 'certo' : 'compartilhar'} /> {copiado ? 'Link copiado' : 'Compartilhar catálogo'}</button>
                 <a className="btn btn-secundario" href={linkCatalogo} target="_blank" rel="noreferrer"><Icone nome="olho" /> Ver catálogo</a>
               </>
-            ) : <Link className="btn btn-primario" to="/perfil"><Icone nome="ajustes" /> Configurar catálogo</Link>}
+            ) : <Link className="btn btn-primario" to="/catalogos"><Icone nome="ajustes" /> Configurar catálogo</Link>}
           </div>
         </div>
       </section>
@@ -186,6 +188,8 @@ export default function Painel() {
         <article className="cartao inicio-atencao">
           <div className="inicio-secao-titulo"><div><small>Prioridades</small><h2>Precisa da sua atenção</h2></div>{pendencias > 0 && <b>{pendencias}</b>}</div>
           <div className="inicio-pendencias">
+            {orcamentosAprovados.map((orcamento) => <Link key={orcamento._id} to={`/servicos?aba=orcamentos&orcamento=${orcamento._id}`}><span className="sucesso"><Icone nome="certo" /></span><div><strong>Orçamento #{orcamento.numero} aprovado</strong><small>{orcamento.nomeCliente} · {dinheiro(orcamento.total)} — crie a ordem de serviço</small></div><Icone nome="direita" /></Link>)}
+            {totalOrcamentosAprovados > orcamentosAprovados.length && <Link to="/servicos?aba=orcamentos"><span className="sucesso"><Icone nome="certo" /></span><div><strong>Mais {totalOrcamentosAprovados - orcamentosAprovados.length} orçamento(s) aprovado(s)</strong><small>Veja todas as respostas dos clientes</small></div><Icone nome="direita" /></Link>}
             {receberAtrasado > 0 && <Link to="/financeiro"><span className="alerta"><Icone nome="dinheiro" /></span><div><strong>{dinheiro(receberAtrasado)} para receber em atraso</strong><small>Confira quem precisa ser cobrado hoje</small></div><Icone nome="direita" /></Link>}
             {pagarAtrasado > 0 && <Link to="/financeiro"><span className="alerta"><Icone nome="gasto" /></span><div><strong>{dinheiro(pagarAtrasado)} para pagar em atraso</strong><small>Evite deixar compras pendentes acumularem</small></div><Icone nome="direita" /></Link>}
             {pedidosNovos > 0 && <Link to="/pedidos"><span className="alerta"><Icone nome="documento" /></span><div><strong>{plural(pedidosNovos, 'novo pedido no catálogo', 'novos pedidos no catálogo')}</strong><small>Confirme e transforme em venda</small></div><Icone nome="direita" /></Link>}

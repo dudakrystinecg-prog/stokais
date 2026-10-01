@@ -24,6 +24,18 @@ function Indicador({ icone, rotulo, valor, detalhe, tom = '' }) {
   );
 }
 
+function IndicadorEficiencia({ rotulo, indicador, explicacao, oculto, tom = '' }) {
+  const percentual = Number(indicador?.percentual || 0);
+  return (
+    <article className={`dash-eficiencia-item ${tom}`}>
+      <small>{rotulo}</small>
+      <strong>{oculto ? '•••%' : `${percentual.toLocaleString('pt-BR')}%`}</strong>
+      <span>{oculto ? 'R$ ••••••' : dinheiro(indicador?.valor || 0)}</span>
+      <details><summary>O que significa?</summary><p>{explicacao}</p></details>
+    </article>
+  );
+}
+
 function Variacao({ valor }) {
   if (valor === undefined || valor === null) return null;
   const positiva = valor >= 0;
@@ -207,6 +219,27 @@ export default function Analises() {
         <Indicador icone="caixa" rotulo="Produtos" valor={resumo.totalProdutos} detalhe={`${resumo.unidadesEmEstoque} itens em estoque`} />
         <Indicador icone="subiu" rotulo="Lucro potencial" valor={valorFinanceiro(resumo.lucroPotencial)} detalhe="Se vender o estoque" tom="verde" />
       </section>
+
+      {relatorio.eficiencia && (
+        <section className="cartao dash-eficiencia">
+          <div className="dash-secao-titulo">
+            <div><h2>Saúde do negócio</h2><p>Quanto da receita permanece em cada etapa</p></div>
+            <span className="dash-eficiencia-selo"><Icone nome="grafico" /> Eficiência</span>
+          </div>
+          <div className="dash-eficiencia-grade">
+            <IndicadorEficiencia rotulo="Margem bruta" indicador={relatorio.eficiencia.lucroBruto} oculto={valoresOcultos} tom="verde" explicacao="Receita menos o custo dos produtos vendidos. Mostra a força da sua precificação antes das demais despesas." />
+            <IndicadorEficiencia rotulo="Após taxas" indicador={relatorio.eficiencia.lucroAposTaxas} oculto={valoresOcultos} explicacao="O que sobra da margem bruta depois das taxas das formas de pagamento." />
+            <IndicadorEficiencia rotulo="Margem operacional" indicador={relatorio.eficiencia.lucroOperacional} oculto={valoresOcultos} tom={relatorio.eficiencia.lucroOperacional.valor < 0 ? 'negativo' : ''} explicacao="Resultado após produtos, taxas, fretes, outros custos da venda e gastos operacionais cadastrados." />
+            <IndicadorEficiencia rotulo="CMV sobre a receita" indicador={relatorio.eficiencia.cmv} oculto={valoresOcultos} tom="custo" explicacao="Percentual da receita consumido pelo custo das mercadorias vendidas. Quanto menor, mais espaço existe para cobrir despesas e gerar lucro." />
+          </div>
+          <div className="dash-eficiencia-custos">
+            <span><i /> Taxas <strong>{valoresOcultos ? '•••%' : `${relatorio.eficiencia.taxasPagamento.percentual.toLocaleString('pt-BR')}%`}</strong></span>
+            <span><i /> Custos da venda <strong>{valoresOcultos ? '•••%' : `${relatorio.eficiencia.custosDaVenda.percentual.toLocaleString('pt-BR')}%`}</strong></span>
+            <span><i /> Gastos operacionais <strong>{valoresOcultos ? '•••%' : `${relatorio.eficiencia.despesasOperacionais.percentual.toLocaleString('pt-BR')}%`}</strong></span>
+          </div>
+          <p className="dash-eficiencia-nota">O lucro líquido considera apenas custos cadastrados no Stokais; impostos e juros não informados não entram no cálculo.</p>
+        </section>
+      )}
 
       <nav className="dash-atalhos" aria-label="Atalhos">
         <div className="dash-atalhos-titulo"><small>Central rápida</small><strong>O que você quer fazer?</strong></div>

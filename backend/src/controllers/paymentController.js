@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import SubscriptionPayment from '../models/SubscriptionPayment.js';
 import User from '../models/User.js';
 import { opcaoDeCobranca } from '../config/planos.js';
@@ -8,7 +9,11 @@ const urlPublica = () => (process.env.URL_PUBLICA_API || process.env.CLIENT_URL 
 
 const adicionarMeses = (data, meses) => {
   const resultado = new Date(data);
-  resultado.setMonth(resultado.getMonth() + meses);
+  const dia = resultado.getUTCDate();
+  resultado.setUTCDate(1);
+  resultado.setUTCMonth(resultado.getUTCMonth() + meses);
+  const ultimoDia = new Date(Date.UTC(resultado.getUTCFullYear(), resultado.getUTCMonth() + 1, 0)).getUTCDate();
+  resultado.setUTCDate(Math.min(dia, ultimoDia));
   return resultado;
 };
 
@@ -73,26 +78,42 @@ export const receberWebhook = async (req, res, next) => {
     const id = req.body?.data?.id || req.query['data.id'];
     if (!id) return res.sendStatus(200);
     const dados = await consultarPagamento(id);
-    const pagamento = await SubscriptionPayment.findOne({ referenciaExterna: dados.external_reference });
-    if (!pagamento || Number(dados.transaction_amount) !== Number(pagamento.valor)) return res.sendStatus(200);
-    pagamento.pagamentoId = String(dados.id);
     const mapa = { approved: 'aprovado', rejected: 'recusado', cancelled: 'cancelado', refunded: 'reembolsado' };
-    pagamento.status = mapa[dados.status] || 'pendente';
-    if (dados.status === 'approved' && !pagamento.aprovadoEm) {
-      const usuario = await User.findById(pagamento.usuario);
-      if (usuario && usuario.plano.tipo !== 'vitalicio') {
-        const agora = new Date();
-        const base = usuario.plano.pagoAte && usuario.plano.pagoAte > agora ? usuario.plano.pagoAte : agora;
-        usuario.plano.tipo = 'ativo';
-        usuario.plano.nivel = pagamento.plano;
-        usuario.plano.pagoAte = adicionarMeses(base, pagamento.meses);
-        usuario.catalogoAtivo = true;
-        await usuario.save();
-        pagamento.acessoAte = usuario.plano.pagoAte;
-      }
-      pagamento.aprovadoEm = new Date();
+    const pagamentoInicial = await SubscriptionPayment.findOne({ referenciaExterna: dados.external_reference }).lean();
+    if (!pagamentoInicial || Number(dados.transaction_amount) !== Number(pagamentoInicial.valor)) return res.sendStatus(200);
+
+    if (dados.status !== 'approved') {
+      await SubscriptionPayment.updateOne(
+        { _id: pagamentoInicial._id },
+        { $set: { pagamentoId: String(dados.id), status: mapa[dados.status] || 'pendente' } }
+      );
+      return res.sendStatus(200);
     }
-    await pagamento.save();
+
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const pagamento = await SubscriptionPayment.findById(pagamentoInicial._id).session(session);
+        if (!pagamento || pagamento.aprovadoEm) return;
+        const usuario = await User.findById(pagamento.usuario).session(session);
+        if (usuario && usuario.plano.tipo !== 'vitalicio') {
+          const agora = new Date();
+          const base = usuario.plano.pagoAte && usuario.plano.pagoAte > agora ? usuario.plano.pagoAte : agora;
+          usuario.plano.tipo = 'ativo';
+          usuario.plano.nivel = pagamento.plano;
+          usuario.plano.pagoAte = adicionarMeses(base, pagamento.meses);
+          usuario.catalogoAtivo = true;
+          await usuario.save({ session });
+          pagamento.acessoAte = usuario.plano.pagoAte;
+        }
+        pagamento.pagamentoId = String(dados.id);
+        pagamento.status = 'aprovado';
+        pagamento.aprovadoEm = new Date();
+        await pagamento.save({ session });
+      });
+    } finally {
+      await session.endSession();
+    }
     res.sendStatus(200);
   } catch (e) { next(e); }
 };

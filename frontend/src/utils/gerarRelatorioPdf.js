@@ -51,6 +51,27 @@ export async function compartilharRelatorioPdf(relatorio, mesRotulo, nomeLoja) {
   linha(`${r.numeroVendas} venda(s) no período`, 9);
   divisoria();
 
+  if (relatorio.eficiencia) {
+    const e = relatorio.eficiencia;
+    linha('Saúde financeira', 12, true);
+    parValor(`CMV (${e.cmv.percentual.toLocaleString('pt-BR')}% da receita)`, e.cmv.valor);
+    parValor(`Taxas de pagamento (${e.taxasPagamento.percentual.toLocaleString('pt-BR')}%)`, e.taxasPagamento.valor);
+    parValor(`Custos da venda (${e.custosDaVenda.percentual.toLocaleString('pt-BR')}%)`, e.custosDaVenda.valor);
+    parValor(`Gastos operacionais (${e.despesasOperacionais.percentual.toLocaleString('pt-BR')}%)`, e.despesasOperacionais.valor);
+    parValor(`Resultado operacional (${e.lucroOperacional.percentual.toLocaleString('pt-BR')}%)`, e.lucroOperacional.valor, true);
+    linha('O resultado considera somente custos cadastrados; impostos e juros não informados ficam de fora.', 8);
+    divisoria();
+  }
+
+  if (relatorio.comparacaoAnterior) {
+    const c = relatorio.comparacaoAnterior;
+    linha('Comparação com o período anterior', 12, true);
+    linha(`Faturamento: ${c.variacoes.faturamento >= 0 ? '+' : ''}${c.variacoes.faturamento}%`, 9);
+    linha(`Lucro líquido: ${c.variacoes.lucroLiquido >= 0 ? '+' : ''}${c.variacoes.lucroLiquido}%`, 9);
+    linha(`Vendas: ${c.variacoes.numeroVendas >= 0 ? '+' : ''}${c.variacoes.numeroVendas}%`, 9);
+    y += 2;
+  }
+
   const secaoBarras = (titulo, itens, campo) => {
     if (!itens?.length) return;
     linha(titulo, 12, true);
@@ -59,6 +80,7 @@ export async function compartilharRelatorioPdf(relatorio, mesRotulo, nomeLoja) {
   };
   secaoBarras('Por canal de venda (lucro)', relatorio.porCanal, 'lucro');
   secaoBarras('Por forma de pagamento (lucro)', relatorio.porPagamento, 'lucro');
+  secaoBarras('Por categoria de produto (lucro)', relatorio.porCategoria, 'lucro');
   secaoBarras('Gastos por categoria', relatorio.gastosPorCategoria, 'valor');
 
   if (relatorio.produtos?.length) {
@@ -66,6 +88,23 @@ export async function compartilharRelatorioPdf(relatorio, mesRotulo, nomeLoja) {
     linha('Produtos mais lucrativos', 12, true);
     maisLucrativos.forEach((p, i) => parValor(`${i + 1}. ${p.nome} (${p.quantidade} vend.)`, p.lucro));
     y += 2;
+  }
+
+  if (relatorio.giro || relatorio.recebimentos) {
+    divisoria();
+    linha('Ritmo da operação', 12, true);
+    if (relatorio.giro) {
+      linha(relatorio.giro.coberturaEstoqueDias == null
+        ? 'Cobertura do estoque: sem ritmo de vendas suficiente'
+        : `Cobertura estimada do estoque: ${relatorio.giro.coberturaEstoqueDias.toLocaleString('pt-BR')} dias`, 9);
+      linha(`${relatorio.giro.mediaVendidaPorDia.toLocaleString('pt-BR')} unidade(s) vendida(s) por dia; ${relatorio.giro.produtosSemGiro} produto(s) sem giro.`, 9);
+    }
+    if (relatorio.recebimentos) {
+      linha(relatorio.recebimentos.prazoMedioDias == null
+        ? 'Prazo médio de recebimento: sem dados suficientes'
+        : `Prazo médio de recebimento: ${relatorio.recebimentos.prazoMedioDias.toLocaleString('pt-BR')} dias`, 9);
+      parValor('Valor pendente', relatorio.recebimentos.valorPendente);
+    }
   }
 
   y += 4;

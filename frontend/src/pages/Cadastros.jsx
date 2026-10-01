@@ -6,10 +6,10 @@ import Icone from '../components/Icone.jsx';
 import Modal from '../components/Modal.jsx';
 
 const ABAS = [
-  { id: 'categorias', titulo: 'Categorias', singular: 'categoria', icone: 'etiqueta', descricao: 'Organize produtos e o catálogo.' },
-  { id: 'fornecedores', titulo: 'Fornecedores', singular: 'fornecedor', icone: 'loja', descricao: 'Centralize contatos de compra.' },
-  { id: 'canais', titulo: 'Canais de venda', singular: 'canal', icone: 'compartilhar', descricao: 'Descubra de onde vêm as vendas.' },
-  { id: 'pagamentos', titulo: 'Pagamentos', singular: 'forma de pagamento', icone: 'dinheiro', descricao: 'Configure taxas e recebimentos.' },
+  { id: 'categorias', titulo: 'Categorias', singular: 'categoria', acaoNova: 'Nova categoria', icone: 'etiqueta', descricao: 'Organize produtos e o catálogo.' },
+  { id: 'fornecedores', titulo: 'Fornecedores', singular: 'fornecedor', acaoNova: 'Novo fornecedor', icone: 'loja', descricao: 'Centralize contatos de compra.' },
+  { id: 'canais', titulo: 'Canais de venda', singular: 'canal', acaoNova: 'Novo canal', icone: 'compartilhar', descricao: 'Descubra de onde vêm as vendas.' },
+  { id: 'pagamentos', titulo: 'Formas de pagamento', singular: 'forma de pagamento', acaoNova: 'Nova forma de pagamento', icone: 'dinheiro', descricao: 'Configure taxas e recebimentos.' },
 ];
 
 const vazio = (tipo) => ({
@@ -19,8 +19,17 @@ const vazio = (tipo) => ({
   ...(tipo === 'pagamentos' ? { taxaPercentual: '0', taxaFixa: '0', prazoRecebimento: '0' } : {}),
 });
 
-export default function Cadastros() {
-  const [aba, setAba] = useState('categorias');
+const resumoUso = (uso = {}) => {
+  const partes = [];
+  if (uso.produtos) partes.push(`${uso.produtos} ${uso.produtos === 1 ? 'produto' : 'produtos'}`);
+  if (uso.vendas) partes.push(`${uso.vendas} ${uso.vendas === 1 ? 'venda' : 'vendas'}`);
+  if (uso.compras) partes.push(`${uso.compras} ${uso.compras === 1 ? 'compra' : 'compras'}`);
+  return partes.join(' · ');
+};
+
+export default function Cadastros({ tipo = '' }) {
+  const [abaInterna, setAbaInterna] = useState('categorias');
+  const aba = tipo || abaInterna;
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
@@ -84,11 +93,21 @@ export default function Cadastros() {
 
   const excluir = async () => {
     try {
-      await api.delete(`/cadastros/${aba}/${excluindo._id}`);
+      if (excluindo.uso?.total > 0) {
+        await api.put(`/cadastros/${aba}/${excluindo._id}`, { ativo: false });
+        avisar('Cadastro inativado. O histórico continua preservado.');
+      } else {
+        await api.delete(`/cadastros/${aba}/${excluindo._id}`);
+        avisar('Cadastro removido.');
+      }
       setExcluindo(null);
-      avisar('Cadastro removido. O histórico foi preservado.');
       await carregar();
-    } catch (e) { setErro(lerErro(e)); }
+    } catch (e) {
+      if (e.response?.data?.codigo === 'CADASTRO_EM_USO') {
+        setExcluindo((atual) => ({ ...atual, uso: e.response.data.uso }));
+      }
+      setErro(lerErro(e));
+    }
   };
 
   if (!dados) return <Carregando texto="Organizando seus cadastros..." />;
@@ -96,22 +115,22 @@ export default function Cadastros() {
   return (
     <>
       <div className="cabecalho-pagina">
-        <div><h1>Cadastros</h1><p>Opções que deixam produtos e vendas mais rápidos de preencher.</p></div>
-        <button className="btn btn-primario" onClick={abrirNovo}><Icone nome="mais" /> Novo</button>
+        <div><h1>{tipo ? config.titulo : 'Cadastros'}</h1><p>{tipo ? config.descricao : 'Opções que deixam produtos e vendas mais rápidos de preencher.'}</p></div>
+        <button className="btn btn-primario" onClick={abrirNovo}><Icone nome="mais" /> {config.acaoNova}</button>
       </div>
       <Aviso tipo="erro">{erro}</Aviso>
       <Aviso tipo="sucesso">{sucesso}</Aviso>
 
-      <div className="cadastros-abas" role="tablist">
+      {!tipo && <div className="cadastros-abas" role="tablist">
         {ABAS.map((item) => (
-          <button key={item.id} className={aba === item.id ? 'ativo' : ''} onClick={() => setAba(item.id)}>
+          <button key={item.id} role="tab" aria-selected={aba === item.id} className={aba === item.id ? 'ativo' : ''} onClick={() => setAbaInterna(item.id)}>
             <Icone nome={item.icone} /><span>{item.titulo}</span><small>{dados[item.id]?.filter((x) => x.ativo).length || 0}</small>
           </button>
         ))}
-      </div>
+      </div>}
 
       <section className="cadastros-secao">
-        <div className="cadastros-intro"><div><h2>{config.titulo}</h2><p>{config.descricao}</p></div></div>
+        {!tipo && <div className="cadastros-intro"><div><h2>{config.titulo}</h2><p>{config.descricao}</p></div></div>}
         <div className="cadastros-lista">
           {itens.length === 0 ? (
             <div className="vazio"><div className="vazio-icone"><Icone nome={config.icone} /></div><h3>Nenhum cadastro ainda</h3><p>Crie o primeiro para usar nos seus lançamentos.</p></div>
@@ -124,16 +143,17 @@ export default function Cadastros() {
                   : aba === 'pagamentos' ? `${Number(item.taxaPercentual || 0).toLocaleString('pt-BR')}% + R$ ${Number(item.taxaFixa || 0).toFixed(2).replace('.', ',')} · ${item.prazoRecebimento || 0} dias`
                   : aba === 'fornecedores' ? (item.contato || item.whatsapp || item.email || 'Sem contato informado')
                   : (item.ativo ? 'Disponível nos produtos' : 'Oculta nos produtos')}</small>
+                {item.uso?.total > 0 && <small className="cadastro-uso"><Icone nome="documento" /> Em uso: {resumoUso(item.uso)}</small>}
               </div>
-              <button className={`cadastro-status ${item.ativo ? 'ativo' : ''}`} onClick={() => alternar(item)}>{item.ativo ? 'Ativo' : 'Inativo'}</button>
-              <button className="btn btn-fantasma btn-icone" onClick={() => abrirEdicao(item)} title="Editar"><Icone nome="editar" /></button>
-              <button className="btn btn-fantasma btn-icone" onClick={() => setExcluindo(item)} title="Excluir"><Icone nome="lixeira" /></button>
+              <button className={`cadastro-status ${item.ativo ? 'ativo' : ''}`} onClick={() => alternar(item)} aria-label={`${item.ativo ? 'Inativar' : 'Ativar'} ${item.nome}`}>{item.ativo ? 'Ativo' : 'Inativo'}</button>
+              <button className="btn btn-fantasma btn-icone" onClick={() => abrirEdicao(item)} title="Editar" aria-label={`Editar ${item.nome}`}><Icone nome="editar" /></button>
+              {!(item.uso?.total > 0 && !item.ativo) && <button className="btn btn-fantasma btn-icone" onClick={() => setExcluindo(item)} title={item.uso?.total > 0 ? 'Inativar' : 'Excluir'} aria-label={`${item.uso?.total > 0 ? 'Inativar' : 'Excluir'} ${item.nome}`}><Icone nome={item.uso?.total > 0 ? 'olho_fechado' : 'lixeira'} /></button>}
             </article>
           ))}
         </div>
       </section>
 
-      <Modal aberto={!!editando} titulo={`${editando?.novo ? 'Nova' : 'Editar'} ${config.singular}`} aoFechar={() => setEditando(null)}>
+      <Modal aberto={!!editando} titulo={editando?.novo ? config.acaoNova : `Editar ${config.singular}`} aoFechar={() => setEditando(null)}>
         <form onSubmit={salvar}>
           <div className="campo"><label>Nome *</label><input value={form.nome} onChange={mudar('nome')} autoFocus required /></div>
           {aba === 'fornecedores' && <>
@@ -151,9 +171,13 @@ export default function Cadastros() {
         </form>
       </Modal>
 
-      <Modal aberto={!!excluindo} titulo="Remover cadastro" aoFechar={() => setExcluindo(null)}>
-        <p>Remover <strong>{excluindo?.nome}</strong>? Vendas e produtos antigos não serão alterados.</p>
-        <div className="acoes-formulario"><button className="btn btn-secundario" onClick={() => setExcluindo(null)}>Cancelar</button><button className="btn btn-perigo" onClick={excluir}>Remover</button></div>
+      <Modal aberto={!!excluindo} titulo={excluindo?.uso?.total > 0 ? 'Inativar cadastro' : 'Remover cadastro'} aoFechar={() => setExcluindo(null)}>
+        {excluindo?.uso?.total > 0 ? (
+          <p><strong>{excluindo?.nome}</strong> está vinculado a {resumoUso(excluindo.uso)}. Ele será inativado para preservar o histórico e deixará de aparecer em novos lançamentos.</p>
+        ) : (
+          <p>Remover <strong>{excluindo?.nome}</strong>? Esta ação não poderá ser desfeita.</p>
+        )}
+        <div className="acoes-formulario"><button className="btn btn-secundario" onClick={() => setExcluindo(null)}>Cancelar</button><button className={excluindo?.uso?.total > 0 ? 'btn btn-primario' : 'btn btn-perigo'} onClick={excluir}>{excluindo?.uso?.total > 0 ? 'Inativar' : 'Remover'}</button></div>
       </Modal>
     </>
   );

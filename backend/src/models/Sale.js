@@ -1,7 +1,9 @@
 import mongoose from 'mongoose';
 
 const itemVendaSchema = new mongoose.Schema({
-  produto: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+  tipo: { type: String, enum: ['produto', 'servico', 'avulso'], default: 'produto' },
+  produto: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', default: null },
+  servico: { type: mongoose.Schema.Types.ObjectId, ref: 'Service', default: null },
   varianteId: { type: mongoose.Schema.Types.ObjectId, default: null },
   nomeProduto: { type: String, required: true },
   nomeVariante: { type: String, default: '' },
@@ -97,6 +99,10 @@ const saleSchema = new mongoose.Schema(
     data: { type: Date, default: Date.now, index: true },
 
     observacao: { type: String, default: '', trim: true },
+
+    // Origem opcional em uma ordem de serviço. A venda continua usando o mesmo
+    // fluxo financeiro e os produtos da OS baixam estoque normalmente.
+    ordemServico: { type: mongoose.Schema.Types.ObjectId, ref: 'ServiceOrder', default: null, index: true },
 
     demo: { type: Boolean, default: false },
   },

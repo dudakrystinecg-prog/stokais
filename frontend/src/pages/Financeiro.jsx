@@ -14,6 +14,7 @@ import Aviso from '../components/Aviso.jsx';
 import Modal from '../components/Modal.jsx';
 import Icone from '../components/Icone.jsx';
 import ComprasEstoque from '../components/ComprasEstoque.jsx';
+import { baixarCsv, serializarCsv, dinheiroCsv, dataCsv } from '../utils/gerarCsv.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 
@@ -41,23 +42,27 @@ export default function Financeiro() {
   const [valorReceber, setValorReceber] = useState('');
   const [dataReceber, setDataReceber] = useState(hoje());
   const [salvando, setSalvando] = useState(false);
+  const [extrato, setExtrato] = useState({ resumo: {}, itens: [] });
+  const [filtros, setFiltros] = useState({ tipo: 'todos', origem: 'todas', busca: '' });
+  const [lancamento, setLancamento] = useState(null);
+  const [formCaixa, setFormCaixa] = useState({ tipo: 'entrada', valor: '', data: hoje(), descricao: '', categoria: 'Outro', formaPagamento: '', impactaLucro: false });
 
   const carregar = useCallback(async () => {
     setCarregando(true);
     try {
-      const { data } = await api.get('/financeiro', {
-        params: {
+      const params = {
           inicio: inicioDoMes(periodo.ano, periodo.mes).toISOString(),
           fim: fimDoMes(periodo.ano, periodo.mes).toISOString(),
-        },
-      });
-      setDados(data);
+      };
+      const [resumo, movimentos] = await Promise.all([api.get('/financeiro', { params }), api.get('/financeiro/extrato', { params: { ...params, ...filtros } })]);
+      setDados(resumo.data);
+      setExtrato(movimentos.data);
     } catch (e) {
       setErro(lerErro(e));
     } finally {
       setCarregando(false);
     }
-  }, [periodo]);
+  }, [periodo, filtros]);
 
   useEffect(() => {
     carregar();
@@ -99,6 +104,30 @@ export default function Financeiro() {
   const receber = dados?.aReceber;
   const pagar = dados?.aPagar;
 
+  const abrirLancamento = (item = null) => {
+    setLancamento(item || {});
+    setFormCaixa(item ? { tipo: item.tipo, valor: String(item.valor).replace('.', ','), data: new Date(item.data).toISOString().slice(0, 10), descricao: item.descricao, categoria: item.categoria || 'Outro', formaPagamento: item.formaPagamento || '', impactaLucro: Boolean(item.impactaLucro) } : { tipo: 'entrada', valor: '', data: hoje(), descricao: '', categoria: 'Outro', formaPagamento: '', impactaLucro: false });
+  };
+  const salvarLancamento = async (e) => {
+    e.preventDefault(); setSalvando(true); setErro('');
+    try {
+      const body = { ...formCaixa, data: new Date(`${formCaixa.data}T12:00:00`).toISOString() };
+      if (lancamento?.id) await api.put(`/financeiro/lancamentos/${lancamento.id}`, body); else await api.post('/financeiro/lancamentos', body);
+      setLancamento(null); avisar('Lançamento salvo!'); await carregar();
+    } catch (e2) { setErro(lerErro(e2)); } finally { setSalvando(false); }
+  };
+  const excluirLancamento = async (item) => {
+    if (!window.confirm(`Excluir “${item.descricao}”?`)) return;
+    try { await api.delete(`/financeiro/lancamentos/${item.id}`); await carregar(); } catch (e) { setErro(lerErro(e)); }
+  };
+  const alternarAjustes = async () => {
+    try { await api.patch('/financeiro/preferencias', { incluirLancamentosManuaisNoLucro: !dados.preferencias.incluirLancamentosManuaisNoLucro }); await carregar(); }
+    catch (e) { setErro(lerErro(e)); }
+  };
+  const exportarExtrato = () => baixarCsv(`extrato-${periodo.ano}-${String(periodo.mes + 1).padStart(2, '0')}`, serializarCsv(extrato.itens, [
+    { titulo: 'Data', valor: (i) => dataCsv(i.data) }, { titulo: 'Tipo', chave: 'tipo' }, { titulo: 'Origem', chave: 'origem' }, { titulo: 'Descrição', chave: 'descricao' }, { titulo: 'Categoria', chave: 'categoria' }, { titulo: 'Forma', chave: 'formaPagamento' }, { titulo: 'Valor', valor: (i) => dinheiroCsv(i.valor) },
+  ]));
+
   return (
     <>
       <div className="cabecalho-pagina">
@@ -110,6 +139,11 @@ export default function Financeiro() {
 
       <Aviso tipo="erro">{erro}</Aviso>
       <Aviso tipo="sucesso">{sucesso}</Aviso>
+
+      <div className="financeiro-acoes-topo">
+        <button className="btn btn-primario" onClick={() => abrirLancamento()}><Icone nome="mais" /> Novo lançamento</button>
+        <button className="btn btn-secundario" onClick={exportarExtrato}><Icone nome="baixar" /> Exportar extrato</button>
+      </div>
 
       {/* FLUXO DE CAIXA DO MÊS */}
       <section className="cartao balanco">
@@ -184,8 +218,23 @@ export default function Financeiro() {
               Este é o dinheiro que realmente circulou no caixa — diferente do lucro. Uma venda fiado
               só aparece aqui como entrada no dia em que você registra o recebimento.
             </p>
+            <label className="financeiro-preferencia">
+              <input type="checkbox" checked={Boolean(dados.preferencias?.incluirLancamentosManuaisNoLucro)} onChange={alternarAjustes} />
+              <span><strong>Considerar ajustes manuais no resultado</strong><small>Somente lançamentos marcados como impacto no lucro. Compras de estoque nunca são descontadas duas vezes.</small></span>
+            </label>
           </>
         )}
+      </section>
+
+      <section className="cartao financeiro-extrato">
+        <div className="financeiro-extrato-topo"><div><h2>Extrato do período</h2><p className="texto-suave">Vendas recebidas, gastos, compras pagas e ajustes manuais.</p></div><strong>{dinheiro(extrato.resumo?.saldo || 0)}</strong></div>
+        <div className="financeiro-filtros">
+          <input type="search" placeholder="Buscar movimento" value={filtros.busca} onChange={(e) => setFiltros((f) => ({ ...f, busca: e.target.value }))} />
+          <select value={filtros.tipo} onChange={(e) => setFiltros((f) => ({ ...f, tipo: e.target.value }))}><option value="todos">Entradas e saídas</option><option value="entrada">Entradas</option><option value="saida">Saídas</option></select>
+          <select value={filtros.origem} onChange={(e) => setFiltros((f) => ({ ...f, origem: e.target.value }))}><option value="todas">Todas as origens</option><option value="venda">Vendas</option><option value="gasto">Gastos</option><option value="compra">Compras</option><option value="manual">Manuais</option></select>
+        </div>
+        <div className="extrato-resumo"><span>Entradas <strong className="verde">{dinheiro(extrato.resumo?.entradas || 0)}</strong></span><span>Saídas <strong className="vermelho">{dinheiro(extrato.resumo?.saidas || 0)}</strong></span><span>{extrato.resumo?.quantidade || 0} movimentos</span></div>
+        {extrato.itens?.length ? <div className="extrato-lista">{extrato.itens.map((item) => <article className="extrato-item" key={`${item.origem}-${item.id}`}><span className={`extrato-tipo ${item.tipo}`}><Icone nome={item.tipo === 'entrada' ? 'subiu' : 'caiu'} /></span><div><strong>{item.descricao}</strong><small>{diaEMes(item.data)} · {item.categoria}{item.formaPagamento ? ` · ${item.formaPagamento}` : ''}</small></div><strong className={item.tipo === 'entrada' ? 'verde' : 'vermelho'}>{item.tipo === 'entrada' ? '+' : '−'}{dinheiro(item.valor)}</strong>{item.editavel && <div className="extrato-acoes"><button className="btn btn-fantasma btn-icone" onClick={() => abrirLancamento(item)} aria-label="Editar"><Icone nome="editar" /></button><button className="btn btn-fantasma btn-icone" onClick={() => excluirLancamento(item)} aria-label="Excluir"><Icone nome="lixeira" /></button></div>}</article>)}</div> : <div className="vazio"><h3>Nenhum movimento</h3><p>Não encontramos movimentações com esses filtros.</p></div>}
       </section>
 
       {/* CONTAS A RECEBER (retrato atual, não depende do mês) */}
@@ -299,6 +348,17 @@ export default function Financeiro() {
             </div>
           </form>
         )}
+      </Modal>
+
+      <Modal aberto={!!lancamento} titulo={lancamento?.id ? 'Editar lançamento' : 'Novo lançamento'} aoFechar={() => setLancamento(null)}>
+        <form onSubmit={salvarLancamento}>
+          <div className="linha-campos"><div className="campo"><label>Tipo</label><select value={formCaixa.tipo} onChange={(e) => setFormCaixa((f) => ({ ...f, tipo: e.target.value }))}><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div><div className="campo"><label>Valor (R$)</label><input inputMode="decimal" value={formCaixa.valor} onChange={(e) => setFormCaixa((f) => ({ ...f, valor: e.target.value }))} required /></div></div>
+          <div className="campo"><label>Descrição</label><input value={formCaixa.descricao} maxLength="200" onChange={(e) => setFormCaixa((f) => ({ ...f, descricao: e.target.value }))} required /></div>
+          <div className="linha-campos"><div className="campo"><label>Categoria</label><input value={formCaixa.categoria} onChange={(e) => setFormCaixa((f) => ({ ...f, categoria: e.target.value }))} /></div><div className="campo"><label>Data</label><input type="date" max={hoje()} value={formCaixa.data} onChange={(e) => setFormCaixa((f) => ({ ...f, data: e.target.value }))} required /></div></div>
+          <div className="campo"><label>Forma de pagamento (opcional)</label><input value={formCaixa.formaPagamento} onChange={(e) => setFormCaixa((f) => ({ ...f, formaPagamento: e.target.value }))} /></div>
+          <label className="financeiro-preferencia"><input type="checkbox" checked={formCaixa.impactaLucro} onChange={(e) => setFormCaixa((f) => ({ ...f, impactaLucro: e.target.checked }))} /><span><strong>Este ajuste afeta o resultado</strong><small>Use para receitas ou despesas que não foram registradas em outra área.</small></span></label>
+          <div className="acoes-formulario"><button type="button" className="btn btn-secundario" onClick={() => setLancamento(null)}>Cancelar</button><button className="btn btn-primario" disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</button></div>
+        </form>
       </Modal>
     </>
   );

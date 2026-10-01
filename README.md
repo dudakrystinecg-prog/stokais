@@ -1,5 +1,7 @@
 # Stokais
 
+> Estado atual (30/09/2026): os planos UX e backend foram implementados. A referência atual de configuração, migração e validação de produção está em [`CHECKLIST_PUBLICACAO.md`](CHECKLIST_PUBLICACAO.md). Seções históricas deste README podem descrever versões anteriores do produto.
+
 **Gestão de estoque, vendas e lucros de alta performance para empreendedores e pequenos negócios.**
 
 [stokais.com.br](https://stokais.com.br)
@@ -255,12 +257,12 @@ No `frontend/.env`, antes do build: `VITE_API_URL=https://stokais.com.br`.
 | 5 | Catálogo em PDF | ✅ |
 | 6 | Perfil da loja + cor do catálogo | ✅ |
 | 7 | Comunidade (grupos de WhatsApp) | ✅ |
-| 8 | Galeria de marketing compartilhada | ✅ |
+| 8 | Serviços, orçamentos e ordens de serviço | ✅ |
 | 9 | Balanço mensal com navegação entre meses | ✅ |
 | 10 | Identidade Stokais (dark mode, tokens, ícones) | ✅ |
 | 11 | Compartilhamento: link com prévia no WhatsApp + card de produto | ✅ |
-| — | Base do modelo de negócio (teste, planos, indicação) | ✅ estrutura pronta |
-| — | Cobrança de R$ 10/mês (pagamento real) | ⏳ próxima etapa |
+| — | Teste de 15 dias, quatro planos e indicação | ✅ |
+| — | Mercado Pago Checkout Pro e liberação automática | ✅ |
 
 ---
 

@@ -34,6 +34,9 @@ export default function CatalogoPublico() {
   const [carrinhoAberto, setCarrinhoAberto] = useState(false);
   const [observacao, setObservacao] = useState('');
   const [nomeCliente, setNomeCliente] = useState('');
+  const [aceitouTermos, setAceitouTermos] = useState(false);
+  const [enviandoPedido, setEnviandoPedido] = useState(false);
+  const [erroPedido, setErroPedido] = useState('');
 
   const chaveCarrinho = `stokais:carrinho:${slug}`;
 
@@ -149,18 +152,31 @@ export default function CatalogoPublico() {
   };
 
   /* Monta a mensagem do pedido para o WhatsApp da loja. */
-  const finalizarPedido = () => {
+  const finalizarPedido = async () => {
     const nome = nomeCliente.trim();
-    if (!nome) return;
+    if (!nome || !aceitouTermos || enviandoPedido) return;
     const linhas = carrinho.map((i) => `• ${i.qtd}x ${i.nome} — ${dinheiro(i.preco * i.qtd)}`);
     let texto = `Olá! Sou ${nome} e quero fazer um pedido na ${loja.nome}:\n\n${linhas.join('\n')}\n\n*Total: ${dinheiro(totalValor)}*`;
     if (observacao.trim()) texto += `\n\nObservação: ${observacao.trim()}`;
-    // Guarda o pedido para a loja acompanhar (envia só o nome, nada mais pessoal).
-    api.post(`/publico/catalogo/${slug}/pedido`, {
-      nomeCliente: nome,
-      itens: carrinho.map((i) => ({ id: i.produtoId || i.id, varianteId: i.varianteId, qtd: i.qtd })),
-    }).catch(() => {});
-    abrirWhatsapp(texto);
+    const janelaWhatsapp = window.open('', '_blank');
+    setEnviandoPedido(true); setErroPedido('');
+    try {
+      await api.post(`/publico/catalogo/${slug}/pedido`, {
+        nomeCliente: nome,
+        aceiteTermos: true,
+        itens: carrinho.map((i) => ({ id: i.produtoId || i.id, varianteId: i.varianteId, qtd: i.qtd })),
+      });
+      const url = numeroWhats
+        ? `https://wa.me/${whatsComDdi}?text=${encodeURIComponent(texto)}`
+        : `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      if (janelaWhatsapp) janelaWhatsapp.location.href = url;
+      else window.location.href = url;
+    } catch (e) {
+      janelaWhatsapp?.close();
+      setErroPedido(lerErro(e));
+    } finally {
+      setEnviandoPedido(false);
+    }
   };
 
   const baixarPdf = async () => {
@@ -414,10 +430,20 @@ export default function CatalogoPublico() {
               <strong>{dinheiro(totalValor)}</strong>
             </div>
 
-            <button className="btn btn-destaque btn-grande btn-bloco" onClick={finalizarPedido} disabled={!nomeCliente.trim()}>
-              <Icone nome="mensagem" /> Enviar pedido no WhatsApp
+            <label className="catalogo-termos-pedido">
+              <input type="checkbox" checked={aceitouTermos} onChange={(e) => setAceitouTermos(e.target.checked)} />
+              <span>Entendo que este é um pedido de interesse e que pagamento, disponibilidade e entrega serão confirmados diretamente com a loja.</span>
+            </label>
+            <details className="catalogo-termos-detalhes">
+              <summary>Condições do pedido</summary>
+              <p>O catálogo não realiza cobrança. Os valores exibidos serão confirmados pela loja no atendimento pelo WhatsApp. O envio não reserva estoque automaticamente e o pedido só vira uma venda depois da confirmação da loja.</p>
+            </details>
+            {erroPedido && <p className="catalogo-pedido-erro">{erroPedido}</p>}
+            <button className="btn btn-destaque btn-grande btn-bloco" onClick={finalizarPedido} disabled={!nomeCliente.trim() || !aceitouTermos || enviandoPedido}>
+              <Icone nome="mensagem" /> {enviandoPedido ? 'Preparando pedido...' : 'Enviar pedido no WhatsApp'}
             </button>
             {!nomeCliente.trim() && <p className="dica" style={{ textAlign: 'center' }}>Preencha seu nome para enviar o pedido.</p>}
+            {nomeCliente.trim() && !aceitouTermos && <p className="dica" style={{ textAlign: 'center' }}>Confirme as condições do pedido para continuar.</p>}
             <p className="dica" style={{ textAlign: 'center' }}>
               O pedido abre no WhatsApp para você conferir antes de enviar. Pagamento e entrega são combinados na conversa.
             </p>

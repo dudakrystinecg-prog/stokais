@@ -3,6 +3,7 @@ import Sale from '../models/Sale.js';
 import CatalogStat from '../models/CatalogStat.js';
 import Order from '../models/Order.js';
 import StockPurchase from '../models/StockPurchase.js';
+import Quote from '../models/Quote.js';
 
 const arred = (numero) => Number((numero || 0).toFixed(2));
 const diaBRT = (quando = Date.now()) => new Date(quando - 3 * 3600 * 1000).toISOString().slice(0, 10);
@@ -33,9 +34,9 @@ export const resumoInicio = async (req, res, next) => {
     const inicioHojeBRT = new Date(`${hoje}T03:00:00.000Z`);
     const ha30Dias = diaBRT(Date.now() - 29 * 86400000);
 
-    const [produtos, vendasHoje, vendasRecentes, diasCatalogo, pedidosNovos, vendasPendentes, comprasPendentes] = await Promise.all([
+    const [produtos, vendasHoje, vendasRecentes, diasCatalogo, pedidosNovos, vendasPendentes, comprasPendentes, totalVendas, orcamentosAprovados, totalOrcamentosAprovados] = await Promise.all([
       Product.find({ dono, arquivado: { $ne: true } })
-        .select('nome fotoUrl quantidadeEstoque estoqueMinimo createdAt')
+        .select('nome fotoUrl quantidadeEstoque estoqueMinimo visivelNoCatalogo createdAt')
         .sort('nome')
         .lean(),
       Sale.find({ dono, data: { $gte: inicio, $lt: fim } })
@@ -52,6 +53,13 @@ export const resumoInicio = async (req, res, next) => {
       Order.countDocuments({ dono, status: 'novo' }),
       Sale.find({ dono, valorPendente: { $gt: 0 } }).select('pagamentos').lean(),
       StockPurchase.find({ dono, status: 'aberta', valorPendente: { $gt: 0 } }).select('valorPendente vencimento').lean(),
+      Sale.countDocuments({ dono }),
+      Quote.find({ dono, status: 'aprovado' })
+        .sort('-respondidoEm -updatedAt')
+        .limit(3)
+        .select('numero nomeCliente equipamento total respondidoEm updatedAt')
+        .lean(),
+      Quote.countDocuments({ dono, status: 'aprovado' }),
     ]);
 
     const produtosComEstoque = produtos.filter((produto) => produto.quantidadeEstoque > 0);
@@ -87,7 +95,23 @@ export const resumoInicio = async (req, res, next) => {
     const pagarAtrasado = comprasPendentes.reduce((total, compra) =>
       compra.vencimento && new Date(compra.vencimento) < inicioHojeBRT ? total + compra.valorPendente : total, 0);
 
+    // Checklist de primeiros passos (aditivo). Reaproveita consultas já feitas.
+    const produtosVisiveis = produtos.filter((produto) => produto.visivelNoCatalogo !== false).length;
+    const catalogoAtivo = Boolean(req.user.catalogoAtivo);
+    const primeirosPassos = {
+      produto: { concluido: produtos.length > 0, total: produtos.length },
+      venda: { concluido: totalVendas > 0, total: totalVendas },
+      catalogo: { concluido: catalogoAtivo && produtosVisiveis > 0, ativo: catalogoAtivo, produtosVisiveis },
+      total: 3,
+    };
+    primeirosPassos.concluidos = [
+      primeirosPassos.produto.concluido,
+      primeirosPassos.venda.concluido,
+      primeirosPassos.catalogo.concluido,
+    ].filter(Boolean).length;
+
     res.json({
+      primeirosPassos,
       resumoHoje: {
         ...resumoHoje,
         faturamento: arred(resumoHoje.faturamento),
@@ -106,6 +130,7 @@ export const resumoInicio = async (req, res, next) => {
         pedidosNovos,
         receberAtrasado: arred(receberAtrasado),
         pagarAtrasado: arred(pagarAtrasado),
+        orcamentosAprovados: totalOrcamentosAprovados,
         diasProdutoParado,
       },
       catalogo: {
@@ -114,6 +139,7 @@ export const resumoInicio = async (req, res, next) => {
         visitasHoje: diasCatalogo.find((dia) => dia.dia === hoje)?.visitas || 0,
       },
       vendasRecentes,
+      orcamentosAprovados,
     });
   } catch (erro) {
     next(erro);

@@ -47,6 +47,26 @@ function Ranking({ itens, campo, sufixo }) {
   );
 }
 
+function VariacaoBadge({ valor }) {
+  const numero = Number(valor || 0);
+  const positiva = numero >= 0;
+  return <span className={`relatorio-variacao ${positiva ? 'positiva' : 'negativa'}`}><Icone nome={positiva ? 'subiu' : 'caiu'} /> {Math.abs(numero).toLocaleString('pt-BR')}%</span>;
+}
+
+function EvolucaoDiaria({ dias = [] }) {
+  const maximo = Math.max(...dias.map((dia) => Math.abs(Number(dia.lucroLiquido) || 0)), 1);
+  return <div className="relatorio-dias" aria-label="Lucro líquido por dia">
+    {dias.map((dia) => {
+      const valor = Number(dia.lucroLiquido) || 0;
+      const altura = Math.max(valor === 0 ? 2 : 8, (Math.abs(valor) / maximo) * 100);
+      return <div key={dia.data} title={`${new Date(`${dia.data}T12:00:00`).toLocaleDateString('pt-BR')}: ${dinheiro(valor)}`}>
+        <span className={valor < 0 ? 'negativo' : ''} style={{ height: `${altura}%` }} />
+        <small>{new Date(`${dia.data}T12:00:00`).getDate()}</small>
+      </div>;
+    })}
+  </div>;
+}
+
 /** RELATÓRIOS (Bloco A, item 5) */
 export default function Relatorios() {
   const { usuario } = useAuth();
@@ -109,20 +129,26 @@ export default function Relatorios() {
     if (!dados) return;
     const pctMargem = (fat, luc) => (fat > 0 ? `${((luc / fat) * 100).toFixed(1).replace('.', ',')}%` : '');
     const colunas = [
-      { titulo: 'Produto', valor: (p) => p.nome },
-      { titulo: 'Unidades vendidas', valor: (p) => p.quantidade },
-      { titulo: 'Faturamento', valor: (p) => dinheiroCsv(p.faturamento) },
-      { titulo: 'Lucro', valor: (p) => dinheiroCsv(p.lucro) },
-      { titulo: 'Margem', valor: (p) => pctMargem(p.faturamento, p.lucro) },
+      { titulo: 'Tipo', valor: (p) => p.tipo },
+      { titulo: 'Item', valor: (p) => p.nome },
+      { titulo: 'Unidades', valor: (p) => p.quantidade ?? '' },
+      { titulo: 'Vendas', valor: (p) => p.vendas ?? '' },
+      { titulo: 'Faturamento', valor: (p) => p.faturamento == null ? '' : dinheiroCsv(p.faturamento) },
+      { titulo: 'CMV', valor: (p) => p.cmv == null ? '' : dinheiroCsv(p.cmv) },
+      { titulo: 'Lucro', valor: (p) => p.lucro == null ? '' : dinheiroCsv(p.lucro) },
+      { titulo: 'Margem', valor: (p) => p.margem ?? pctMargem(p.faturamento, p.lucro) },
     ];
-    const linhas = [...(dados.produtos || [])].sort((a, b) => b.faturamento - a.faturamento);
+    const linhasProdutos = [...(dados.produtos || [])].sort((a, b) => b.faturamento - a.faturamento).map((p) => ({ ...p, tipo: 'Produto' }));
+    const linhasCategorias = (dados.porCategoria || []).map((c) => ({ ...c, tipo: 'Categoria', nome: c.rotulo, quantidade: c.unidades, margem: `${Number(c.margem || 0).toFixed(1).replace('.', ',')}%` }));
     const total = {
-      nome: 'TOTAL',
-      quantidade: linhas.reduce((s, p) => s + p.quantidade, 0),
+      tipo: 'Total', nome: 'TOTAL DAS VENDAS',
+      quantidade: linhasProdutos.reduce((s, p) => s + p.quantidade, 0),
       faturamento: dados.resumo.faturamento,
+      cmv: dados.eficiencia?.cmv?.valor,
       lucro: dados.resumo.lucroBruto,
     };
-    const csv = serializarCsv([...linhas, total], colunas);
+    const liquido = { tipo: 'Resultado', nome: 'LUCRO LÍQUIDO', lucro: dados.resumo.lucroLiquido };
+    const csv = serializarCsv([...linhasProdutos, ...linhasCategorias, total, liquido], colunas);
     baixarCsv(`relatorio-${nomeArquivoSeguro(rotuloMes(periodo.ano, periodo.mes))}`, csv);
   };
 
@@ -133,6 +159,8 @@ export default function Relatorios() {
   const maisVendidos = [...produtos].sort((a, b) => b.quantidade - a.quantidade).slice(0, 5).filter((p) => p.quantidade > 0);
   const maisLucrativos = [...produtos].sort((a, b) => b.lucro - a.lucro).slice(0, 5).filter((p) => p.lucro > 0);
   const margem = r ? margemLiquida(r) : { percentual: 0, valor: 0 };
+  const eficiencia = dados?.eficiencia;
+  const comparacao = dados?.comparacaoAnterior;
   const barrasEvolucao = (evolucao || []).map((m) => ({ rotulo: rotuloMesCurto(m.ano, m.mes), lucroLiquido: m.lucroLiquido, faturamento: m.faturamento }));
 
   const investido = estoqueInvestidoTotal(produtosLoja);
@@ -239,6 +267,18 @@ export default function Relatorios() {
               considerando descontos e taxas de pagamento. Os gastos operacionais entram só no lucro líquido do mês, não na margem.
             </p>
 
+            {comparacao && (
+              <div className="balanco-secao relatorio-comparacao">
+                <div className="relatorio-secao-titulo"><div><h3>Comparação com o período anterior</h3><p>Mesmo número de dias, para uma leitura justa</p></div></div>
+                <div className="relatorio-comparacao-grade">
+                  <article><small>Faturamento</small><strong>{dinheiro(comparacao.atual.faturamento)}</strong><VariacaoBadge valor={comparacao.variacoes.faturamento} /></article>
+                  <article><small>Lucro líquido</small><strong>{dinheiro(comparacao.atual.lucroLiquido)}</strong><VariacaoBadge valor={comparacao.variacoes.lucroLiquido} /></article>
+                  <article><small>Vendas</small><strong>{comparacao.atual.numeroVendas}</strong><VariacaoBadge valor={comparacao.variacoes.numeroVendas} /></article>
+                  <article><small>Ticket médio</small><strong>{dinheiro(comparacao.atual.ticketMedio)}</strong><VariacaoBadge valor={comparacao.variacoes.ticketMedio} /></article>
+                </div>
+              </div>
+            )}
+
             {maisVendidos.length > 0 && (
               <div className="balanco-secao">
                 <h3>Produtos mais vendidos no mês</h3>
@@ -267,6 +307,13 @@ export default function Relatorios() {
               </div>
             )}
 
+            {dados.porCategoria?.length > 0 && (
+              <div className="balanco-secao">
+                <h3>Lucro por categoria de produto</h3>
+                <Barras itens={dados.porCategoria} />
+              </div>
+            )}
+
             {dados.gastosPorCategoria.length > 0 && (
               <div className="balanco-secao">
                 <h3>Gastos por categoria</h3>
@@ -276,6 +323,42 @@ export default function Relatorios() {
           </>
         )}
       </section>
+
+      {eficiencia && (
+        <section className="cartao balanco relatorio-saude" style={{ marginTop: 20 }}>
+          <div className="relatorio-secao-titulo"><div><h2>Saúde financeira</h2><p>Como cada R$ 100 de receita é consumido</p></div><span><Icone nome="grafico" /> Eficiência</span></div>
+          <div className="relatorio-saude-grade">
+            <article><small>CMV</small><strong>{eficiencia.cmv.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.cmv.valor)}</span><p>Custo dos produtos vendidos</p></article>
+            <article><small>Taxas</small><strong>{eficiencia.taxasPagamento.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.taxasPagamento.valor)}</span><p>Meios de pagamento</p></article>
+            <article><small>Custos da venda</small><strong>{eficiencia.custosDaVenda.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.custosDaVenda.valor)}</span><p>Frete pago e outros custos</p></article>
+            <article><small>Gastos operacionais</small><strong>{eficiencia.despesasOperacionais.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.despesasOperacionais.valor)}</span><p>Despesas cadastradas no mês</p></article>
+          </div>
+          <div className="relatorio-resultado-linha"><span>Margem operacional</span><strong className={eficiencia.lucroOperacional.valor < 0 ? 'negativo' : ''}>{eficiencia.lucroOperacional.percentual.toLocaleString('pt-BR')}% · {dinheiro(eficiencia.lucroOperacional.valor)}</strong></div>
+          <p className="dica">O resultado considera somente os custos cadastrados. Impostos e juros ainda não informados não entram neste valor.</p>
+        </section>
+      )}
+
+      {(dados?.giro || dados?.recebimentos) && (
+        <section className="relatorio-operacao" style={{ marginTop: 20 }}>
+          {dados.giro && <article className="cartao">
+            <span className="relatorio-operacao-icone"><Icone nome="caixa" /></span>
+            <div><small>Ritmo do estoque</small><h2>{dados.giro.coberturaEstoqueDias == null ? 'Sem ritmo calculado' : `${dados.giro.coberturaEstoqueDias.toLocaleString('pt-BR')} dias de cobertura`}</h2><p>{dados.giro.mediaVendidaPorDia.toLocaleString('pt-BR')} un./dia · {plural(dados.giro.produtosSemGiro, 'produto sem giro', 'produtos sem giro')}</p></div>
+            <details><summary>Como é calculado?</summary><p>{dados.giro.metodologia}</p></details>
+          </article>}
+          {dados.recebimentos && <article className="cartao">
+            <span className="relatorio-operacao-icone"><Icone nome="dinheiro" /></span>
+            <div><small>Prazo de recebimento</small><h2>{dados.recebimentos.prazoMedioDias == null ? 'Sem prazo calculado' : `${dados.recebimentos.prazoMedioDias.toLocaleString('pt-BR')} dias em média`}</h2><p>{dinheiro(dados.recebimentos.valorPendente)} pendente · {plural(dados.recebimentos.vendasComPendencia, 'venda pendente', 'vendas pendentes')}</p></div>
+            <details><summary>Como é calculado?</summary><p>{dados.recebimentos.metodologia}</p></details>
+          </article>}
+        </section>
+      )}
+
+      {dados?.porDia?.length > 0 && (
+        <section className="cartao balanco" style={{ marginTop: 20 }}>
+          <div className="relatorio-secao-titulo"><div><h2>Ritmo diário</h2><p>Lucro líquido em cada dia do período</p></div></div>
+          <EvolucaoDiaria dias={dados.porDia} />
+        </section>
+      )}
 
       {/* Estoque investido + produtos sem giro (retrato atual, independente do mês) */}
       {estatisticas && (

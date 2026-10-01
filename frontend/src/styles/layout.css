@@ -407,6 +407,9 @@
 }
 .mais-folha {
   width: 100%;
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--cor-superficie);
   border-radius: var(--raio-lg) var(--raio-lg) 0 0;
   border-top: 1px solid var(--cor-linha);
@@ -427,34 +430,82 @@
 .mais-lista {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 14px;
+}
+.mais-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 4px 14px;
+}
+.mais-cabecalho strong,
+.mais-cabecalho small {
+  display: block;
+}
+.mais-cabecalho strong {
+  font-size: 18px;
+}
+.mais-cabecalho small {
+  margin-top: 3px;
+  color: var(--cor-texto-3);
+  font-size: 12px;
+}
+.mais-grupo-titulo,
+.menu-grupo-titulo {
+  color: var(--cor-texto-3);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.mais-grupo-titulo {
+  margin: 0 4px 7px;
+}
+.mais-grupo-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
 }
 .mais-item {
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
-  padding: 14px 12px;
-  border: none;
-  background: none;
+  min-height: 58px;
+  padding: 10px;
+  border: 1px solid var(--cor-linha);
+  background: var(--cor-superficie-2);
   border-radius: var(--raio-md);
   font: inherit;
-  font-size: 15px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--cor-texto);
   cursor: pointer;
   text-align: left;
 }
 .mais-item .icone-svg {
-  font-size: 20px;
+  font-size: 18px;
+}
+.mais-item-icone {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
   color: var(--cor-texto-2);
+  background: var(--cor-superficie-3);
 }
 .mais-item:hover {
   background: var(--cor-superficie-2);
 }
 .mais-item.ativo {
   color: var(--cor-primaria);
+  border-color: color-mix(in srgb, var(--cor-primaria) 35%, var(--cor-linha));
+  background: var(--cor-primaria-suave);
 }
-.mais-item.ativo .icone-svg {
+.mais-item.ativo .mais-item-icone {
   color: var(--cor-primaria);
 }
 
@@ -466,13 +517,36 @@
   .menu-secundarios {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 12px;
     width: 100%;
     margin-top: 8px;
     padding-top: 10px;
     border-top: 1px solid var(--cor-linha);
   }
+  .menu {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .menu-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .menu-grupo-titulo {
+    margin: 3px 12px 2px;
+  }
+  .menu-secundarios .menu-item {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    font-size: 13px;
+  }
   .mais-fundo {
     display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .mais-grupo-grade {
+    grid-template-columns: 1fr;
   }
 }

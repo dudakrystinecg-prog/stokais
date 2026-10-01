@@ -23,6 +23,9 @@ export default function Vendas() {
   const [clientes, setClientes] = useState([]);
   const [canais, setCanais] = useState(CANAIS_VENDA);
   const [pagamentos, setPagamentos] = useState(FORMAS_PAGAMENTO);
+  const [canaisFiltro, setCanaisFiltro] = useState(CANAIS_VENDA);
+  const [pagamentosFiltro, setPagamentosFiltro] = useState(FORMAS_PAGAMENTO);
+  const [categoriasFiltro, setCategoriasFiltro] = useState([]);
   const [metodosPagamento, setMetodosPagamento] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -54,6 +57,10 @@ export default function Vendas() {
   const [salvandoRecebimento, setSalvandoRecebimento] = useState(false);
   const [clienteId, setClienteId] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const filtrosVazios = { busca: '', canal: 'todos', pagamento: 'todos', categoria: 'todos' };
+  const [filtros, setFiltros] = useState(filtrosVazios);
+  const [filtrosRascunho, setFiltrosRascunho] = useState(filtrosVazios);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   const carregarVendas = useCallback(async () => {
     setCarregando(true);
@@ -63,6 +70,10 @@ export default function Vendas() {
         params: {
           inicio: inicioDoMes(periodo.ano, periodo.mes).toISOString(),
           fim: fimDoMes(periodo.ano, periodo.mes).toISOString(),
+          busca: filtros.busca || undefined,
+          canal: filtros.canal === 'todos' ? undefined : filtros.canal,
+          pagamento: filtros.pagamento === 'todos' ? undefined : filtros.pagamento,
+          categoria: filtros.categoria === 'todos' ? undefined : filtros.categoria,
         },
       });
       setDados(data);
@@ -71,7 +82,7 @@ export default function Vendas() {
     } finally {
       setCarregando(false);
     }
-  }, [periodo]);
+  }, [periodo, filtros]);
 
   useEffect(() => { carregarVendas(); }, [carregarVendas]);
 
@@ -84,6 +95,9 @@ export default function Vendas() {
         const pagamentosAtivos = (resCadastros.data.pagamentos || []).filter((item) => item.ativo).map((item) => item.nome);
         setCanais(canaisAtivos.length ? canaisAtivos : CANAIS_VENDA);
         setPagamentos(pagamentosAtivos.length ? pagamentosAtivos : FORMAS_PAGAMENTO);
+        setCanaisFiltro((resCadastros.data.canais || []).map((item) => item.nome));
+        setPagamentosFiltro((resCadastros.data.pagamentos || []).map((item) => item.nome));
+        setCategoriasFiltro((resCadastros.data.categorias || []).map((item) => item.nome));
         setMetodosPagamento(resCadastros.data.pagamentos || []);
       })
       .catch(() => {});
@@ -280,6 +294,21 @@ export default function Vendas() {
 
   const resumo = dados?.resumo || {};
   const vendas = dados?.vendas || [];
+  const filtrosAtivos = Object.entries(filtros).filter(([chave, valor]) => chave === 'busca' ? Boolean(valor.trim()) : valor !== 'todos');
+  const aplicarFiltros = (e) => {
+    e?.preventDefault();
+    setFiltros({ ...filtrosRascunho, busca: filtrosRascunho.busca.trim() });
+    setFiltrosAbertos(false);
+  };
+  const limparFiltros = () => {
+    setFiltros(filtrosVazios);
+    setFiltrosRascunho(filtrosVazios);
+  };
+  const removerFiltro = (chave) => {
+    const valor = chave === 'busca' ? '' : 'todos';
+    setFiltros((atual) => ({ ...atual, [chave]: valor }));
+    setFiltrosRascunho((atual) => ({ ...atual, [chave]: valor }));
+  };
 
   return (
     <>
@@ -310,6 +339,27 @@ export default function Vendas() {
         </button>
       </div>
 
+      <section className="vendas-filtros-area" aria-label="Filtros do histórico">
+        <div className="vendas-filtros-barra">
+          <button className={`btn btn-secundario ${filtrosAtivos.length ? 'tem-filtros' : ''}`} onClick={() => setFiltrosAbertos((aberto) => !aberto)} aria-expanded={filtrosAbertos}>
+            <Icone nome="busca" /> Filtrar histórico {filtrosAtivos.length > 0 && <b>{filtrosAtivos.length}</b>}
+          </button>
+          {filtrosAtivos.length > 0 && <button className="botao-link" onClick={limparFiltros}>Limpar filtros</button>}
+        </div>
+
+        {filtrosAbertos && <form className="cartao vendas-filtros-painel" onSubmit={aplicarFiltros}>
+          <div className="campo vendas-filtro-busca"><label htmlFor="busca-historico">Buscar no histórico</label><input id="busca-historico" type="search" value={filtrosRascunho.busca} onChange={(e) => setFiltrosRascunho((atual) => ({ ...atual, busca: e.target.value }))} placeholder="Produto, cliente ou observação" autoFocus /></div>
+          <div className="campo"><label htmlFor="filtro-canal">Canal</label><select id="filtro-canal" value={filtrosRascunho.canal} onChange={(e) => setFiltrosRascunho((atual) => ({ ...atual, canal: e.target.value }))}><option value="todos">Todos os canais</option>{canaisFiltro.map((item) => <option key={item} value={item}>{item}</option>)}</select></div>
+          <div className="campo"><label htmlFor="filtro-pagamento">Pagamento</label><select id="filtro-pagamento" value={filtrosRascunho.pagamento} onChange={(e) => setFiltrosRascunho((atual) => ({ ...atual, pagamento: e.target.value }))}><option value="todos">Todos os pagamentos</option>{pagamentosFiltro.map((item) => <option key={item} value={item}>{item}</option>)}</select></div>
+          <div className="campo"><label htmlFor="filtro-categoria">Categoria</label><select id="filtro-categoria" value={filtrosRascunho.categoria} onChange={(e) => setFiltrosRascunho((atual) => ({ ...atual, categoria: e.target.value }))}><option value="todos">Todas as categorias</option>{categoriasFiltro.map((item) => <option key={item} value={item}>{item}</option>)}</select></div>
+          <div className="vendas-filtros-acoes"><button type="button" className="btn btn-fantasma" onClick={() => setFiltrosAbertos(false)}>Cancelar</button><button className="btn btn-primario"><Icone nome="busca" /> Aplicar filtros</button></div>
+        </form>}
+
+        {filtrosAtivos.length > 0 && <div className="vendas-filtros-chips">
+          {filtrosAtivos.map(([chave, valor]) => <button key={chave} onClick={() => removerFiltro(chave)} aria-label={`Remover filtro ${valor}`}><span>{chave === 'busca' ? `Busca: ${valor}` : valor}</span><Icone nome="fechar" /></button>)}
+        </div>}
+      </section>
+
       {carregando ? <Carregando texto="Carregando vendas..." /> : (
         <>
           <section className="vendas-resumo">
@@ -331,9 +381,9 @@ export default function Vendas() {
           {vendas.length === 0 ? (
             <div className="vazio vendas-vazio">
               <div className="vazio-icone"><Icone nome="carrinho" /></div>
-              <h3>Nenhuma venda neste mês</h3>
-              <p>Registre uma venda para começar seu histórico.</p>
-              <button className="btn btn-primario" onClick={abrirNovaVenda}><Icone nome="mais" /> Nova venda</button>
+              <h3>{filtrosAtivos.length ? 'Nenhuma venda encontrada' : 'Nenhuma venda neste mês'}</h3>
+              <p>{filtrosAtivos.length ? 'Tente retirar algum filtro ou buscar por outro termo.' : 'Registre uma venda para começar seu histórico.'}</p>
+              {filtrosAtivos.length ? <button className="btn btn-secundario" onClick={limparFiltros}>Limpar filtros</button> : <button className="btn btn-primario" onClick={abrirNovaVenda}><Icone nome="mais" /> Nova venda</button>}
             </div>
           ) : (
             <section className="historico-vendas">

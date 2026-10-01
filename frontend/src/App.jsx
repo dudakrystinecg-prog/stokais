@@ -26,10 +26,14 @@ const Gastos = lazy(() => import('./pages/Gastos.jsx'));
 const Financeiro = lazy(() => import('./pages/Financeiro.jsx'));
 const Relatorios = lazy(() => import('./pages/Relatorios.jsx'));
 const Comunidade = lazy(() => import('./pages/Comunidade.jsx'));
+const Tutoriais = lazy(() => import('./pages/Tutoriais.jsx'));
+const Catalogos = lazy(() => import('./pages/Catalogos.jsx'));
+const Servicos = lazy(() => import('./pages/Servicos.jsx'));
 const Parceiro = lazy(() => import('./pages/Parceiro.jsx'));
 const Perfil = lazy(() => import('./pages/Perfil.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const CatalogoPublico = lazy(() => import('./pages/CatalogoPublico.jsx'));
+const OrcamentoPublico = lazy(() => import('./pages/OrcamentoPublico.jsx'));
 
 /**
  * A porta de entrada do endereço "/".
@@ -59,6 +63,7 @@ export default function App() {
             <Route path="/" element={<Inicio />} />
             <Route path="/entrar" element={<Entrar />} />
             <Route path="/catalogo/:slug" element={<CatalogoPublico />} />
+            <Route path="/orcamento/:token" element={<OrcamentoPublico />} />
 
             {/* --- Privadas --- */}
             <Route
@@ -73,14 +78,20 @@ export default function App() {
               <Route path="/produtos" element={<Produtos />} />
               <Route path="/planos" element={<Planos />} />
               <Route path="/clientes" element={<RecursoDoPlano recurso="organizacao"><Clientes /></RecursoDoPlano>} />
-              <Route path="/cadastros" element={<Cadastros />} />
+              <Route path="/cadastros" element={<Navigate to="/categorias" replace />} />
+              <Route path="/categorias" element={<Cadastros tipo="categorias" />} />
+              <Route path="/fornecedores" element={<Cadastros tipo="fornecedores" />} />
+              <Route path="/canais" element={<Cadastros tipo="canais" />} />
+              <Route path="/formas-pagamento" element={<Cadastros tipo="pagamentos" />} />
               <Route path="/pedidos" element={<RecursoDoPlano recurso="catalogo"><Pedidos /></RecursoDoPlano>} />
+              <Route path="/servicos" element={<RecursoDoPlano recurso="servicos"><Servicos /></RecursoDoPlano>} />
               <Route path="/vendas" element={<Vendas />} />
               <Route path="/gastos" element={<RecursoDoPlano recurso="organizacao"><Gastos /></RecursoDoPlano>} />
               <Route path="/financeiro" element={<RecursoDoPlano recurso="analises"><Financeiro /></RecursoDoPlano>} />
               <Route path="/relatorios" element={<RecursoDoPlano recurso="analises"><Relatorios /></RecursoDoPlano>} />
-              <Route path="/galeria" element={<Navigate to="/produtos" replace />} />
               <Route path="/comunidade" element={<Comunidade />} />
+              <Route path="/tutoriais" element={<Tutoriais />} />
+              <Route path="/catalogos" element={<RecursoDoPlano recurso="catalogo"><Catalogos /></RecursoDoPlano>} />
               <Route path="/parceiro" element={<RecursoDoPlano recurso="parceiro"><Parceiro /></RecursoDoPlano>} />
               <Route path="/perfil" element={<Perfil />} />
               <Route path="/admin" element={<Admin />} />

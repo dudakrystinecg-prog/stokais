@@ -10,7 +10,7 @@ services:
   - type: web
     name: stokais
     runtime: node
-    plan: free          # trocar para "starter" quando quiser o app sempre ligado
+    plan: 0.5c-512mb    # instância paga de entrada; não hiberna por inatividade
     region: virginia    # região do Render mais próxima do Brasil
 
     # 1) compila o site (precisa das ferramentas de desenvolvimento, por isso --include=dev)
@@ -41,7 +41,13 @@ services:
         sync: false
       - key: IMAGEKIT_PRIVATE_KEY
         sync: false
+      - key: MERCADOPAGO_ACCESS_TOKEN
+        sync: false
+      - key: MERCADOPAGO_WEBHOOK_SECRET
+        sync: false
       - key: CLIENT_URL         # endereço público: primeiro o do Render, depois https://stokais.com.br
+        sync: false
+      - key: URL_PUBLICA_API    # normalmente o mesmo valor de CLIENT_URL
         sync: false
       - key: ADMIN_EMAIL        # usado apenas pelo comando manual npm run promover-admin
         sync: false
@@ -63,11 +69,7 @@ services:
         value: stokais
 
       # ----- Regras do negócio -----
-      - key: TRIAL_DIAS_PRIMEIROS
-        value: "30"
       - key: TRIAL_DIAS_PADRAO
         value: "15"
       - key: LIMITE_USUARIOS_PIONEIROS
         value: "100"
-      - key: PRECO_MENSAL
-        value: "10"
