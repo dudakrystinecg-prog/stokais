@@ -6,7 +6,7 @@ import { copiarTexto } from '../components/CompartilharCatalogo.jsx';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
-import { dataHora, hojePorExtenso } from '../utils/datas.js';
+import { dataHora, inicioDoMes, fimDoMes, mesAtual, rotuloMes } from '../utils/datas.js';
 import { plural } from '../utils/texto.js';
 
 const inicioHoje = () => {
@@ -21,6 +21,13 @@ const fimHoje = () => {
   return data;
 };
 
+const saudacaoAtual = () => {
+  const hora = new Date().getHours();
+  if (hora < 12) return 'Bom dia';
+  if (hora < 18) return 'Boa tarde';
+  return 'Boa noite';
+};
+
 export default function Painel() {
   const { usuario } = useAuth();
   const [dados, setDados] = useState(null);
@@ -33,8 +40,14 @@ export default function Painel() {
     setCarregando(true);
     setErro('');
     try {
+      const periodo = mesAtual();
       const { data } = await api.get('/inicio', {
-        params: { inicioHoje: inicioHoje().toISOString(), fimHoje: fimHoje().toISOString() },
+        params: {
+          inicioHoje: inicioHoje().toISOString(),
+          fimHoje: fimHoje().toISOString(),
+          inicioMes: inicioDoMes(periodo.ano, periodo.mes).toISOString(),
+          fimMes: fimDoMes(periodo.ano, periodo.mes).toISOString(),
+        },
       });
       setDados(data);
     } catch (e) {
@@ -63,6 +76,8 @@ export default function Painel() {
   );
 
   const { primeirosPassos, resumoHoje, catalogo, produtos, atencao, vendasRecentes, orcamentosAprovados = [] } = dados;
+  const resumoMes = dados.resumoMes || resumoHoje;
+  const periodoAtual = mesAtual();
   const estoqueBaixo = atencao.estoqueBaixo || 0;
   const produtosParados = atencao.produtosParados || 0;
   const semFoto = atencao.semFoto || 0;
@@ -102,15 +117,30 @@ export default function Painel() {
       {erro && <Aviso tipo="erro">{erro} <button className="btn btn-fantasma btn-pequeno" onClick={carregar}>Tentar novamente</button></Aviso>}
       <header className="inicio-cabecalho">
         <div>
-          <p className="data-hoje"><Icone nome="calendario" /> {hojePorExtenso()}</p>
-          <h1>Olá, {usuario?.nome?.split(' ')[0]}</h1>
-          <p>O que vamos movimentar hoje?</p>
-        </div>
-        <div className="inicio-cabecalho-acoes">
-          <Link to="/produtos?novo=1" className="btn btn-secundario inicio-novo-produto"><Icone nome="caixa" /> Novo produto</Link>
-          <Link to="/vendas?nova=1" className="btn btn-primario inicio-nova-venda"><Icone nome="mais" /> Nova venda</Link>
+          <h1>{saudacaoAtual()}, {usuario?.nome?.split(' ')[0]}</h1>
         </div>
       </header>
+
+      <Link to="/analises" className="inicio-faturamento-destaque" aria-label="Abrir análises do faturamento mensal">
+        <div className="inicio-faturamento-topo">
+          <span><Icone nome="grafico" /> Visão financeira</span>
+          <small>{rotuloMes(periodoAtual.ano, periodoAtual.mes)}</small>
+        </div>
+        <div className="inicio-faturamento-principal">
+          <small>Faturamento do mês</small>
+          <strong>{dinheiro(resumoMes.faturamento)}</strong>
+        </div>
+        <div className="inicio-faturamento-rodape">
+          <span><small>Faturamento hoje</small><strong>{dinheiro(resumoHoje.faturamento)}</strong></span>
+          <span><small>Vendas no mês</small><strong>{resumoMes.numeroVendas}</strong></span>
+          <i><span>Ver análises</span><Icone nome="direita" /></i>
+        </div>
+      </Link>
+
+      <div className="inicio-cabecalho-acoes inicio-acoes-topo">
+        <Link to="/produtos?novo=1" className="btn btn-secundario inicio-novo-produto"><Icone nome="caixa" /> Novo produto</Link>
+        <Link to="/vendas?nova=1" className="btn btn-primario inicio-nova-venda"><Icone nome="mais" /> Nova venda</Link>
+      </div>
 
       {!inicioConcluido && (
         <section className="inicio-guia">
@@ -154,9 +184,9 @@ export default function Painel() {
       <section className="inicio-hoje">
         <div className="inicio-secao-titulo"><div><small>Agora</small><h2>Resumo de hoje</h2></div><Link to="/analises">Ver análises <Icone nome="direita" /></Link></div>
         <div className="inicio-resumo-grade">
-          <article><span><Icone nome="dinheiro" /></span><small>Faturamento</small><strong>{dinheiro(resumoHoje.faturamento)}</strong></article>
-          <article><span><Icone nome="subiu" /></span><small>Lucro bruto</small><strong>{dinheiro(resumoHoje.lucro)}</strong></article>
-          <article><span><Icone nome="carrinho" /></span><small>Vendas</small><strong>{resumoHoje.numeroVendas}</strong></article>
+          <Link className="inicio-resumo-card" to="/analises" aria-label="Abrir análises de lucro"><span><Icone nome="subiu" /></span><small>Lucro bruto</small><strong>{dinheiro(resumoHoje.lucro)}</strong></Link>
+          <Link className="inicio-resumo-card" to="/vendas" aria-label="Abrir histórico de vendas"><span><Icone nome="carrinho" /></span><small>Vendas</small><strong>{resumoHoje.numeroVendas}</strong></Link>
+          <Link className="inicio-resumo-card" to="/vendas" aria-label="Abrir itens vendidos"><span><Icone nome="caixa" /></span><small>Itens vendidos</small><strong>{resumoHoje.unidades}</strong></Link>
         </div>
       </section>
 

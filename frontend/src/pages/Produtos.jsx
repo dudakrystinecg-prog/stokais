@@ -17,6 +17,7 @@ import ImportarProdutos from '../components/ImportarProdutos.jsx';
 import { serializarCsv, baixarCsv, dinheiroCsv } from '../utils/gerarCsv.js';
 import { alternar, selecionarTodos, limpar, removerConcluidos, todosSelecionados, manterVisiveis } from '../utils/selecaoLote.js';
 import { temRecursoDoPlano } from '../utils/planos.js';
+import { otimizarImagemParaUpload } from '../utils/otimizarImagem.js';
 
 const FILTROS_RAPIDOS = [
   { id: 'todos', rotulo: 'Todos', contador: (dados) => dados?.resumo?.produtosAtivos || 0 },
@@ -57,6 +58,7 @@ export default function Produtos() {
   const [salvandoMovimento, setSalvandoMovimento] = useState(false);
   const [fotosNovas, setFotosNovas] = useState([]);
   const [enviandoFotos, setEnviandoFotos] = useState(false);
+  const [otimizandoFotos, setOtimizandoFotos] = useState(false);
   const [leitorAberto, setLeitorAberto] = useState(false);
   const [importAberto, setImportAberto] = useState(false);
   const [selecao, setSelecao] = useState(() => new Set());
@@ -190,6 +192,28 @@ export default function Produtos() {
       await carregar();
     } catch (e) { setErro(lerErro(e)); }
     finally { setEnviandoFotos(false); }
+  };
+
+  const escolherFotosExtras = async (event) => {
+    const limite = 4 - (detalhe?.produto?.fotos?.length || 0);
+    const selecionadas = Array.from(event.target.files || []).slice(0, limite);
+    event.target.value = '';
+    if (!selecionadas.length) return;
+    setOtimizandoFotos(true);
+    setErro('');
+    try {
+      const preparadas = [];
+      for (const arquivo of selecionadas) {
+        const resultado = await otimizarImagemParaUpload(arquivo);
+        preparadas.push(resultado.arquivo);
+      }
+      setFotosNovas(preparadas);
+    } catch (falha) {
+      setFotosNovas([]);
+      setErro(falha.message || 'Não foi possível preparar uma das fotos.');
+    } finally {
+      setOtimizandoFotos(false);
+    }
   };
 
   const removerFoto = async (fotoId) => {
@@ -511,7 +535,7 @@ export default function Produtos() {
       <Modal aberto={!!detalhe} titulo="Ficha do produto" aoFechar={() => setDetalhe(null)}>
         {detalhe?.carregando ? <Carregando texto="Carregando histórico..." /> : detalhe && <div className="produto-ficha">
           <div className="produto-ficha-topo"><div><h3>{detalhe.produto.nome}</h3><p>{detalhe.produto.sku || detalhe.produto.categoria}</p></div><strong>{detalhe.produto.quantidadeEstoque} {detalhe.produto.unidade || 'un'}</strong></div>
-          <div className="produto-galeria"><h4>Fotos do produto</h4><div className="produto-galeria-grade">{detalhe.produto.fotoUrl && <div><img src={urlImagem(detalhe.produto.fotoUrl)} alt="Foto principal" /><small>Principal</small></div>}{(detalhe.produto.fotos || []).map((foto) => <div key={foto._id}><img src={urlImagem(foto.url)} alt={`Foto extra de ${detalhe.produto.nome}`} /><button type="button" onClick={() => removerFoto(foto._id)} aria-label="Remover foto extra">Remover</button></div>)}</div>{!detalhe.produto.arquivado && (detalhe.produto.fotos?.length || 0) < 4 && <div className="produto-galeria-upload"><input type="file" accept="image/*" multiple onChange={(e) => { setFotosNovas(Array.from(e.target.files || []).filter((arquivo) => arquivo.size <= 5 * 1024 * 1024).slice(0, 4 - (detalhe.produto.fotos?.length || 0))); e.target.value = ''; }} /><button type="button" className="btn btn-secundario btn-pequeno" onClick={adicionarFotos} disabled={!fotosNovas.length || enviandoFotos}>{enviandoFotos ? 'Enviando...' : 'Adicionar fotos'}</button><small>Até quatro fotos extras, 5 MB cada.</small></div>}</div>
+          <div className="produto-galeria"><h4>Fotos do produto</h4><div className="produto-galeria-grade">{detalhe.produto.fotoUrl && <div><img src={urlImagem(detalhe.produto.fotoUrl)} alt="Foto principal" /><small>Principal</small></div>}{(detalhe.produto.fotos || []).map((foto) => <div key={foto._id}><img src={urlImagem(foto.url)} alt={`Foto extra de ${detalhe.produto.nome}`} /><button type="button" onClick={() => removerFoto(foto._id)} aria-label="Remover foto extra">Remover</button></div>)}</div>{!detalhe.produto.arquivado && (detalhe.produto.fotos?.length || 0) < 4 && <div className="produto-galeria-upload"><input type="file" accept="image/*" multiple onChange={escolherFotosExtras} disabled={otimizandoFotos || enviandoFotos} /><button type="button" className="btn btn-secundario btn-pequeno" onClick={adicionarFotos} disabled={!fotosNovas.length || enviandoFotos || otimizandoFotos}>{otimizandoFotos ? 'Otimizando...' : enviandoFotos ? 'Enviando...' : 'Adicionar fotos'}</button><small>As fotos são reduzidas automaticamente antes do envio.</small></div>}</div>
           {detalhe.produto.variantes?.length > 0 && <div className="produto-variantes-resumo">{detalhe.produto.variantes.map((item) => <div key={item._id}><strong>{item.nome}</strong><span>{item.quantidadeEstoque} em estoque · {dinheiro(item.precoVenda)}</span></div>)}</div>}
           <div className="produto-ficha-resumo"><div><small>Faturamento</small><strong>{dinheiro(detalhe.resumo.faturamento)}</strong></div><div><small>Lucro</small><strong>{dinheiro(detalhe.resumo.lucro)}</strong></div><div><small>Vendidos</small><strong>{detalhe.resumo.unidades}</strong></div></div>
           {!detalhe.produto.arquivado && <form className="produto-movimento" onSubmit={registrarMovimento}>

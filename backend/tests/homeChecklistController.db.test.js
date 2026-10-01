@@ -95,9 +95,25 @@ test('checklist é isolado por usuário', async () => {
 test('primeirosPassos é aditivo (não remove campos existentes)', async () => {
   const dono = new mongoose.Types.ObjectId();
   const r = await inicio({ _id: dono, catalogoAtivo: false });
-  for (const chave of ['resumoHoje', 'produtos', 'atencao', 'catalogo', 'vendasRecentes', 'primeirosPassos']) {
+  for (const chave of ['resumoHoje', 'resumoMes', 'produtos', 'atencao', 'catalogo', 'vendasRecentes', 'primeirosPassos']) {
     assert.ok(chave in r, `resposta deve conter ${chave}`);
   }
+});
+
+test('resumo do mês soma somente vendas do período mensal', async () => {
+  const dono = new mongoose.Types.ObjectId();
+  await novaVenda(dono);
+  await Sale.create({
+    dono, nomeProduto: 'Venda antiga', quantidade: 3,
+    precoCustoUnitario: 1, precoVendaUnitario: 2,
+    faturamento: 6, custoTotal: 3, lucro: 3,
+    data: new Date(2020, 0, 15),
+  });
+  const r = await inicio({ _id: dono, catalogoAtivo: false });
+  assert.equal(r.resumoMes.faturamento, 2);
+  assert.equal(r.resumoMes.lucro, 1);
+  assert.equal(r.resumoMes.numeroVendas, 1);
+  assert.equal(r.resumoMes.unidades, 1);
 });
 
 test('início mostra somente orçamentos aprovados que aguardam uma OS', async () => {

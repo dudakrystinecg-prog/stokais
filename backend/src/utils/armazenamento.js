@@ -14,6 +14,7 @@ const IMAGEKIT_URL_ENDPOINT = (process.env.IMAGEKIT_URL_ENDPOINT || (IMAGEKIT_ID
 const PASTA_NUVEM = `/${(process.env.IMAGEKIT_PASTA || 'stokais').replace(/^\/+|\/+$/g, '')}`;
 const LADO_MAXIMO = 1600;
 const LADO_PRODUTO = 1200;
+const PIXELS_MAXIMOS_ORIGINAL = 36_000_000;
 
 export const usaNuvem = () => Boolean(IMAGEKIT_PRIVATE_KEY && IMAGEKIT_URL_ENDPOINT);
 const imagekit = usaNuvem() ? new ImageKit({ privateKey: IMAGEKIT_PRIVATE_KEY }) : null;
@@ -27,15 +28,15 @@ const conferirImagem = async (conteudo) => {
   const erroFormato = Object.assign(new Error('Arquivo invalido. Envie uma foto jpg, png, webp ou gif.'), { status: 400 });
   const info = await sharp(conteudo).metadata().catch(() => null);
   if (!info || !FORMATOS.has(info.format)) throw erroFormato;
-  if (info.width * info.height > 60_000_000) {
-    throw Object.assign(new Error('A imagem tem resolucao grande demais.'), { status: 400 });
+  if (info.width * info.height > PIXELS_MAXIMOS_ORIGINAL) {
+    throw Object.assign(new Error('A imagem tem resolucao grande demais. Escolha outra foto ou atualize a pagina para o app reduzi-la automaticamente.'), { status: 400 });
   }
   return info;
 };
 
 const otimizarImagem = async (conteudo, pasta) => {
   await conferirImagem(conteudo);
-  const imagem = sharp(conteudo).rotate();
+  const imagem = sharp(conteudo, { limitInputPixels: PIXELS_MAXIMOS_ORIGINAL, sequentialRead: true }).rotate();
 
   if (pasta === 'produtos') {
     return imagem

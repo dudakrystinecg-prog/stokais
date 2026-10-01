@@ -11,6 +11,14 @@ export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null);
   const [carregando, setCarregando] = useState(true);
 
+  const recarregarUsuario = useCallback(async () => {
+    const token = localStorage.getItem('token');
+    if (!token) return null;
+    const { data } = await api.get('/auth/eu');
+    setUsuario(data.usuario);
+    return data.usuario;
+  }, []);
+
   /* Ao abrir o app, verifica se já existe um crachá guardado no navegador. */
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -19,12 +27,25 @@ export function AuthProvider({ children }) {
       return;
     }
 
-    api
-      .get('/auth/eu')
-      .then(({ data }) => setUsuario(data.usuario))
+    recarregarUsuario()
       .catch(() => localStorage.removeItem('token'))
       .finally(() => setCarregando(false));
-  }, []);
+  }, [recarregarUsuario]);
+
+  /* Atualiza plano e permissões quando a pessoa volta ao app após uma alteração do admin. */
+  useEffect(() => {
+    const atualizarAoVoltar = () => {
+      if (document.visibilityState === 'visible' && localStorage.getItem('token')) {
+        recarregarUsuario().catch(() => {});
+      }
+    };
+    window.addEventListener('focus', atualizarAoVoltar);
+    document.addEventListener('visibilitychange', atualizarAoVoltar);
+    return () => {
+      window.removeEventListener('focus', atualizarAoVoltar);
+      document.removeEventListener('visibilitychange', atualizarAoVoltar);
+    };
+  }, [recarregarUsuario]);
 
   const entrar = useCallback(async (email, senha) => {
     const { data } = await api.post('/auth/login', { email, senha });
@@ -52,7 +73,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ usuario, carregando, entrar, cadastrar, sair, atualizarUsuario }}
+      value={{ usuario, carregando, entrar, cadastrar, sair, atualizarUsuario, recarregarUsuario }}
     >
       {children}
     </AuthContext.Provider>

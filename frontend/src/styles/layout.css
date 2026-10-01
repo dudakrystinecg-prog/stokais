@@ -80,6 +80,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 899px) {
+  .pagina-inicio .barra-topo {
+    position: relative;
+    padding-bottom: 2px;
+    border-bottom: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .pagina-inicio .barra-topo .mes-corrente { display: none; }
+  .pagina-inicio .conteudo { padding-top: 10px; }
+}
+
 /* ---------- MENU ---------- */
 .menu {
   position: fixed;

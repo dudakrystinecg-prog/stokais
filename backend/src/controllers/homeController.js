@@ -21,6 +21,36 @@ const periodoHoje = (query) => {
   return { inicio, fim };
 };
 
+const periodoMes = (query) => {
+  const inicioInformado = new Date(query.inicioMes);
+  const fimInformado = new Date(query.fimMes);
+  if (!Number.isNaN(inicioInformado.getTime()) && !Number.isNaN(fimInformado.getTime()) && fimInformado > inicioInformado) {
+    return { inicio: inicioInformado, fim: fimInformado };
+  }
+  const agora = new Date();
+  return {
+    inicio: new Date(agora.getFullYear(), agora.getMonth(), 1),
+    fim: new Date(agora.getFullYear(), agora.getMonth() + 1, 1),
+  };
+};
+
+const resumirVendas = (vendas) => vendas.reduce(
+  (resumo, venda) => {
+    resumo.faturamento += venda.faturamento;
+    resumo.lucro += venda.lucro;
+    resumo.unidades += venda.quantidade;
+    resumo.numeroVendas += 1;
+    return resumo;
+  },
+  { faturamento: 0, lucro: 0, unidades: 0, numeroVendas: 0 }
+);
+
+const arredondarResumo = (resumo) => ({
+  ...resumo,
+  faturamento: arred(resumo.faturamento),
+  lucro: arred(resumo.lucro),
+});
+
 /**
  * GET /api/inicio
  * Entrega em uma chamada somente o que a central de ações precisa.
@@ -30,16 +60,20 @@ export const resumoInicio = async (req, res, next) => {
   try {
     const dono = req.user._id;
     const { inicio, fim } = periodoHoje(req.query);
+    const mes = periodoMes(req.query);
     const hoje = diaBRT();
     const inicioHojeBRT = new Date(`${hoje}T03:00:00.000Z`);
     const ha30Dias = diaBRT(Date.now() - 29 * 86400000);
 
-    const [produtos, vendasHoje, vendasRecentes, diasCatalogo, pedidosNovos, vendasPendentes, comprasPendentes, totalVendas, orcamentosAprovados, totalOrcamentosAprovados] = await Promise.all([
+    const [produtos, vendasHoje, vendasMes, vendasRecentes, diasCatalogo, pedidosNovos, vendasPendentes, comprasPendentes, totalVendas, orcamentosAprovados, totalOrcamentosAprovados] = await Promise.all([
       Product.find({ dono, arquivado: { $ne: true } })
         .select('nome fotoUrl quantidadeEstoque estoqueMinimo visivelNoCatalogo createdAt')
         .sort('nome')
         .lean(),
       Sale.find({ dono, data: { $gte: inicio, $lt: fim } })
+        .select('faturamento lucro quantidade')
+        .lean(),
+      Sale.find({ dono, data: { $gte: mes.inicio, $lt: mes.fim } })
         .select('faturamento lucro quantidade')
         .lean(),
       Sale.find({ dono })
@@ -78,16 +112,8 @@ export const resumoInicio = async (req, res, next) => {
       return new Date(referencia) < limiteParado;
     }).length;
 
-    const resumoHoje = vendasHoje.reduce(
-      (resumo, venda) => {
-        resumo.faturamento += venda.faturamento;
-        resumo.lucro += venda.lucro;
-        resumo.unidades += venda.quantidade;
-        resumo.numeroVendas += 1;
-        return resumo;
-      },
-      { faturamento: 0, lucro: 0, unidades: 0, numeroVendas: 0 }
-    );
+    const resumoHoje = resumirVendas(vendasHoje);
+    const resumoMes = resumirVendas(vendasMes);
     const receberAtrasado = vendasPendentes.reduce((total, venda) => total + (venda.pagamentos || []).reduce((soma, parte) => {
       const pendente = Number(parte.valor || 0) - Number(parte.recebido || 0);
       return pendente > 0 && parte.vencimento && new Date(parte.vencimento) < inicioHojeBRT ? soma + pendente : soma;
@@ -112,11 +138,8 @@ export const resumoInicio = async (req, res, next) => {
 
     res.json({
       primeirosPassos,
-      resumoHoje: {
-        ...resumoHoje,
-        faturamento: arred(resumoHoje.faturamento),
-        lucro: arred(resumoHoje.lucro),
-      },
+      resumoHoje: arredondarResumo(resumoHoje),
+      resumoMes: arredondarResumo(resumoMes),
       produtos: produtos.map((produto) => ({
         _id: produto._id,
         nome: produto.nome,

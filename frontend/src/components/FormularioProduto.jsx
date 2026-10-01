@@ -3,6 +3,7 @@ import { api, lerErro, dinheiro, urlImagem } from '../api/client.js';
 import Aviso from './Aviso.jsx';
 import Icone from './Icone.jsx';
 import LeitorCodigoBarras, { suportaLeitorCodigo } from './LeitorCodigoBarras.jsx';
+import { formatarTamanhoImagem, otimizarImagemParaUpload } from '../utils/otimizarImagem.js';
 
 const VAZIO = {
   nome: '',
@@ -40,6 +41,8 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
   const [fornecedores, setFornecedores] = useState([]);
   const [usarVariantes, setUsarVariantes] = useState(false);
   const [leitorAberto, setLeitorAberto] = useState(false);
+  const [otimizandoFoto, setOtimizandoFoto] = useState(false);
+  const [resumoFoto, setResumoFoto] = useState('');
 
   useEffect(() => {
     api.get('/cadastros')
@@ -78,24 +81,37 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
       setUsarVariantes(false);
     }
     setFoto(null);
+    setResumoFoto('');
     setErro('');
   }, [produto]);
+
+  useEffect(() => () => {
+    if (previa.startsWith('blob:')) URL.revokeObjectURL(previa);
+  }, [previa]);
 
   const mudar = (campo) => (e) => {
     const valor = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     setForm((f) => ({ ...f, [campo]: valor }));
   };
 
-  const escolherFoto = (e) => {
+  const escolherFoto = async (e) => {
     const arquivo = e.target.files?.[0];
+    e.target.value = '';
     if (!arquivo) return;
-    if (arquivo.size > 5 * 1024 * 1024) {
-      setErro('A imagem é muito grande. Escolha uma de até 5 MB.');
-      return;
-    }
+    setOtimizandoFoto(true);
+    setResumoFoto('');
     setErro('');
-    setFoto(arquivo);
-    setPrevia(URL.createObjectURL(arquivo)); // mostra a prévia antes de enviar
+    try {
+      const resultado = await otimizarImagemParaUpload(arquivo);
+      setFoto(resultado.arquivo);
+      setPrevia(URL.createObjectURL(resultado.arquivo));
+      setResumoFoto(`Foto otimizada automaticamente: ${formatarTamanhoImagem(resultado.tamanhoOriginal)} → ${formatarTamanhoImagem(resultado.tamanhoFinal)}.`);
+    } catch (falha) {
+      setFoto(null);
+      setErro(falha.message || 'Não foi possível preparar a foto.');
+    } finally {
+      setOtimizandoFoto(false);
+    }
   };
 
   const ativarVariantes = () => {
@@ -165,10 +181,11 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
             </div>
           )}
           <label className="btn btn-secundario btn-pequeno upload-botao">
-            {previa ? 'Trocar foto' : 'Escolher foto'}
-            <input type="file" accept="image/*" onChange={escolherFoto} hidden />
+            {otimizandoFoto ? 'Otimizando...' : previa ? 'Trocar foto' : 'Escolher foto'}
+            <input type="file" accept="image/*" onChange={escolherFoto} disabled={otimizandoFoto || salvando} hidden />
           </label>
         </div>
+        {resumoFoto && <p className="dica">{resumoFoto}</p>}
       </div>
 
       <div className="campo">
@@ -323,8 +340,8 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
         <button type="button" className="btn btn-secundario" onClick={aoCancelar}>
           Cancelar
         </button>
-        <button type="submit" className="btn btn-primario" disabled={salvando}>
-          {salvando ? 'Salvando...' : produto ? 'Salvar alterações' : 'Cadastrar produto'}
+        <button type="submit" className="btn btn-primario" disabled={salvando || otimizandoFoto}>
+          {otimizandoFoto ? 'Preparando foto...' : salvando ? 'Salvando...' : produto ? 'Salvar alterações' : 'Cadastrar produto'}
         </button>
       </div>
 

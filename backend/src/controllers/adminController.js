@@ -22,22 +22,66 @@ export const listarUsuarios = async (req, res, next) => {
  */
 export const alterarPlano = async (req, res, next) => {
   try {
-    const { tipo, diasExtras, pagoAte } = req.body;
+    const { tipo, nivel, diasExtras, pagoAte, fimTeste } = req.body;
     const usuario = await User.findById(req.params.id);
     if (!usuario) return res.status(404).json({ erro: 'Usuário não encontrado.' });
 
-    if (tipo) usuario.plano.tipo = tipo;
-    if (pagoAte) usuario.plano.pagoAte = new Date(pagoAte);
-    // Nível do plano (essencial/profissional) — libera o programa Parceiro.
-    if (req.body.nivel && ehNivelValido(req.body.nivel)) usuario.plano.nivel = req.body.nivel;
+    const tiposPermitidos = ['gratuito', 'teste', 'ativo', 'vitalicio', 'expirado'];
+    if (tipo !== undefined && !tiposPermitidos.includes(tipo)) {
+      return res.status(400).json({ erro: 'Tipo de acesso inválido.' });
+    }
+    if (nivel !== undefined && !ehNivelValido(nivel)) {
+      return res.status(400).json({ erro: 'Nível de plano inválido.' });
+    }
 
-    if (diasExtras) {
+    const lerData = (valor, rotulo) => {
+      if (!valor) return null;
+      const data = new Date(valor);
+      if (Number.isNaN(data.getTime())) {
+        const erro = new Error(`${rotulo} inválida.`);
+        erro.status = 400;
+        throw erro;
+      }
+      return data;
+    };
+
+    if (tipo !== undefined) usuario.plano.tipo = tipo;
+    if (nivel !== undefined) usuario.plano.nivel = nivel;
+
+    if (usuario.plano.tipo === 'vitalicio') {
+      usuario.plano.fimTeste = undefined;
+      usuario.plano.pagoAte = undefined;
+    } else if (usuario.plano.tipo === 'gratuito') {
+      usuario.plano.nivel = 'gratis';
+      usuario.plano.fimTeste = undefined;
+      usuario.plano.pagoAte = undefined;
+    } else if (usuario.plano.tipo === 'teste') {
+      usuario.plano.pagoAte = undefined;
+      usuario.plano.fimTeste = lerData(fimTeste, 'Data final do teste')
+        || usuario.plano.fimTeste
+        || new Date(Date.now() + 15 * 86400000);
+    } else if (usuario.plano.tipo === 'ativo') {
+      usuario.plano.fimTeste = undefined;
+      usuario.plano.pagoAte = lerData(pagoAte, 'Data de vencimento')
+        || usuario.plano.pagoAte
+        || new Date(Date.now() + 30 * 86400000);
+    } else if (usuario.plano.tipo === 'expirado') {
+      usuario.plano.fimTeste = undefined;
+      if (pagoAte !== undefined) usuario.plano.pagoAte = lerData(pagoAte, 'Data de vencimento') || undefined;
+    }
+
+    if (diasExtras !== undefined && diasExtras !== '') {
+      const dias = Number(diasExtras);
+      if (!Number.isSafeInteger(dias) || dias < 1 || dias > 3650) {
+        return res.status(400).json({ erro: 'Informe entre 1 e 3650 dias extras.' });
+      }
       const agora = new Date();
       const base =
         usuario.plano.pagoAte && usuario.plano.pagoAte > agora ? usuario.plano.pagoAte : agora;
       if (usuario.plano.tipo !== 'vitalicio') {
         usuario.plano.tipo = 'ativo';
-        usuario.plano.pagoAte = new Date(base.getTime() + Number(diasExtras) * 24 * 60 * 60 * 1000);
+        usuario.plano.fimTeste = undefined;
+        usuario.plano.pagoAte = new Date(base.getTime() + dias * 24 * 60 * 60 * 1000);
       }
     }
 

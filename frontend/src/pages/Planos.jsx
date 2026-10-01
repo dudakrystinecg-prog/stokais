@@ -21,8 +21,8 @@ const ROTULO_TIPO = {
   teste: 'Período de teste',
   gratuito: 'Plano grátis',
   ativo: 'Assinatura ativa',
-  vitalicio: 'Acesso vitalício',
-  expirado: 'Teste encerrado',
+  vitalicio: 'Vitalício',
+  expirado: 'Acesso expirado',
 };
 
 /** Quantos dias inteiros faltam até uma data. */

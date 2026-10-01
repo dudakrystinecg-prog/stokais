@@ -33,7 +33,10 @@ const chamar = async (fn, req) => {
 };
 const statusDe = (r) => r.saida?._status ?? (r.erro ? (r.erro.status || 500) : 200);
 
+// Usa um mês já encerrado para o teste não depender do dia atual. No dia 1º,
+// datas como 10 e 20 do mês corrente seriam corretamente rejeitadas como futuras.
 const agora = new Date();
+agora.setMonth(agora.getMonth() - 1);
 const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
 const fimMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
 const noMes = (dia) => new Date(agora.getFullYear(), agora.getMonth(), Math.min(dia, 26), 12);

@@ -3,14 +3,15 @@ import { api, lerErro } from '../api/client.js';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
+import Modal from '../components/Modal.jsx';
 import { plural } from '../utils/texto.js';
 import { PLANOS } from '../utils/planos.js';
 
 const ROTULO_PLANO = {
-  teste: 'Em teste',
+  teste: 'Teste',
   gratuito: 'Grátis',
-  ativo: 'Pagante',
-  vitalicio: 'Grátis vitalício',
+  ativo: 'Pago',
+  vitalicio: 'Vitalício',
   expirado: 'Expirado',
 };
 const ESTILO_PLANO = {
@@ -26,6 +27,14 @@ const STATUS_PARCEIRO = {
   recusado: { rotulo: 'Recusado', estilo: 'etiqueta-negativo' },
 };
 const nomeDoNivel = (nivel) => PLANOS.find((p) => p.id === nivel)?.nome || 'Essencial';
+const dataParaCampo = (valor) => {
+  if (!valor) return '';
+  const data = new Date(valor);
+  if (Number.isNaN(data.getTime())) return '';
+  const deslocamento = data.getTimezoneOffset() * 60000;
+  return new Date(data.getTime() - deslocamento).toISOString().slice(0, 10);
+};
+const fimDoDiaEmIso = (data) => new Date(`${data}T23:59:59.999`).toISOString();
 
 /** PAINEL DO ADMIN - assinaturas, níveis de plano e programa Parceiro. */
 export default function Admin() {
@@ -40,6 +49,8 @@ export default function Admin() {
   const [filtroTipo, setFiltroTipo] = useState('todos');
   const [filtroNivel, setFiltroNivel] = useState('todos');
   const [filtroVencimento, setFiltroVencimento] = useState('todos');
+  const [editandoPlano, setEditandoPlano] = useState(null);
+  const [salvandoPlano, setSalvandoPlano] = useState(false);
 
   const carregar = () => {
     Promise.all([api.get('/admin/usuarios'), api.get('/admin/resumo'), api.get('/admin/parceiros'), api.get('/admin/pagamentos')])
@@ -60,13 +71,34 @@ export default function Admin() {
     setTimeout(() => setSucesso(''), 2500);
   };
 
-  const alterarPlano = async (id, corpo) => {
+  const abrirPlano = (usuario) => {
+    setEditandoPlano({
+      id: usuario.id,
+      nome: usuario.nome,
+      email: usuario.email,
+      tipo: usuario.plano?.tipo || 'gratuito',
+      nivel: usuario.plano?.nivel || 'gratis',
+      vencimento: dataParaCampo(usuario.plano?.tipo === 'teste' ? usuario.plano?.fimTeste : usuario.plano?.pagoAte),
+    });
+  };
+
+  const salvarPlano = async (evento) => {
+    evento.preventDefault();
+    if (!editandoPlano) return;
+    setSalvandoPlano(true);
+    setErro('');
     try {
-      await api.put(`/admin/usuarios/${id}/plano`, corpo);
-      avisar('Usuário atualizado!');
+      const corpo = { tipo: editandoPlano.tipo, nivel: editandoPlano.nivel };
+      if (editandoPlano.tipo === 'teste' && editandoPlano.vencimento) corpo.fimTeste = fimDoDiaEmIso(editandoPlano.vencimento);
+      if (editandoPlano.tipo === 'ativo' && editandoPlano.vencimento) corpo.pagoAte = fimDoDiaEmIso(editandoPlano.vencimento);
+      await api.put(`/admin/usuarios/${editandoPlano.id}/plano`, corpo);
+      setEditandoPlano(null);
+      avisar('Plano e acesso atualizados!');
       carregar();
     } catch (e) {
       setErro(lerErro(e));
+    } finally {
+      setSalvandoPlano(false);
     }
   };
 
@@ -222,8 +254,7 @@ export default function Admin() {
               <tr>
                 <th>#</th>
                 <th>Nome</th>
-                <th>Plano</th>
-                <th>Nível</th>
+                <th>Plano e acesso</th>
                 <th>Vence em</th>
                 <th>Indic.</th>
                 <th>Ações</th>
@@ -239,34 +270,19 @@ export default function Admin() {
                     <small className="texto-suave">{u.email}</small>
                   </td>
                   <td>
-                    <span className={`etiqueta ${ESTILO_PLANO[u.plano?.tipo] || ''}`}>
-                      {ROTULO_PLANO[u.plano?.tipo] || u.plano?.tipo}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`etiqueta ${u.plano?.nivel !== 'essencial' ? 'etiqueta-lucro' : ''}`}>
-                      {nomeDoNivel(u.plano?.nivel)}
-                    </span>
+                    <div className="admin-plano-identidade">
+                      <strong>{nomeDoNivel(u.plano?.nivel)}</strong>
+                      <span className={`etiqueta ${ESTILO_PLANO[u.plano?.tipo] || ''}`}>
+                        {ROTULO_PLANO[u.plano?.tipo] || u.plano?.tipo}
+                      </span>
+                    </div>
                   </td>
                   <td>{u.plano?.tipo === 'vitalicio' ? 'Nunca' : u.plano?.pagoAte ? new Date(u.plano.pagoAte).toLocaleDateString('pt-BR') : u.plano?.fimTeste ? new Date(u.plano.fimTeste).toLocaleDateString('pt-BR') : '—'}</td>
                   <td>{u.totalIndicacoes || 0}</td>
                   <td>
                     <div className="acoes-tabela">
-                      <select
-                        className="campo"
-                        aria-label={`Plano de ${u.nome}`}
-                        value={u.plano?.nivel || 'essencial'}
-                        onChange={(e) => alterarPlano(u.id, { nivel: e.target.value })}
-                      >
-                        {PLANOS.map((plano) => (
-                          <option value={plano.id} key={plano.id}>{plano.nome}</option>
-                        ))}
-                      </select>
-                      <button className="btn btn-sucesso btn-pequeno" onClick={() => alterarPlano(u.id, { tipo: 'vitalicio' })}>
-                        Grátis vitalício
-                      </button>
-                      <button className="btn btn-secundario btn-pequeno" onClick={() => alterarPlano(u.id, { diasExtras: 30 })}>
-                        +30 dias
+                      <button className="btn btn-secundario btn-pequeno" onClick={() => abrirPlano(u)}>
+                        <Icone nome="ajustes" /> Gerenciar
                       </button>
                     </div>
                   </td>
@@ -281,6 +297,46 @@ export default function Admin() {
         <h2 className="titulo-secao">Últimos pagamentos</h2>
         {pagamentos.length === 0 ? <p className="texto-suave">Nenhum pagamento registrado ainda.</p> : <div className="tabela-rolavel"><table className="tabela"><thead><tr><th>Usuária</th><th>Plano</th><th>Valor</th><th>Status</th><th>Data</th><th>Acesso até</th></tr></thead><tbody>{pagamentos.map((p) => <tr key={p.id}><td>{p.usuario?.nome || 'Usuária removida'}<br /><small className="texto-suave">{p.usuario?.email || ''}</small></td><td>{nomeDoNivel(p.plano)}</td><td>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.valor)}</td><td><span className={`etiqueta ${p.status === 'aprovado' ? 'etiqueta-lucro' : p.status === 'recusado' || p.status === 'cancelado' ? 'etiqueta-negativo' : 'etiqueta-primaria'}`}>{p.status}</span></td><td>{new Date(p.criadoEm).toLocaleDateString('pt-BR')}</td><td>{p.acessoAte ? new Date(p.acessoAte).toLocaleDateString('pt-BR') : '—'}</td></tr>)}</tbody></table></div>}
       </section>
+
+      <Modal aberto={Boolean(editandoPlano)} titulo="Gerenciar plano" aoFechar={() => !salvandoPlano && setEditandoPlano(null)}>
+        {editandoPlano && <form className="modal-formulario" onSubmit={salvarPlano}>
+          <div className="admin-plano-pessoa">
+            <strong>{editandoPlano.nome}</strong>
+            <small>{editandoPlano.email}</small>
+          </div>
+          <div className="linha-campos">
+            <div className="campo">
+              <label>Plano</label>
+              <select value={editandoPlano.nivel} disabled={editandoPlano.tipo === 'gratuito'} onChange={(e) => setEditandoPlano((atual) => ({ ...atual, nivel: e.target.value }))}>
+                {PLANOS.map((plano) => <option key={plano.id} value={plano.id}>{plano.nome}</option>)}
+              </select>
+            </div>
+            <div className="campo">
+              <label>Tipo de acesso</label>
+              <select value={editandoPlano.tipo} onChange={(e) => {
+                const tipo = e.target.value;
+                setEditandoPlano((atual) => ({ ...atual, tipo, nivel: tipo === 'gratuito' ? 'gratis' : atual.nivel === 'gratis' ? 'essencial' : atual.nivel, vencimento: ['teste', 'ativo'].includes(tipo) ? atual.vencimento : '' }));
+              }}>
+                <option value="gratuito">Grátis</option>
+                <option value="teste">Teste</option>
+                <option value="ativo">Pago</option>
+                <option value="vitalicio">Vitalício</option>
+                <option value="expirado">Expirado</option>
+              </select>
+            </div>
+          </div>
+          {['teste', 'ativo'].includes(editandoPlano.tipo) && <div className="campo">
+            <label>{editandoPlano.tipo === 'teste' ? 'Fim do teste' : 'Acesso pago até'}</label>
+            <input type="date" value={editandoPlano.vencimento} onChange={(e) => setEditandoPlano((atual) => ({ ...atual, vencimento: e.target.value }))} />
+            <p className="dica">Se ficar vazio, o sistema concede {editandoPlano.tipo === 'teste' ? '15' : '30'} dias a partir de hoje.</p>
+          </div>}
+          {editandoPlano.tipo === 'vitalicio' && <Aviso tipo="sucesso">O acesso nunca vence. No aplicativo aparecerá <strong>{nomeDoNivel(editandoPlano.nivel)}</strong> com o selo <strong>Vitalício</strong>.</Aviso>}
+          <div className="acoes-formulario">
+            <button type="button" className="btn btn-secundario" onClick={() => setEditandoPlano(null)} disabled={salvandoPlano}>Cancelar</button>
+            <button type="submit" className="btn btn-primario" disabled={salvandoPlano}>{salvandoPlano ? 'Salvando...' : 'Salvar plano'}</button>
+          </div>
+        </form>}
+      </Modal>
     </>
   );
 }

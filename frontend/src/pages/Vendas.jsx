@@ -112,7 +112,41 @@ export default function Vendas() {
   const produtosFiltrados = produtos.filter((produto) => produto.quantidadeEstoque > 0 &&
     `${produto.nome} ${produto.sku || ''} ${produto.codigoBarras || ''}`.toLocaleLowerCase('pt-BR')
       .includes(buscaProduto.toLocaleLowerCase('pt-BR')));
-  const subtotalCarrinho = itens.reduce((total, item) => total + item.quantidade * item.precoVenda, 0);
+  const prepararItemSelecionado = () => {
+    if (!produtoSelecionado || !produtosFiltrados.some((item) => item._id === produtoId)) {
+      return { erro: 'Escolha um produto com estoque.' };
+    }
+    if (produtoSelecionado.variantes?.length && !varianteSelecionada) {
+      return { erro: 'Escolha a opção do produto.' };
+    }
+
+    const qtd = Number(quantidade);
+    const chave = `${produtoId}:${varianteId}`;
+    const anterior = itens.find((item) => item.chave === chave)?.quantidade || 0;
+    if (!Number.isSafeInteger(qtd) || qtd < 1 || qtd + anterior > estoqueDisponivel) {
+      return { erro: `Quantidade inválida. Há ${Math.max(0, estoqueDisponivel - anterior)} disponíveis.` };
+    }
+
+    return { item: {
+      chave, produtoId, varianteId: varianteId || null, quantidade: qtd,
+      nome: produtoSelecionado.nome, nomeVariante: varianteSelecionada?.nome || '',
+      precoVenda: varianteSelecionada?.precoVenda ?? produtoSelecionado.precoVenda,
+      estoque: estoqueDisponivel,
+    } };
+  };
+
+  const combinarItem = (lista, novoItem) => {
+    const existente = lista.find((item) => item.chave === novoItem.chave);
+    return existente
+      ? lista.map((item) => item.chave === novoItem.chave
+        ? { ...item, quantidade: item.quantidade + novoItem.quantidade }
+        : item)
+      : [...lista, novoItem];
+  };
+
+  const itemAtualParaPrevia = prepararItemSelecionado().item;
+  const itensParaPrevia = itemAtualParaPrevia ? combinarItem(itens, itemAtualParaPrevia) : itens;
+  const subtotalCarrinho = itensParaPrevia.reduce((total, item) => total + item.quantidade * item.precoVenda, 0);
   const totalPrevisto = subtotalCarrinho - (Number(String(desconto).replace(',', '.')) || 0)
     + (Number(String(freteCobrado).replace(',', '.')) || 0);
   const centavosPrimeiraParte = Math.round((Number(String(valorPrimeiraParte).replace(',', '.')) || 0) * 100);
@@ -124,22 +158,11 @@ export default function Vendas() {
     : null;
 
   const adicionarItem = () => {
-    if (!produtoSelecionado || !produtosFiltrados.some((item) => item._id === produtoId)) return setErro('Escolha um produto com estoque.');
-    if (produtoSelecionado.variantes?.length && !varianteSelecionada) return setErro('Escolha a opção do produto.');
-    const qtd = Number(quantidade);
-    const chave = `${produtoId}:${varianteId}`;
-    const anterior = itens.find((item) => item.chave === chave)?.quantidade || 0;
-    if (!Number.isSafeInteger(qtd) || qtd < 1 || qtd + anterior > estoqueDisponivel) {
-      return setErro(`Quantidade inválida. Há ${estoqueDisponivel - anterior} disponíveis para adicionar.`);
-    }
-    setItens((lista) => anterior
-      ? lista.map((item) => item.chave === chave ? { ...item, quantidade: anterior + qtd } : item)
-      : [...lista, {
-        chave, produtoId, varianteId: varianteId || null, quantidade: qtd,
-        nome: produtoSelecionado.nome, nomeVariante: varianteSelecionada?.nome || '',
-        precoVenda: varianteSelecionada?.precoVenda ?? produtoSelecionado.precoVenda,
-        estoque: estoqueDisponivel,
-      }]);
+    const resultado = prepararItemSelecionado();
+    if (resultado.erro) return setErro(resultado.erro);
+    setItens((lista) => combinarItem(lista, resultado.item));
+    setProdutoId('');
+    setVarianteId('');
     setQuantidade('1');
     setErro('');
   };
@@ -191,6 +214,8 @@ export default function Vendas() {
       });
     }
     setItens(carrinho);
+    setProdutoId('');
+    setVarianteId('');
     setObservacao(`Pedido do catálogo — ${pedido.nomeCliente}`);
     setPedidoConvertendo(pedido.id);
     if (faltando.length) setErro(`Sem estoque para: ${faltando.join(', ')}. Confira antes de confirmar.`);
@@ -199,7 +224,13 @@ export default function Vendas() {
   }, [local.state, produtos]);
 
   const confirmarVenda = async () => {
-    if (!itens.length) return setErro('Adicione pelo menos um item ao carrinho.');
+    let itensDaVenda = itens;
+    if (produtoId || !itens.length) {
+      const resultado = prepararItemSelecionado();
+      if (resultado.erro) return setErro(resultado.erro);
+      itensDaVenda = combinarItem(itens, resultado.item);
+    }
+    if (!itensDaVenda.length) return setErro('Escolha pelo menos um produto para a venda.');
     const pagamentoDetalhado = modoPagamento === 'dividido'
       ? { modo: 'dividido', partes: [
         { formaPagamento: pagamento, valor: valorPrimeiraParte },
@@ -212,7 +243,7 @@ export default function Vendas() {
     setErro('');
     try {
       const { data } = await api.post('/vendas', {
-        itens: itens.map(({ produtoId: id, varianteId: variante, quantidade: qtd }) => ({ produtoId: id, varianteId: variante, quantidade: qtd })),
+        itens: itensDaVenda.map(({ produtoId: id, varianteId: variante, quantidade: qtd }) => ({ produtoId: id, varianteId: variante, quantidade: qtd })),
         canalVenda: canal,
         formaPagamento: pagamento,
         clienteId: clienteId || undefined,
@@ -472,10 +503,13 @@ export default function Vendas() {
           <input type="number" min="1" max={estoqueDisponivel || 1}
             value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
         </div>
-        <button type="button" className="btn btn-secundario btn-bloco" onClick={adicionarItem} disabled={!produtoSelecionado}>Adicionar ao carrinho</button>
+        <div className="venda-multiplos-itens">
+          <button type="button" className="btn btn-secundario btn-bloco" onClick={adicionarItem} disabled={!produtoSelecionado}>+ Continuar com mais produtos</button>
+          <small>Vai vender mais de um produto? Guarde este item e escolha o próximo.</small>
+        </div>
         <div className="venda-carrinho" aria-live="polite">
-          <h3>Carrinho <span>{plural(itens.length, 'item', 'itens')}</span></h3>
-          {itens.length === 0 ? <p>Adicione os produtos desta venda.</p> : itens.map((item) => <div className="venda-carrinho-item" key={item.chave}>
+          <h3>Itens da venda <span>{itens.length ? plural(itens.length, 'item adicionado', 'itens adicionados') : 'Venda simples'}</span></h3>
+          {itens.length === 0 ? <p>O produto selecionado será incluído automaticamente quando você confirmar a venda.</p> : itens.map((item) => <div className="venda-carrinho-item" key={item.chave}>
             <div><strong>{item.nome}</strong>{item.nomeVariante && <small>{item.nomeVariante}</small>}<small>{dinheiro(item.precoVenda)} cada</small></div>
             <div className="venda-carrinho-controles">
               <button type="button" aria-label={`Diminuir ${item.nome}`} onClick={() => setItens((lista) => lista.map((atual) => atual.chave === item.chave ? { ...atual, quantidade: Math.max(1, atual.quantidade - 1) } : atual))} disabled={item.quantidade <= 1}>−</button>
@@ -540,7 +574,7 @@ export default function Vendas() {
           {metodoPrincipal?.prazoRecebimento > 0 && ['imediato', 'dividido'].includes(modoPagamento) && <p className="venda-taxa-aviso">{pagamento} tem prazo de {metodoPrincipal.prazoRecebimento} dias para entrar no caixa.</p>}
           {modoPagamento !== 'imediato' && <p className="venda-taxa-aviso">O lucro da venda e o dinheiro já recebido são valores diferentes.</p>}
         </details>
-        {itens.length > 0 && (
+        {itensParaPrevia.length > 0 && (
           <div className="venda-previa-total">
             <span>Total previsto<small>Conferido ao confirmar</small></span>
             <strong>{dinheiro(totalPrevisto)}</strong>
@@ -548,7 +582,7 @@ export default function Vendas() {
         )}
         <div className="acoes-formulario">
           <button className="btn btn-secundario" onClick={() => setNovaVenda(false)}>Cancelar</button>
-          <button className="btn btn-primario" onClick={confirmarVenda} disabled={salvando || !itens.length}>
+          <button className="btn btn-primario" onClick={confirmarVenda} disabled={salvando || (!itens.length && !produtoSelecionado)}>
             {salvando ? 'Registrando...' : 'Confirmar venda'}
           </button>
         </div>

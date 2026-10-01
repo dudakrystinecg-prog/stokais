@@ -11,17 +11,22 @@ import { MARCOS_INDICACAO } from '../utils/marcos.js';
 
 const pct = (valor, total) => (total > 0 ? Math.max(0, (valor / total) * 100) : 0);
 
-function Indicador({ icone, rotulo, valor, detalhe, tom = '' }) {
-  return (
-    <article className={`cartao dash-indicador ${tom}`}>
+function Indicador({ icone, rotulo, valor, detalhe, tom = '', para }) {
+  const conteudo = (
+    <>
       <div className="dash-indicador-topo">
         <small>{rotulo}</small>
         <span><Icone nome={icone} /></span>
       </div>
       <strong>{valor}</strong>
       {detalhe && <p>{detalhe}</p>}
-    </article>
+      {para && <i className="dash-indicador-seta" aria-hidden="true"><Icone nome="direita" /></i>}
+    </>
   );
+  const classe = `cartao dash-indicador ${tom} ${para ? 'clicavel' : ''}`;
+  return para
+    ? <Link className={classe} to={para} aria-label={`Abrir detalhes de ${rotulo.toLocaleLowerCase('pt-BR')}`}>{conteudo}</Link>
+    : <article className={classe}>{conteudo}</article>;
 }
 
 function IndicadorEficiencia({ rotulo, indicador, explicacao, oculto, tom = '' }) {
@@ -212,12 +217,12 @@ export default function Analises() {
       </section>
 
       <section className="dash-indicadores">
-        <Indicador icone="dinheiro" rotulo="Faturamento" valor={valorFinanceiro(metricas.faturamento)} detalhe={valoresOcultos ? 'Valores ocultos' : `${balanco.mesAnterior?.variacaoFaturamento ?? 0}% vs. mês anterior`} tom="azul" />
-        <Indicador icone="carrinho" rotulo="Vendas" valor={metricas.numeroVendas} detalhe="Transações" />
-        <Indicador icone="etiqueta" rotulo="Ticket médio" valor={valorFinanceiro(metricas.ticket)} detalhe="Por venda" />
-        <Indicador icone="grafico" rotulo="Margem bruta" valor={`${metricas.margem.toFixed(1)}%`} detalhe="Antes dos gastos" tom="verde" />
-        <Indicador icone="caixa" rotulo="Produtos" valor={resumo.totalProdutos} detalhe={`${resumo.unidadesEmEstoque} itens em estoque`} />
-        <Indicador icone="subiu" rotulo="Lucro potencial" valor={valorFinanceiro(resumo.lucroPotencial)} detalhe="Se vender o estoque" tom="verde" />
+        <Indicador icone="dinheiro" rotulo="Faturamento" valor={valorFinanceiro(metricas.faturamento)} detalhe={valoresOcultos ? 'Valores ocultos' : `${balanco.mesAnterior?.variacaoFaturamento ?? 0}% vs. mês anterior`} tom="azul" para="/relatorios" />
+        <Indicador icone="carrinho" rotulo="Vendas" valor={metricas.numeroVendas} detalhe="Transações" para="/vendas" />
+        <Indicador icone="etiqueta" rotulo="Ticket médio" valor={valorFinanceiro(metricas.ticket)} detalhe="Por venda" para="/vendas" />
+        <Indicador icone="grafico" rotulo="Margem bruta" valor={`${metricas.margem.toFixed(1)}%`} detalhe="Antes dos gastos" tom="verde" para="/relatorios" />
+        <Indicador icone="caixa" rotulo="Produtos" valor={resumo.totalProdutos} detalhe={`${resumo.unidadesEmEstoque} itens em estoque`} para="/produtos" />
+        <Indicador icone="subiu" rotulo="Lucro potencial" valor={valorFinanceiro(resumo.lucroPotencial)} detalhe="Se vender o estoque" tom="verde" para="/produtos" />
       </section>
 
       {relatorio.eficiencia && (

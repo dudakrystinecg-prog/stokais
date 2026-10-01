@@ -100,7 +100,7 @@ export default function Layout() {
   }, [maisAberto]);
 
   return (
-    <div className="app">
+    <div className={`app ${local.pathname === '/painel' ? 'pagina-inicio' : ''}`}>
       {/* Barra de cima - aparece somente no celular */}
       <header className="barra-topo">
         <div className="marca-nome">
