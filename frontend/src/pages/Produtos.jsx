@@ -14,7 +14,6 @@ import CompartilharCatalogo from '../components/CompartilharCatalogo.jsx';
 import CardProduto from '../components/CardProduto.jsx';
 import LeitorCodigoBarras, { suportaLeitorCodigo } from '../components/LeitorCodigoBarras.jsx';
 import ImportarProdutos from '../components/ImportarProdutos.jsx';
-import { serializarCsv, baixarCsv, dinheiroCsv } from '../utils/gerarCsv.js';
 import { alternar, selecionarTodos, limpar, removerConcluidos, todosSelecionados, manterVisiveis } from '../utils/selecaoLote.js';
 import { temRecursoDoPlano } from '../utils/planos.js';
 import { otimizarImagemParaUpload } from '../utils/otimizarImagem.js';
@@ -61,6 +60,13 @@ export default function Produtos() {
   const [otimizandoFotos, setOtimizandoFotos] = useState(false);
   const [leitorAberto, setLeitorAberto] = useState(false);
   const [importAberto, setImportAberto] = useState(false);
+  const [reposicaoAberta, setReposicaoAberta] = useState(false);
+  const [produtosReposicao, setProdutosReposicao] = useState([]);
+  const [produtoReposicaoId, setProdutoReposicaoId] = useState('');
+  const [reposicao, setReposicao] = useState({ quantidade: '', custoUnitario: '', motivo: 'Reposição de estoque', varianteId: '' });
+  const [carregandoReposicao, setCarregandoReposicao] = useState(false);
+  const [salvandoReposicao, setSalvandoReposicao] = useState(false);
+  const [erroReposicao, setErroReposicao] = useState('');
   const [selecao, setSelecao] = useState(() => new Set());
   const [acaoLote, setAcaoLote] = useState(null); // 'categoria' | 'estoqueMinimo' | 'visivel' | 'arquivar'
   const [valorLote, setValorLote] = useState('');
@@ -238,23 +244,54 @@ export default function Produtos() {
   };
 
   const filtrados = produtos.filter((p) => contem(`${p.nome} ${p.sku || ''} ${p.codigoBarras || ''} ${p.marca || ''} ${p.categoria || ''} ${(p.variantes || []).map((v) => `${v.nome} ${v.sku || ''} ${v.codigoBarras || ''}`).join(' ')}`, busca));
+  const produtoReposicao = produtosReposicao.find((produto) => produto._id === produtoReposicaoId);
 
-  const exportarCsv = () => {
-    const colunas = [
-      { titulo: 'Nome', valor: (p) => p.nome },
-      { titulo: 'Categoria', valor: (p) => p.categoria || '' },
-      { titulo: 'SKU', valor: (p) => p.sku || '' },
-      { titulo: 'Código de barras', valor: (p) => p.codigoBarras || '' },
-      { titulo: 'Marca', valor: (p) => p.marca || '' },
-      { titulo: 'Unidade', valor: (p) => p.unidade || 'un' },
-      { titulo: 'Localização', valor: (p) => p.localizacao || '' },
-      { titulo: 'Custo', valor: (p) => dinheiroCsv(p.precoCusto) },
-      { titulo: 'Preço', valor: (p) => dinheiroCsv(p.precoVenda) },
-      { titulo: 'Estoque', valor: (p) => p.quantidadeEstoque },
-      { titulo: 'Estoque mínimo', valor: (p) => p.estoqueMinimo ?? 5 },
-      { titulo: 'Visível no catálogo', valor: (p) => (p.visivelNoCatalogo !== false ? 'Sim' : 'Não') },
-    ];
-    baixarCsv('produtos-stokais', serializarCsv(filtrados, colunas));
+  const selecionarProdutoReposicao = (id, lista = produtosReposicao) => {
+    const produto = lista.find((item) => item._id === id);
+    setProdutoReposicaoId(id);
+    setReposicao((atual) => ({ ...atual, varianteId: produto?.variantes?.[0]?._id || '' }));
+  };
+
+  const abrirReposicao = async () => {
+    setReposicaoAberta(true);
+    setCarregandoReposicao(true);
+    setErroReposicao('');
+    setReposicao({ quantidade: '', custoUnitario: '', motivo: 'Reposição de estoque', varianteId: '' });
+    try {
+      const { data } = await api.get('/produtos');
+      const lista = (data.produtos || []).filter((produto) => !produto.arquivado);
+      setProdutosReposicao(lista);
+      selecionarProdutoReposicao(lista[0]?._id || '', lista);
+    } catch (e) {
+      setErroReposicao(lerErro(e));
+    } finally {
+      setCarregandoReposicao(false);
+    }
+  };
+
+  const registrarReposicao = async (e) => {
+    e.preventDefault();
+    const quantidade = Number(reposicao.quantidade);
+    if (!produtoReposicaoId) return setErroReposicao('Escolha o produto que será reposto.');
+    if (!Number.isSafeInteger(quantidade) || quantidade < 1) return setErroReposicao('Informe uma quantidade válida.');
+    setSalvandoReposicao(true);
+    setErroReposicao('');
+    try {
+      const { data } = await api.post(`/produtos/${produtoReposicaoId}/movimentar`, {
+        tipo: 'entrada',
+        quantidade,
+        custoUnitario: reposicao.custoUnitario,
+        motivo: reposicao.motivo || 'Reposição de estoque',
+        varianteId: reposicao.varianteId || undefined,
+      });
+      setReposicaoAberta(false);
+      avisar(data.mensagem);
+      await carregar();
+    } catch (e2) {
+      setErroReposicao(lerErro(e2));
+    } finally {
+      setSalvandoReposicao(false);
+    }
   };
 
   /* ---------- Seleção e edição em massa ---------- */
@@ -339,11 +376,9 @@ export default function Produtos() {
           {podeImportar && <button className="btn btn-secundario" onClick={() => setImportAberto(true)} aria-label="Importar produtos de um arquivo CSV">
             <Icone nome="subir_arquivo" /> Importar
           </button>}
-          {podeImportar && produtos.length > 0 && (
-            <button className="btn btn-secundario" onClick={exportarCsv} aria-label="Exportar produtos em CSV">
-              <Icone nome="baixar" /> Exportar
-            </button>
-          )}
+          <button className="btn btn-secundario" onClick={abrirReposicao} aria-label="Repor estoque">
+            <Icone nome="caixa" /> Repor
+          </button>
         </div>
       </div>
 
@@ -581,6 +616,43 @@ export default function Produtos() {
         produtosExistentes={produtos}
         aoConcluir={carregar}
       />
+
+      <Modal aberto={reposicaoAberta} titulo="Repor estoque" aoFechar={() => !salvandoReposicao && setReposicaoAberta(false)}>
+        {carregandoReposicao ? <Carregando texto="Buscando seus produtos..." /> : (
+          <form onSubmit={registrarReposicao}>
+            {erroReposicao && <Aviso tipo="erro">{erroReposicao}</Aviso>}
+            {produtosReposicao.length === 0 ? (
+              <div className="vazio"><span><Icone nome="caixa" /></span><h3>Nenhum produto disponível</h3><p>Cadastre um produto antes de registrar uma reposição.</p></div>
+            ) : (
+              <>
+                <div className="campo">
+                  <label>Produto</label>
+                  <select value={produtoReposicaoId} onChange={(e) => selecionarProdutoReposicao(e.target.value)} autoFocus>
+                    {produtosReposicao.map((produto) => <option key={produto._id} value={produto._id}>{produto.nome} · {produto.quantidadeEstoque} em estoque</option>)}
+                  </select>
+                </div>
+                {produtoReposicao?.variantes?.length > 0 && (
+                  <div className="campo">
+                    <label>Cor, tamanho ou modelo</label>
+                    <select value={reposicao.varianteId} onChange={(e) => setReposicao((atual) => ({ ...atual, varianteId: e.target.value }))} required>
+                      {produtoReposicao.variantes.map((variante) => <option key={variante._id} value={variante._id}>{variante.nome} · {variante.quantidadeEstoque} em estoque</option>)}
+                    </select>
+                  </div>
+                )}
+                <div className="linha-campos">
+                  <div className="campo"><label>Quantidade recebida</label><input type="number" min="1" step="1" required value={reposicao.quantidade} onChange={(e) => setReposicao((atual) => ({ ...atual, quantidade: e.target.value }))} placeholder="Ex: 10" /></div>
+                  <div className="campo"><label>Novo custo unitário (opcional)</label><input inputMode="decimal" value={reposicao.custoUnitario} onChange={(e) => setReposicao((atual) => ({ ...atual, custoUnitario: e.target.value }))} placeholder="Mantém o custo atual" /></div>
+                </div>
+                <div className="campo"><label>Motivo</label><input value={reposicao.motivo} onChange={(e) => setReposicao((atual) => ({ ...atual, motivo: e.target.value }))} maxLength="160" /></div>
+              </>
+            )}
+            <div className="acoes-formulario">
+              <button type="button" className="btn btn-secundario" onClick={() => setReposicaoAberta(false)} disabled={salvandoReposicao}>Cancelar</button>
+              {produtosReposicao.length > 0 && <button className="btn btn-primario" disabled={salvandoReposicao}>{salvandoReposicao ? 'Registrando...' : 'Confirmar entrada'}</button>}
+            </div>
+          </form>
+        )}
+      </Modal>
 
       {/* Ação em massa */}
       <Modal
