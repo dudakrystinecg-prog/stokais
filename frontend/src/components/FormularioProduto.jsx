@@ -232,12 +232,12 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
           <input
             type="number"
             min="0"
+            step="1"
             value={form.quantidadeEstoque}
             onChange={mudar('quantidadeEstoque')}
             placeholder="0"
-            disabled={Boolean(produto)}
           />
-          {produto && <p className="dica">Use “Movimentar estoque” na ficha do produto.</p>}
+          {produto && <p className="dica">Ao salvar, a diferença será registrada no histórico como ajuste de estoque.</p>}
         </div>}
         <div className="campo">
           <label>Unidade</label>

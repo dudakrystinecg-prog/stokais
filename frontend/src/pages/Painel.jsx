@@ -106,7 +106,10 @@ export default function Painel() {
           <h1>Olá, {usuario?.nome?.split(' ')[0]}</h1>
           <p>O que vamos movimentar hoje?</p>
         </div>
-        <Link to="/vendas?nova=1" className="btn btn-primario inicio-nova-venda"><Icone nome="mais" /> Nova venda</Link>
+        <div className="inicio-cabecalho-acoes">
+          <Link to="/produtos?novo=1" className="btn btn-secundario inicio-novo-produto"><Icone nome="caixa" /> Novo produto</Link>
+          <Link to="/vendas?nova=1" className="btn btn-primario inicio-nova-venda"><Icone nome="mais" /> Nova venda</Link>
+        </div>
       </header>
 
       {!inicioConcluido && (

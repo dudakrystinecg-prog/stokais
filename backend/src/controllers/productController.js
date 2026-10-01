@@ -422,7 +422,9 @@ export const atualizarProduto = async (req, res, next) => {
     if (b.categoria !== undefined) produto.categoria = await garantirCategoria(req.user._id, b.categoria);
     if (b.precoCusto !== undefined) produto.precoCusto = paraNumero(b.precoCusto, produto.precoCusto);
     if (b.precoVenda !== undefined) produto.precoVenda = paraNumero(b.precoVenda, produto.precoVenda);
-    if (b.quantidadeEstoque !== undefined && !produto.variantes.length) produto.quantidadeEstoque = paraNumero(b.quantidadeEstoque, produto.quantidadeEstoque);
+    if (b.quantidadeEstoque !== undefined && !produto.variantes.length) {
+      produto.quantidadeEstoque = inteiroNaoNegativo(b.quantidadeEstoque, 'Estoque');
+    }
     if (b.estoqueMinimo !== undefined) produto.estoqueMinimo = paraNumero(b.estoqueMinimo, produto.estoqueMinimo);
     if (b.sku !== undefined) produto.sku = await validarCodigoUnico(req.user._id, 'sku', b.sku, produto._id);
     if (b.codigoBarras !== undefined) produto.codigoBarras = await validarCodigoUnico(req.user._id, 'codigoBarras', b.codigoBarras, produto._id);
