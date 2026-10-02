@@ -255,6 +255,23 @@ export default function Painel() {
         </nav>
       </section>
 
+      <section className="inicio-comunidade">
+        <div className="inicio-comunidade-icone"><Icone nome="grupos" /></div>
+        <div className="inicio-comunidade-texto">
+          <small>Comunidade Stokais</small>
+          <h2>Faça parte da nossa comunidade</h2>
+          <p>Troque experiências, receba novidades e aprenda com outras pessoas que também vivem de vendas.</p>
+        </div>
+        <a
+          className="btn inicio-comunidade-botao"
+          href="https://chat.whatsapp.com/Laeys7gomSo5LVxJelY1pc"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <Icone nome="mensagem" /> Entrar no grupo
+        </a>
+      </section>
+
       <Link to="/vendas?nova=1" className="inicio-fab" aria-label="Nova venda"><Icone nome="mais" /></Link>
     </>
   );
