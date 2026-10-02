@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, lerErro } from '../api/client.js';
 import Aviso from '../components/Aviso.jsx';
@@ -19,6 +19,7 @@ export default function Entrar() {
     codigoIndicacao: params.get('indicacao') || '',
     // Um link com ?convite=CODIGO já chega com o código preenchido.
     codigoConvite: params.get('convite') || '',
+    aceiteLegal: false,
   });
   // 'aberto' | 'convite' | 'fechado' — quem decide é o servidor (variável CADASTRO_ABERTO).
   const [situacaoCadastro, setSituacaoCadastro] = useState(null);
@@ -194,11 +195,20 @@ export default function Entrar() {
                     />
                   </div>
                 )}
+                <label className="aceite-legal">
+                  <input
+                    type="checkbox"
+                    checked={form.aceiteLegal}
+                    onChange={(e) => setForm((atual) => ({ ...atual, aceiteLegal: e.target.checked }))}
+                    required
+                  />
+                  <span>Tenho 18 anos ou mais e li e aceito os <Link to="/termos" target="_blank" rel="noreferrer">Termos de Uso</Link> e a <Link to="/privacidade" target="_blank" rel="noreferrer">Política de Privacidade</Link>.</span>
+                </label>
               </>
             )}
             </>}
 
-            <button type="submit" className="btn btn-primario btn-bloco" disabled={enviando || cadastroFechado}>
+            <button type="submit" className="btn btn-primario btn-bloco" disabled={enviando || cadastroFechado || (modoCadastro && !form.aceiteLegal)}>
               {enviando ? 'Aguarde...' : desafio2FA ? 'Verificar e entrar' : modoCadastro ? 'Criar conta' : 'Entrar'}
             </button>
             {desafio2FA && (

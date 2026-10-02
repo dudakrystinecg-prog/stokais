@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { api, dinheiro, urlImagem, lerErro } from '../api/client.js';
 import { gerarCatalogoPdf } from '../utils/gerarPdf.js';
 import { temaDoCatalogo } from '../utils/cores.js';
@@ -341,7 +341,8 @@ export default function CatalogoPublico() {
       </main>
 
       <footer className="catalogo-rodape">
-        <p>Catálogo de {loja.nome}</p>
+        <p>Catálogo de responsabilidade de {loja.nome}. Pedidos, pagamentos e entregas são combinados diretamente com a loja.</p>
+        <Link to="/privacidade">Privacidade</Link>
         <a href="https://stokais.com.br" target="_blank" rel="noreferrer">
           <MarcaStokais /> Feito com Stokais
         </a>

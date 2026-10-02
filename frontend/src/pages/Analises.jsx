@@ -172,6 +172,8 @@ export default function Analises() {
         </div>
       </header>
 
+      <p className="dica" style={{ marginBottom: 16 }}>Os valores são estimativas calculadas a partir dos dados cadastrados e não substituem a orientação de um contador.</p>
+
       {usuario?.plano?.tipo === 'teste' && diasRestantes !== null && diasRestantes <= 7 && (
         <Aviso tipo="alerta">
           <Icone nome="alerta" />

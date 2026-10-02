@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, lerErro } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { mesAtual, inicioDoMes, fimDoMes } from '../utils/datas.js';
@@ -252,6 +253,10 @@ export default function Planos() {
           );
         })}
       </div>
+
+      <p className="texto-suave" style={{ textAlign: 'center', marginTop: 18, fontSize: 'var(--texto-sm)' }}>
+        Pagamento único, sem renovação automática. Ao continuar, aplicam-se os <Link to="/termos">Termos de Uso</Link> e a <Link to="/planos-e-reembolso">Política de Planos e Reembolso</Link>.
+      </p>
 
       <Modal titulo={planoEscolhido ? `Assinar ${planoEscolhido.nome}` : 'Assinar plano'} aberto={Boolean(planoEscolhido)} aoFechar={() => !pagando && setPlanoEscolhido(null)}>
         {planoEscolhido && <div className="modal-formulario">

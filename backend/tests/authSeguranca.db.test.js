@@ -51,9 +51,27 @@ const chamarCadastro = async (body) => {
     status: (codigo) => ({ json: (dados) => { saida = { _status: codigo, ...dados }; } }),
     json: (dados) => { saida = dados; },
   };
-  await cadastrar({ body }, res, (excecao) => { erro = excecao; });
+  await cadastrar({ body: { aceiteLegal: true, ...body }, ip: '127.0.0.1' }, res, (excecao) => { erro = excecao; });
   return { saida, erro, cookie };
 };
+
+test('cadastro exige aceite legal e registra versoes, data e IP', async () => {
+  const semAceite = await chamarCadastro({
+    nome: 'Sem Aceite', email: 'sem-aceite@exemplo.com', senha: 'senha-segura-123', aceiteLegal: false,
+  });
+  assert.equal(semAceite.saida._status, 400);
+  assert.match(semAceite.saida.erro, /Termos de Uso/);
+
+  const comAceite = await chamarCadastro({
+    nome: 'Com Aceite', email: 'com-aceite@exemplo.com', senha: 'senha-segura-123',
+  });
+  assert.equal(comAceite.saida._status, 201);
+  const salvo = await User.findOne({ email: 'com-aceite@exemplo.com' });
+  assert.equal(salvo.aceiteLegal.termosVersao, '1.0');
+  assert.equal(salvo.aceiteLegal.privacidadeVersao, '1.0');
+  assert.equal(salvo.aceiteLegal.ip, '127.0.0.1');
+  assert.ok(salvo.aceiteLegal.aceitoEm instanceof Date);
+});
 
 test('ADMIN_EMAIL nao transforma cadastro publico em administrador', async () => {
   const resposta = await chamarCadastro({

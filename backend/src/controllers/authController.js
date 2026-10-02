@@ -18,6 +18,7 @@ import { situacaoCadastro, conviteValido } from '../config/cadastro.js';
 import { podeEnviarImagens, temRecurso } from '../config/planos.js';
 import { textoSeguro } from '../utils/normalizacao.js';
 import { urlHttpValida } from '../utils/links.js';
+import { TERMOS_VERSAO, PRIVACIDADE_VERSAO } from '../config/legal.js';
 
 /**
  * CADASTRO (funcionalidade 1)
@@ -25,7 +26,7 @@ import { urlHttpValida } from '../utils/links.js';
  */
 export const cadastrar = async (req, res, next) => {
   try {
-    const { nome, email, senha, nomeLoja, whatsapp, codigoIndicacao, codigoConvite } = req.body;
+    const { nome, email, senha, nomeLoja, whatsapp, codigoIndicacao, codigoConvite, aceiteLegal } = req.body;
 
     // TRAVA DE CADASTRO: conferida antes de qualquer outra coisa (ver config/cadastro.js).
     const situacao = situacaoCadastro();
@@ -48,6 +49,9 @@ export const cadastrar = async (req, res, next) => {
     }
     if (senha.length < 8 || senha.length > 128) {
       return res.status(400).json({ erro: 'A senha precisa ter entre 8 e 128 caracteres.' });
+    }
+    if (aceiteLegal !== true) {
+      return res.status(400).json({ erro: 'Leia e aceite os Termos de Uso e a Política de Privacidade para criar sua conta.' });
     }
 
     const nomeSeguro = textoSeguro(nome, 120);
@@ -94,6 +98,12 @@ export const cadastrar = async (req, res, next) => {
       // Administradores são promovidos somente pelo comando seguro no terminal.
       isAdmin: false,
       plano: { tipo: 'teste', inicioTeste: new Date(), fimTeste, diasConcedidos: diasTeste, numeroUsuario },
+      aceiteLegal: {
+        termosVersao: TERMOS_VERSAO,
+        privacidadeVersao: PRIVACIDADE_VERSAO,
+        aceitoEm: new Date(),
+        ip: String(req.ip || '').slice(0, 100),
+      },
     });
 
     // Recompensa de indicação (Nível 1): marcos de 3 / 5 / 10 indicados.

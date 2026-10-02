@@ -34,6 +34,10 @@ const Perfil = lazy(() => import('./pages/Perfil.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const CatalogoPublico = lazy(() => import('./pages/CatalogoPublico.jsx'));
 const OrcamentoPublico = lazy(() => import('./pages/OrcamentoPublico.jsx'));
+const TermosUso = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.TermosUso })));
+const PoliticaPrivacidade = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.PoliticaPrivacidade })));
+const UsoAceitavel = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.UsoAceitavel })));
+const PlanosReembolso = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.PlanosReembolso })));
 
 /**
  * A porta de entrada do endereço "/".
@@ -64,6 +68,10 @@ export default function App() {
             <Route path="/entrar" element={<Entrar />} />
             <Route path="/catalogo/:slug" element={<CatalogoPublico />} />
             <Route path="/orcamento/:token" element={<OrcamentoPublico />} />
+            <Route path="/termos" element={<TermosUso />} />
+            <Route path="/privacidade" element={<PoliticaPrivacidade />} />
+            <Route path="/uso-aceitavel" element={<UsoAceitavel />} />
+            <Route path="/planos-e-reembolso" element={<PlanosReembolso />} />
 
             {/* --- Privadas --- */}
             <Route

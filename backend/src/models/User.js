@@ -102,6 +102,15 @@ const userSchema = new mongoose.Schema(
       ativadoEm: { type: Date },
     },
 
+    // Prova do aceite dado no cadastro. Contas anteriores continuam validas;
+    // novos aceites usam as versoes definidas em config/legal.js.
+    aceiteLegal: {
+      termosVersao: { type: String, default: '' },
+      privacidadeVersao: { type: String, default: '' },
+      aceitoEm: { type: Date },
+      ip: { type: String, default: '', maxlength: 100 },
+    },
+
     // Preferência do financeiro: considerar lançamentos manuais marcados como
     // "impactaLucro" no resultado (lucro). Padrão desligado para não mudar números.
     incluirLancamentosManuaisNoLucro: { type: Boolean, default: false },

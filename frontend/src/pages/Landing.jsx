@@ -664,6 +664,8 @@ export default function Landing() {
               Planos
             </a>
             <Link to="/entrar">Entrar</Link>
+            <Link to="/termos">Termos</Link>
+            <Link to="/privacidade">Privacidade</Link>
           </nav>
           <small>© {new Date().getFullYear()} Stokais</small>
         </div>

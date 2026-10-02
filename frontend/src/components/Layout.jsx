@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { rotuloMes, mesAtual, diaDoMes } from '../utils/datas.js';
 import Icone from './Icone.jsx';
@@ -57,6 +57,7 @@ const GRUPOS = [
       { para: '/clientes', icone: 'cliente', texto: 'Clientes' },
       { para: '/perfil', icone: 'ajustes', texto: 'Minha loja' },
       { para: '/planos', icone: 'raio', texto: 'Planos' },
+      { para: '/termos', icone: 'documento', texto: 'Termos e privacidade' },
     ],
   },
 ];
@@ -172,6 +173,10 @@ export default function Layout() {
             <Icone nome="sair" />
             Sair da conta
           </button>
+          <div className="links-legais-compactos">
+            <Link to="/termos">Termos</Link>
+            <Link to="/privacidade">Privacidade</Link>
+          </div>
         </div>
       </nav>
 

@@ -171,6 +171,7 @@ export default function Clientes() {
       {/* Cadastro / edição */}
       <Modal aberto={modal} titulo={editando ? 'Editar cliente' : 'Novo cliente'} aoFechar={() => setModal(false)}>
         <form onSubmit={salvar}>
+          <p className="dica" style={{ marginBottom: 14 }}>Cadastre apenas os dados necessários para suas vendas. Você é responsável pelos dados dos seus clientes e pelos pedidos de acesso, correção ou exclusão.</p>
           <div className="campo">
             <label>Nome *</label>
             <input value={form.nome} onChange={mudar('nome')} placeholder="Ex: Ana Paula" required autoFocus />
