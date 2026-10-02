@@ -2,6 +2,7 @@ import express from 'express';
 
 import { protegido, somenteAdmin, assinaturaAtiva, requerRecurso } from '../middleware/auth.js';
 import { uploadProduto, uploadGaleria, uploadFotosProduto, uploadCapaCatalogo } from '../middleware/upload.js';
+import { bloquearEntradasPerigosas } from '../middleware/segurancaEntrada.js';
 
 import * as auth from '../controllers/authController.js';
 import * as produtos from '../controllers/productController.js';
@@ -54,7 +55,7 @@ router.post('/publico/orcamentos/:token/resposta', limiteContadores, servicos.re
    ============================================================ */
 router.get('/auth/eu', protegido, auth.meusDados);
 router.put('/auth/perfil', protegido, auth.atualizarPerfil);
-router.post('/auth/perfil/capa', protegido, uploadCapaCatalogo.single('capa'), auth.atualizarCapaCatalogo);
+router.post('/auth/perfil/capa', protegido, uploadCapaCatalogo.single('capa'), bloquearEntradasPerigosas, auth.atualizarCapaCatalogo);
 router.delete('/auth/perfil/capa', protegido, auth.removerCapaCatalogo);
 router.put('/auth/senha', protegido, limiteTrocaSenha, auth.trocarSenha);
 router.post('/auth/2fa/preparar', protegido, somenteAdmin, limite2FA, auth.preparar2FA);
@@ -65,15 +66,15 @@ router.get('/pagamentos/meus', protegido, pagamentos.meusPagamentos);
 
 // --- Produtos (o upload.single('foto') recebe a imagem enviada) ---
 router.get('/produtos', protegido, assinaturaAtiva, produtos.listarProdutos);
-router.post('/produtos', protegido, assinaturaAtiva, uploadProduto.single('foto'), produtos.criarProduto);
+router.post('/produtos', protegido, assinaturaAtiva, uploadProduto.single('foto'), bloquearEntradasPerigosas, produtos.criarProduto);
 router.post('/produtos/importar/validar', protegido, assinaturaAtiva, requerRecurso('importacao'), produtosLote.validarImportacao);
 router.post('/produtos/importar', protegido, assinaturaAtiva, requerRecurso('importacao'), produtosLote.importarProdutos);
 router.put('/produtos/lote', protegido, assinaturaAtiva, produtosLote.atualizarProdutosEmLote);
 router.get('/produtos/resumo', protegido, assinaturaAtiva, produtos.resumoProdutos);
 router.get('/produtos/:id', protegido, assinaturaAtiva, produtos.buscarProduto);
 router.get('/produtos/:id/detalhes', protegido, assinaturaAtiva, produtos.detalhesProduto);
-router.put('/produtos/:id', protegido, assinaturaAtiva, uploadProduto.single('foto'), produtos.atualizarProduto);
-router.post('/produtos/:id/fotos', protegido, assinaturaAtiva, uploadFotosProduto.array('fotos', 4), produtos.adicionarFotosProduto);
+router.put('/produtos/:id', protegido, assinaturaAtiva, uploadProduto.single('foto'), bloquearEntradasPerigosas, produtos.atualizarProduto);
+router.post('/produtos/:id/fotos', protegido, assinaturaAtiva, uploadFotosProduto.array('fotos', 4), bloquearEntradasPerigosas, produtos.adicionarFotosProduto);
 router.delete('/produtos/:id/fotos/:fotoId', protegido, assinaturaAtiva, produtos.removerFotoProduto);
 router.delete('/produtos/:id', protegido, assinaturaAtiva, produtos.excluirProduto);
 router.put('/produtos/:id/arquivar', protegido, assinaturaAtiva, produtos.arquivarProduto);
@@ -144,7 +145,7 @@ router.get('/catalogos', protegido, assinaturaAtiva, requerRecurso('catalogo'), 
 router.post('/catalogos', protegido, assinaturaAtiva, requerRecurso('catalogo'), catalogos.criarCatalogo);
 router.put('/catalogos/:id', protegido, assinaturaAtiva, requerRecurso('catalogo'), catalogos.atualizarCatalogo);
 router.delete('/catalogos/:id', protegido, assinaturaAtiva, requerRecurso('catalogo'), catalogos.excluirCatalogo);
-router.post('/catalogos/:id/capa', protegido, assinaturaAtiva, requerRecurso('catalogo'), uploadCapaCatalogo.single('capa'), catalogos.atualizarCapa);
+router.post('/catalogos/:id/capa', protegido, assinaturaAtiva, requerRecurso('catalogo'), uploadCapaCatalogo.single('capa'), bloquearEntradasPerigosas, catalogos.atualizarCapa);
 router.delete('/catalogos/:id/capa', protegido, assinaturaAtiva, requerRecurso('catalogo'), catalogos.removerCapa);
 
 // --- Balanço mensal / histórico de vendas ---
@@ -158,7 +159,7 @@ router.delete('/vendas/:id', protegido, assinaturaAtiva, vendas.excluirVenda);
 
 // --- Galeria compartilhada ---
 router.get('/galeria', protegido, galeria.listarGaleria);
-router.post('/galeria', protegido, uploadGaleria.single('imagem'), galeria.criarItemGaleria);
+router.post('/galeria', protegido, uploadGaleria.single('imagem'), bloquearEntradasPerigosas, galeria.criarItemGaleria);
 router.post('/galeria/:id/copiar', protegido, galeria.contarCopia);
 router.delete('/galeria/:id', protegido, galeria.excluirItemGaleria);
 

@@ -16,6 +16,8 @@ import {
 import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
 import { situacaoCadastro, conviteValido } from '../config/cadastro.js';
 import { podeEnviarImagens, temRecurso } from '../config/planos.js';
+import { textoSeguro } from '../utils/normalizacao.js';
+import { urlHttpValida } from '../utils/links.js';
 
 /**
  * CADASTRO (funcionalidade 1)
@@ -41,11 +43,21 @@ export const cadastrar = async (req, res, next) => {
       || !nome.trim() || !email.trim() || !senha) {
       return res.status(400).json({ erro: 'Preencha nome, e-mail e senha.' });
     }
+    if ([nomeLoja, whatsapp, codigoIndicacao, codigoConvite].some((valor) => valor !== undefined && typeof valor !== 'string')) {
+      return res.status(400).json({ erro: 'Os dados do cadastro estão em formato inválido.' });
+    }
     if (senha.length < 8 || senha.length > 128) {
       return res.status(400).json({ erro: 'A senha precisa ter entre 8 e 128 caracteres.' });
     }
 
-    const emailNormalizado = email.trim().toLowerCase();
+    const nomeSeguro = textoSeguro(nome, 120);
+    const nomeLojaSeguro = textoSeguro(nomeLoja || nome, 120);
+    const whatsappSeguro = textoSeguro(whatsapp, 30);
+    const emailNormalizado = email.trim().toLowerCase().slice(0, 254);
+    if (!nomeSeguro || !nomeLojaSeguro) return res.status(400).json({ erro: 'Informe um nome válido.' });
+    if (!/^\S+@\S+\.\S+$/.test(emailNormalizado)) {
+      return res.status(400).json({ erro: 'Informe um e-mail válido.' });
+    }
 
     const jaExiste = await User.findOne({ email: emailNormalizado });
     if (jaExiste) {
@@ -67,18 +79,18 @@ export const cadastrar = async (req, res, next) => {
     }
 
     // Monta um endereço único para o catálogo público.
-    const base = criarSlug(nomeLoja || nome) || 'loja';
+    const base = criarSlug(nomeLojaSeguro || nomeSeguro) || 'loja';
     let slug = base;
     while (await User.findOne({ slug })) slug = `${base}-${gerarCodigo().slice(0, 4)}`;
 
     const usuario = await User.create({
-      nome: nome.trim(),
+      nome: nomeSeguro,
       email: emailNormalizado,
       senha,
       slug,
       codigoIndicacao: gerarCodigo(),
       indicadoPor: quemIndicou?._id || null,
-      loja: { nome: nomeLoja || nome, whatsapp: whatsapp || '' },
+      loja: { nome: nomeLojaSeguro, whatsapp: whatsappSeguro },
       // Administradores são promovidos somente pelo comando seguro no terminal.
       isAdmin: false,
       plano: { tipo: 'teste', inicioTeste: new Date(), fimTeste, diasConcedidos: diasTeste, numeroUsuario },
@@ -265,7 +277,14 @@ export const atualizarPerfil = async (req, res, next) => {
     const { nome, loja, catalogoAtivo } = req.body;
     const usuario = req.user;
 
-    if (nome) usuario.nome = nome;
+    if (nome !== undefined) {
+      const nomeSeguro = textoSeguro(nome, 100);
+      if (!nomeSeguro) return res.status(400).json({ erro: 'Informe um nome válido.' });
+      usuario.nome = nomeSeguro;
+    }
+    if (catalogoAtivo !== undefined && typeof catalogoAtivo !== 'boolean') {
+      return res.status(400).json({ erro: 'Status do catálogo inválido.' });
+    }
     if (typeof catalogoAtivo === 'boolean') usuario.catalogoAtivo = catalogoAtivo;
 
     // Preferências (Bloco A, item 5): meta de lucro e dias para "produto parado".
@@ -278,7 +297,10 @@ export const atualizarPerfil = async (req, res, next) => {
       if (Number.isFinite(dias)) usuario.diasProdutoParado = Math.min(365, Math.max(1, dias));
     }
 
-    if (loja && typeof loja === 'object') {
+    if (loja !== undefined && (!loja || typeof loja !== 'object' || Array.isArray(loja))) {
+      return res.status(400).json({ erro: 'Dados da loja em formato inválido.' });
+    }
+    if (loja) {
       // A cor vai parar no estilo da página pública: so aceita #RRGGBB, nada mais.
       if (loja.corTema !== undefined) {
         let cor = String(loja.corTema).trim();
@@ -295,9 +317,16 @@ export const atualizarPerfil = async (req, res, next) => {
         return res.status(400).json({ erro: 'Estilo de capa inválido.' });
       }
       const permitidos = ['nome', 'whatsapp', 'telefone', 'instagram', 'descricao', 'mensagemDestaque', 'estiloCapa', 'corTema', 'logoUrl'];
+      const limites = { nome: 120, whatsapp: 30, telefone: 30, instagram: 80, descricao: 1000, mensagemDestaque: 120, estiloCapa: 30, corTema: 7, logoUrl: 2048 };
+      if (permitidos.some((campo) => loja[campo] !== undefined && typeof loja[campo] !== 'string')) {
+        return res.status(400).json({ erro: 'Os textos da loja estão em formato inválido.' });
+      }
       permitidos.forEach((campo) => {
-        if (loja[campo] !== undefined) usuario.loja[campo] = loja[campo];
+        if (loja[campo] !== undefined) usuario.loja[campo] = textoSeguro(loja[campo], limites[campo]);
       });
+      if (usuario.loja.logoUrl && !urlHttpValida(usuario.loja.logoUrl)) {
+        return res.status(400).json({ erro: 'O endereço do logo precisa começar com https:// ou http://.' });
+      }
     }
 
     await usuario.save();

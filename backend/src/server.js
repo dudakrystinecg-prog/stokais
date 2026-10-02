@@ -12,6 +12,7 @@ import { descricaoDoArmazenamento } from './utils/armazenamento.js';
 import { situacaoCadastro } from './config/cadastro.js';
 import rotas from './routes/index.js';
 import { tratarErros, naoEncontrado } from './middleware/errorHandler.js';
+import { bloquearEntradasPerigosas } from './middleware/segurancaEntrada.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -39,6 +40,9 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 const app = express();
+// Filtros do Stokais usam somente chave=valor. Isso impede que textos como
+// ?senha[$ne]=x sejam convertidos em objetos antes de chegar a validacao.
+app.set('query parser', 'simple');
 
 /* --- IP verdadeiro da pessoa ---
    No Render a requisição passa por 3 intermediários antes de chegar no app (medido em
@@ -90,24 +94,10 @@ app.use((req, res, next) => {
 /* --- Liberacoes basicas --- */
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }));
 app.use(express.json({ limit: '5mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: false, limit: '100kb', parameterLimit: 100 }));
+app.use(bloquearEntradasPerigosas);
 
-/* --- Nenhum dado enviado pode ter campos que começam com "$" ---
-   No MongoDB, "$" indica um comando (ex.: {"$ne": ""} quer dizer "qualquer valor").
-   O app nunca envia isso; quem envia está tentando enganar uma busca. */
-const temComando = (valor, fundo = 0) =>
-  Boolean(valor) &&
-  typeof valor === 'object' &&
-  fundo < 20 &&
-  Object.keys(valor).some((chave) => chave.startsWith('$') || temComando(valor[chave], fundo + 1));
-
-app.use((req, res, next) => {
-  if (temComando(req.body) || temComando(req.query)) {
-    return res.status(400).json({ erro: 'Dados inválidos.' });
-  }
-  next();
-});
-
+/* --- Entradas perigosas sao recusadas antes de chegar aos controllers. --- */
 /* --- Fotos guardadas na pasta local (modo desenvolvimento, sem ImageKit) --- */
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 

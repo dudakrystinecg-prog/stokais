@@ -18,7 +18,7 @@ const montarDados = (body, { parcial = false } = {}) => {
       if (parcial) return;
       throw erro400(`Informe ${rotulo}.`);
     }
-    const valor = campo === 'conteudo' ? String(body[campo] ?? '').trim() : textoSeguro(body[campo], limite);
+    const valor = campo === 'conteudo' ? textoSeguro(body[campo], 50000) : textoSeguro(body[campo], limite);
     if (!valor) throw erro400(`Informe ${rotulo}.`);
     dados[campo] = valor;
   };

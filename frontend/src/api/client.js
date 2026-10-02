@@ -46,8 +46,15 @@ export const lerErro = (erro) =>
 /** Monta o endereço completo de uma foto guardada no servidor. */
 export const urlImagem = (caminho) => {
   if (!caminho) return '';
-  if (caminho.startsWith('http')) return caminho;
-  return `${API_URL}${caminho}`;
+  const texto = String(caminho).trim();
+  // Uma unica barra e caminho interno; "//site-malicioso" seria URL externa.
+  if (/^\/(?!\/)/.test(texto)) return `${API_URL}${texto}`;
+  try {
+    const url = new URL(texto);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
 };
 
 /** Formata número como dinheiro brasileiro: 19.9 -> "R$ 19,90" */
