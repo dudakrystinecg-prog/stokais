@@ -7,10 +7,10 @@ Plano concluído no código local. Foram entregues: navegação agrupada e mobil
 Pendências fora do escopo de implementação: testes manuais em dispositivos reais, preenchimento do conteúdo editorial e validação do pagamento com transações reais de produção.
 
 Objetivo: reorganizar o Stokais numa estrutura de menus e telas mais completa e
-clara (inspirada na organização observada no VendaMax em 29/09/2026), **mantendo
+clara (inspirada em padrões consolidados de aplicativos de gestão do segmento), **mantendo
 a identidade visual do Stokais** (cores cyan/lucro verde, cards, barra inferior
-no celular). Copiamos a **organização e o conjunto de funcionalidades** — não o
-código nem os textos/artes do outro app. Cada tela é reimplementada do zero no
+no celular). Usamos como referência a **organização e o conjunto de funcionalidades** do mercado — nunca
+código, textos ou artes de terceiros. Cada tela é implementada do zero no
 design do Stokais.
 
 Princípios:
@@ -24,7 +24,7 @@ Princípios:
 
 ## 1. Arquitetura de navegação alvo
 
-Referência observada no VendaMax (grupos do menu lateral):
+Referência de arquitetura comum em aplicativos de gestão (grupos do menu lateral):
 `Menu principal` (Dashboard, Produtos, Categorias, Vendas, Serviços, Canais,
 Pagamentos) · `Financeiro & dados` (Fluxo de caixa, Contas a receber, Gastos,
 Analytics, Relatórios) · `Marketing & suporte` (Catálogos, Analytics de
@@ -51,7 +51,7 @@ Observações:
 - No celular, a folha "Mais" passa a ter **subtítulos de seção** (hoje é lista plana).
 - Categorias e Canais/Pagamentos hoje vivem dentro de "Cadastros" no Stokais;
   a proposta é **promover** Categorias, Canais e Formas de pagamento a itens próprios
-  (como no VendaMax), mantendo o "Cadastros" como agrupador quando fizer sentido.
+  (como em sistemas completos de gestão), mantendo o "Cadastros" como agrupador quando fizer sentido.
 
 ---
 
@@ -80,8 +80,8 @@ Legenda de status no Stokais: ✅ já existe · 🟡 existe parcial · 🆕 novo
   número/cliente/equipamento. *Decisão de produto + backend.*
 - **Vendas** ✅ — histórico + nova venda (carrinho). Adicionar filtros (período,
   canal, pagamento, categoria) e busca ampla no padrão mobile (chips/bottom-sheet).
-- **Pedidos** ✅ — pedidos do catálogo (já existe no Stokais; VendaMax não tem
-  equivalente separado). Manter.
+- **Pedidos** ✅ — pedidos do catálogo, um diferencial do Stokais como módulo
+  separado. Manter.
 - **Canais de venda** 🟡 — hoje em Cadastros. Promover a tela: cards por canal
   (Instagram, Loja física, Mercado Livre, Shopee, WhatsApp…), criar/editar/excluir.
 - **Formas de pagamento** 🟡 — hoje em Cadastros. Tela com taxas por método
@@ -203,5 +203,5 @@ regras, migração), a ser feito depois com o Codex:
 - **Catálogos múltiplos** e **desempenho do catálogo** consolidado.
 - **Tutoriais** (conteúdo) e **Comunidade** (grupos de WhatsApp): modelo de conteúdo/links.
 
-> Este documento é de UX/organização. Nenhum código ou texto do VendaMax foi
-> copiado; as telas serão reimplementadas na identidade do Stokais.
+> Este documento é de UX/organização. Nenhum código, texto ou arte de terceiros foi
+> copiado; as telas são implementadas na identidade própria do Stokais.

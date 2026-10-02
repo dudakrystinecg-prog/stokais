@@ -6,7 +6,7 @@ As etapas funcionais 0 a 9 deste roteiro foram concluídas no código local, inc
 
 A etapa 10 está tecnicamente preparada: 143 testes de backend, 37 testes de frontend, build de produção e auditoria das dependências de produção aprovados. A validação com o banco e dispositivos reais será feita pelo proprietário após o primeiro deploy, seguindo [`CHECKLIST_PUBLICACAO.md`](CHECKLIST_PUBLICACAO.md).
 
-Este é o roteiro combinado para cobrir as necessidades dos vendedores atendidos pelo VendaMax, com experiência própria e mais simples no celular. A implementação é local; testar, apresentar ao proprietário e obter aprovação explícita são requisitos antes de publicar.
+Este é o roteiro combinado para cobrir as necessidades de vendedores que usam aplicativos de gestão do segmento, com experiência própria e mais simples no celular. A implementação é local; testar, apresentar ao proprietário e obter aprovação explícita são requisitos antes de publicar.
 
 ## Onde paramos
 

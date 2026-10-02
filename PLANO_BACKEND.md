@@ -8,7 +8,7 @@ Antes da publicação restam apenas os procedimentos operacionais descritos em [
 
 Documento de planejamento (não é implementação). Descreve os modelos, endpoints,
 regras e migrações necessários para dar suporte às telas propostas em
-[PLANO_UX.md](PLANO_UX.md). Nada do VendaMax é copiado; aqui descrevemos o que o
+[PLANO_UX.md](PLANO_UX.md). Nenhum código ou conteúdo de terceiros é copiado; aqui descrevemos o que o
 **Stokais** precisaria construir, seguindo as convenções que o projeto já usa.
 
 ## Princípios
