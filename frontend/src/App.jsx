@@ -43,7 +43,7 @@ const OrcamentoPublico = lazy(() => import('./pages/OrcamentoPublico.jsx'));
 function Inicio() {
   const { usuario, carregando } = useAuth();
 
-  // Sem crachá guardado, o AuthContext responde na hora — o visitante não espera.
+  // O AuthContext confere o cookie seguro antes de decidir entre o painel e a apresentação.
   if (carregando) return <Carregando texto="Carregando..." />;
   return usuario ? <Navigate to="/painel" replace /> : <Landing />;
 }

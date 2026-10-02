@@ -91,6 +91,9 @@ const userSchema = new mongoose.Schema(
 
     isAdmin: { type: Boolean, default: false },
 
+    // Incrementado ao trocar a senha para invalidar todos os tokens anteriores.
+    versaoSessao: { type: Number, default: 0, min: 0, select: false },
+
     // Preferência do financeiro: considerar lançamentos manuais marcados como
     // "impactaLucro" no resultado (lucro). Padrão desligado para não mudar números.
     incluirLancamentosManuaisNoLucro: { type: Boolean, default: false },

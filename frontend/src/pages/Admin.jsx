@@ -26,6 +26,10 @@ const STATUS_PARCEIRO = {
   ativo: { rotulo: 'Ativo', estilo: 'etiqueta-lucro' },
   recusado: { rotulo: 'Recusado', estilo: 'etiqueta-negativo' },
 };
+const ACAO_AUDITORIA = {
+  plano_alterado: 'Plano alterado',
+  parceiro_alterado: 'Parceiro alterado',
+};
 const nomeDoNivel = (nivel) => PLANOS.find((p) => p.id === nivel)?.nome || 'Essencial';
 const dataParaCampo = (valor) => {
   if (!valor) return '';
@@ -41,6 +45,7 @@ export default function Admin() {
   const [usuarios, setUsuarios] = useState([]);
   const [parceiros, setParceiros] = useState([]);
   const [pagamentos, setPagamentos] = useState([]);
+  const [auditoria, setAuditoria] = useState([]);
   const [resumo, setResumo] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -53,12 +58,13 @@ export default function Admin() {
   const [salvandoPlano, setSalvandoPlano] = useState(false);
 
   const carregar = () => {
-    Promise.all([api.get('/admin/usuarios'), api.get('/admin/resumo'), api.get('/admin/parceiros'), api.get('/admin/pagamentos')])
-      .then(([u, r, p, pagamentosResposta]) => {
+    Promise.all([api.get('/admin/usuarios'), api.get('/admin/resumo'), api.get('/admin/parceiros'), api.get('/admin/pagamentos'), api.get('/admin/auditoria')])
+      .then(([u, r, p, pagamentosResposta, auditoriaResposta]) => {
         setUsuarios(u.data.usuarios);
         setResumo(r.data);
         setParceiros(p.data.parceiros);
         setPagamentos(pagamentosResposta.data.pagamentos || []);
+        setAuditoria(auditoriaResposta.data.registros || []);
       })
       .catch((e) => setErro(lerErro(e)))
       .finally(() => setCarregando(false));
@@ -296,6 +302,22 @@ export default function Admin() {
       <section className="cartao" style={{ marginTop: 14 }}>
         <h2 className="titulo-secao">Últimos pagamentos</h2>
         {pagamentos.length === 0 ? <p className="texto-suave">Nenhum pagamento registrado ainda.</p> : <div className="tabela-rolavel"><table className="tabela"><thead><tr><th>Usuária</th><th>Plano</th><th>Valor</th><th>Status</th><th>Data</th><th>Acesso até</th></tr></thead><tbody>{pagamentos.map((p) => <tr key={p.id}><td>{p.usuario?.nome || 'Usuária removida'}<br /><small className="texto-suave">{p.usuario?.email || ''}</small></td><td>{nomeDoNivel(p.plano)}</td><td>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(p.valor)}</td><td><span className={`etiqueta ${p.status === 'aprovado' ? 'etiqueta-lucro' : p.status === 'recusado' || p.status === 'cancelado' ? 'etiqueta-negativo' : 'etiqueta-primaria'}`}>{p.status}</span></td><td>{new Date(p.criadoEm).toLocaleDateString('pt-BR')}</td><td>{p.acessoAte ? new Date(p.acessoAte).toLocaleDateString('pt-BR') : '—'}</td></tr>)}</tbody></table></div>}
+      </section>
+
+      <section className="cartao" style={{ marginTop: 14 }}>
+        <h2 className="titulo-secao">Histórico de segurança</h2>
+        <p className="texto-suave">Alterações sensíveis realizadas no painel administrativo.</p>
+        {auditoria.length === 0 ? <p className="texto-suave">Nenhuma alteração registrada ainda.</p> : (
+          <div className="tabela-rolavel"><table className="tabela"><thead><tr><th>Ação</th><th>Usuária</th><th>Administrador</th><th>Data</th><th>IP</th></tr></thead><tbody>
+            {auditoria.map((item) => <tr key={item.id}>
+              <td>{ACAO_AUDITORIA[item.acao] || item.acao}</td>
+              <td>{item.alvo?.nome || 'Usuária removida'}<br /><small className="texto-suave">{item.alvo?.email || ''}</small></td>
+              <td>{item.admin?.nome || 'Administrador removido'}<br /><small className="texto-suave">{item.admin?.email || ''}</small></td>
+              <td>{new Date(item.criadoEm).toLocaleString('pt-BR')}</td>
+              <td className="texto-suave">{item.ip || '—'}</td>
+            </tr>)}
+          </tbody></table></div>
+        )}
       </section>
 
       <Modal aberto={Boolean(editandoPlano)} titulo="Gerenciar plano" aoFechar={() => !salvandoPlano && setEditandoPlano(null)}>

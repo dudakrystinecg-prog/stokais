@@ -8,6 +8,7 @@ import Carregando from '../components/Carregando.jsx';
 import Modal from '../components/Modal.jsx';
 import Icone from '../components/Icone.jsx';
 import { MarcaStokais } from '../components/Logo.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 /**
  * CATÁLOGO PÚBLICO + CARRINHO (Bloco B, item 1)
@@ -22,6 +23,7 @@ import { MarcaStokais } from '../components/Logo.jsx';
  */
 export default function CatalogoPublico() {
   const { slug } = useParams();
+  const { usuario, carregando: carregandoSessao } = useAuth();
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
@@ -50,12 +52,10 @@ export default function CatalogoPublico() {
       .catch((e) => setErro(lerErro(e)));
   }, [slug]);
 
-  /* Conta a visita — uma vez por dia por navegador, e não conta se for a
-     própria dona olhando (quem está logada tem token). Só contagem, nada pessoal. */
+  /* Conta a visita uma vez por dia por navegador, exceto para a dona da loja. */
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || carregandoSessao || usuario?.slug === slug) return;
     try {
-      if (localStorage.getItem('token')) return; // é a dona vendo o próprio catálogo
       const hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
       const chave = `stokais:visitou:${slug}:${hoje}`;
       if (localStorage.getItem(chave)) return;
@@ -64,7 +64,7 @@ export default function CatalogoPublico() {
       /* sem armazenamento: registra mesmo assim */
     }
     api.post(`/publico/catalogo/${slug}/visita`).catch(() => {});
-  }, [slug]);
+  }, [slug, usuario?.slug, carregandoSessao]);
 
   /* Recupera o carrinho salvo neste navegador. */
   useEffect(() => {

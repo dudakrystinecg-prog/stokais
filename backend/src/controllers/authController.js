@@ -1,6 +1,9 @@
 import User from '../models/User.js';
 import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
-import { gerarToken, gerarCodigo, criarSlug, usuarioPublico } from '../utils/helpers.js';
+import {
+  gerarToken, gerarCodigo, criarSlug, usuarioPublico,
+  definirCookieSessao, limparCookieSessao,
+} from '../utils/helpers.js';
 import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
 import { situacaoCadastro, conviteValido } from '../config/cadastro.js';
 import { podeEnviarImagens, temRecurso } from '../config/planos.js';
@@ -25,14 +28,17 @@ export const cadastrar = async (req, res, next) => {
       });
     }
 
-    if (!nome || !email || !senha) {
+    if (typeof nome !== 'string' || typeof email !== 'string' || typeof senha !== 'string'
+      || !nome.trim() || !email.trim() || !senha) {
       return res.status(400).json({ erro: 'Preencha nome, e-mail e senha.' });
     }
-    if (senha.length < 8) {
-      return res.status(400).json({ erro: 'A senha precisa ter pelo menos 8 caracteres.' });
+    if (senha.length < 8 || senha.length > 128) {
+      return res.status(400).json({ erro: 'A senha precisa ter entre 8 e 128 caracteres.' });
     }
 
-    const jaExiste = await User.findOne({ email: email.toLowerCase() });
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const jaExiste = await User.findOne({ email: emailNormalizado });
     if (jaExiste) {
       return res.status(400).json({ erro: 'Esse e-mail já está cadastrado.' });
     }
@@ -57,8 +63,8 @@ export const cadastrar = async (req, res, next) => {
     while (await User.findOne({ slug })) slug = `${base}-${gerarCodigo().slice(0, 4)}`;
 
     const usuario = await User.create({
-      nome,
-      email: email.toLowerCase(),
+      nome: nome.trim(),
+      email: emailNormalizado,
       senha,
       slug,
       codigoIndicacao: gerarCodigo(),
@@ -77,8 +83,8 @@ export const cadastrar = async (req, res, next) => {
       await quemIndicou.save();
     }
 
+    definirCookieSessao(res, gerarToken(usuario));
     res.status(201).json({
-      token: gerarToken(usuario._id),
       usuario: usuarioPublico(usuario),
       mensagem: `Conta criada! Você tem ${diasTeste} dias de teste grátis.`,
     });
@@ -94,17 +100,19 @@ export const cadastrar = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { email, senha } = req.body;
-    if (!email || !senha) {
+    if (typeof email !== 'string' || typeof senha !== 'string' || !email.trim() || !senha) {
       return res.status(400).json({ erro: 'Informe e-mail e senha.' });
     }
+    if (senha.length > 128) return res.status(400).json({ erro: 'E-mail ou senha incorretos.' });
 
     // "+senha" porque no modelo ela vem escondida por padrão.
-    const usuario = await User.findOne({ email: email.toLowerCase() }).select('+senha');
+    const usuario = await User.findOne({ email: email.trim().toLowerCase() }).select('+senha +versaoSessao');
     if (!usuario || !(await usuario.conferirSenha(senha))) {
       return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
     }
 
-    res.json({ token: gerarToken(usuario._id), usuario: usuarioPublico(usuario) });
+    definirCookieSessao(res, gerarToken(usuario));
+    res.json({ usuario: usuarioPublico(usuario) });
   } catch (erro) {
     next(erro);
   }
@@ -113,6 +121,12 @@ export const login = async (req, res, next) => {
 /** GET /api/auth/eu - devolve os dados de quem esta logado. */
 export const meusDados = async (req, res) => {
   res.json({ usuario: usuarioPublico(req.user) });
+};
+
+/** POST /api/auth/logout - apaga a sessão deste navegador, mesmo se ela já expirou. */
+export const logout = (req, res) => {
+  limparCookieSessao(res);
+  res.json({ mensagem: 'Sessão encerrada.' });
 };
 
 /** PUT /api/auth/perfil - atualiza o perfil da loja (funcionalidade 6). */
@@ -200,17 +214,19 @@ export const removerCapaCatalogo = async (req, res, next) => {
 export const trocarSenha = async (req, res, next) => {
   try {
     const { senhaAtual, senhaNova } = req.body;
-    if (!senhaNova || senhaNova.length < 8) {
-      return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 8 caracteres.' });
+    if (typeof senhaNova !== 'string' || senhaNova.length < 8 || senhaNova.length > 128) {
+      return res.status(400).json({ erro: 'A nova senha precisa ter entre 8 e 128 caracteres.' });
     }
 
-    const usuario = await User.findById(req.user._id).select('+senha');
+    const usuario = await User.findById(req.user._id).select('+senha +versaoSessao');
     if (!(await usuario.conferirSenha(senhaAtual || ''))) {
       return res.status(401).json({ erro: 'A senha atual está incorreta.' });
     }
 
     usuario.senha = senhaNova;
+    usuario.versaoSessao = Number(usuario.versaoSessao || 0) + 1;
     await usuario.save();
+    definirCookieSessao(res, gerarToken(usuario));
     res.json({ mensagem: 'Senha alterada com sucesso!' });
   } catch (erro) {
     next(erro);

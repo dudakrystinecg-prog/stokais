@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 
-let repl; let User; let controller;
+let repl; let User; let AdminAudit; let controller;
 
 before(async () => {
   repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(repl.getUri('stokais-admin-planos'));
   User = (await import('../src/models/User.js')).default;
+  AdminAudit = (await import('../src/models/AdminAudit.js')).default;
   controller = await import('../src/controllers/adminController.js');
 });
 
-beforeEach(async () => User.deleteMany({}));
+beforeEach(async () => Promise.all([User.deleteMany({}), AdminAudit.deleteMany({})]));
 after(async () => { await mongoose.disconnect(); await repl?.stop(); });
 
 const chamar = async (body, id) => {
@@ -21,7 +22,11 @@ const chamar = async (body, id) => {
     json: (valor) => { saida = valor; },
     status: (codigo) => ({ json: (valor) => { saida = { _status: codigo, ...valor }; } }),
   };
-  await controller.alterarPlano({ params: { id }, body }, res, (falha) => { erro = falha; });
+  const req = {
+    params: { id }, body, user: { _id: id }, ip: '127.0.0.1',
+    get: (nome) => nome === 'user-agent' ? 'teste-automatizado' : '',
+  };
+  await controller.alterarPlano(req, res, (falha) => { erro = falha; });
   return { saida, erro };
 };
 
@@ -42,6 +47,10 @@ test('admin define Profissional vitalício em uma única atualização', async (
   assert.equal(salvo.plano.nivel, 'profissional');
   assert.equal(salvo.plano.fimTeste, undefined);
   assert.equal(salvo.plano.pagoAte, undefined);
+  const auditoria = await AdminAudit.findOne({ alvoUsuario: usuario._id }).lean();
+  assert.equal(auditoria.acao, 'plano_alterado');
+  assert.equal(auditoria.antes.tipo, 'teste');
+  assert.equal(auditoria.depois.tipo, 'vitalicio');
 });
 
 test('admin troca para pago com vencimento e remove dados de teste', async () => {

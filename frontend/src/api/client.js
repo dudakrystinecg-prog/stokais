@@ -17,13 +17,7 @@ export const API_URL = (
  */
 export const api = axios.create({
   baseURL: `${API_URL}/api`,
-});
-
-/* Antes de CADA pedido, anexa o crachá (token) de quem esta logado. */
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
+  withCredentials: true,
 });
 
 /* Se a sessão expirar (401), desloga automaticamente. */
@@ -31,7 +25,8 @@ api.interceptors.response.use(
   (resposta) => resposta,
   (erro) => {
     const rotaDeLogin = erro.config?.url?.includes('/auth/login');
-    if (erro.response?.status === 401 && !rotaDeLogin) {
+    const verificacaoDeSessao = erro.config?.url?.includes('/auth/eu');
+    if (erro.response?.status === 401 && !rotaDeLogin && !verificacaoDeSessao) {
       localStorage.removeItem('token');
       if (!window.location.pathname.startsWith('/catalogo')) {
         window.location.href = '/entrar';

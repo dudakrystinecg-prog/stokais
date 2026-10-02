@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -53,19 +54,41 @@ if (process.env.NODE_ENV === 'production') {
 
 /* --- Cabeçalhos de segurança (valem para o site e para a API) --- */
 app.disable('x-powered-by'); // não anuncia qual tecnologia o servidor usa
+const emProducao = process.env.NODE_ENV === 'production';
+app.use(helmet({
+  // Em desenvolvimento o site e a API usam portas diferentes. A CSP é aplicada no domínio real.
+  contentSecurityPolicy: emProducao ? {
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'self'"],
+      formAction: ["'self'"],
+      scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https://ik.imagekit.io', 'https://res.cloudinary.com'],
+      connectSrc: ["'self'"],
+      frameSrc: ["'self'", 'blob:'],
+      workerSrc: ["'self'", 'blob:'],
+      mediaSrc: ["'self'", 'blob:'],
+      manifestSrc: ["'self'"],
+      upgradeInsecureRequests: [],
+    },
+  } : false,
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  hsts: emProducao ? { maxAge: 15552000, includeSubDomains: true } : false,
+  frameguard: { action: 'sameorigin' },
+}));
 app.use((req, res, next) => {
-  res.set({
-    'X-Content-Type-Options': 'nosniff', // o navegador não "adivinha" o tipo de arquivo
-    'X-Frame-Options': 'SAMEORIGIN', // ninguém coloca o Stokais dentro de outro site para enganar cliques
-    'Referrer-Policy': 'strict-origin-when-cross-origin', // links externos não recebem o endereço completo
-  });
-  // Em produção: o navegador passa a usar sempre HTTPS (conexão com cadeado) neste domínio.
-  if (process.env.NODE_ENV === 'production') res.set('Strict-Transport-Security', 'max-age=15552000');
+  res.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=()');
   next();
 });
 
 /* --- Liberacoes basicas --- */
-app.use(cors({ origin: process.env.CLIENT_URL || '*' }));
+app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true }));
 

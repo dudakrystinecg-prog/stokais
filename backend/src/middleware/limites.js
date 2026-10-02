@@ -43,6 +43,14 @@ export const limiteTrocaSenha = criarLimite({
   mensagem: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.',
 });
 
+/** Checkout: evita criação automática de preferências e pagamentos pendentes em massa. */
+export const limiteCheckout = criarLimite({
+  janelaMin: 10,
+  maximo: 10,
+  mensagem: 'Muitas tentativas de pagamento. Aguarde alguns minutos e tente novamente.',
+  soErros: false,
+});
+
 /**
  * Contadores públicos do catálogo (visitas e pedidos): conta tudo, não só erros,
  * para ninguém inflar as estatísticas da loja de outra pessoa com um robô.

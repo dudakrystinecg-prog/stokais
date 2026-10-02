@@ -26,7 +26,7 @@ import * as tutoriais from '../controllers/tutorialController.js';
 import * as caixa from '../controllers/cashFlowController.js';
 import * as catalogos from '../controllers/catalogController.js';
 import * as servicos from '../controllers/serviceController.js';
-import { limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores } from '../middleware/limites.js';
+import { limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores, limiteCheckout } from '../middleware/limites.js';
 
 const router = express.Router();
 
@@ -35,6 +35,7 @@ const router = express.Router();
    ============================================================ */
 router.post('/auth/cadastrar', limiteCadastro, auth.cadastrar);
 router.post('/auth/login', limiteLogin, auth.login);
+router.post('/auth/logout', auth.logout);
 router.post('/pagamentos/webhook', pagamentos.receberWebhook);
 router.get('/publico/cadastro', publico.situacaoDoCadastro);
 router.get('/publico/catalogo/:slug', publico.catalogoPublico);
@@ -53,7 +54,7 @@ router.put('/auth/perfil', protegido, auth.atualizarPerfil);
 router.post('/auth/perfil/capa', protegido, uploadCapaCatalogo.single('capa'), auth.atualizarCapaCatalogo);
 router.delete('/auth/perfil/capa', protegido, auth.removerCapaCatalogo);
 router.put('/auth/senha', protegido, limiteTrocaSenha, auth.trocarSenha);
-router.post('/pagamentos/checkout', protegido, pagamentos.criarCheckout);
+router.post('/pagamentos/checkout', protegido, limiteCheckout, pagamentos.criarCheckout);
 router.get('/pagamentos/meus', protegido, pagamentos.meusPagamentos);
 
 // --- Produtos (o upload.single('foto') recebe a imagem enviada) ---
@@ -184,5 +185,6 @@ router.get('/admin/parceiros', protegido, somenteAdmin, admin.listarParceiros);
 router.put('/admin/parceiros/:id', protegido, somenteAdmin, admin.atualizarParceiro);
 router.get('/admin/resumo', protegido, somenteAdmin, admin.resumoGeral);
 router.get('/admin/pagamentos', protegido, somenteAdmin, admin.listarPagamentos);
+router.get('/admin/auditoria', protegido, somenteAdmin, admin.listarAuditoria);
 
 export default router;

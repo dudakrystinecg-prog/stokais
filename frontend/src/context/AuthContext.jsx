@@ -12,30 +12,31 @@ export function AuthProvider({ children }) {
   const [carregando, setCarregando] = useState(true);
 
   const recarregarUsuario = useCallback(async () => {
-    const token = localStorage.getItem('token');
-    if (!token) return null;
-    const { data } = await api.get('/auth/eu');
-    setUsuario(data.usuario);
-    return data.usuario;
+    // Migração: uma sessão antiga em localStorage é usada uma única vez.
+    // O backend responde criando o cookie HttpOnly e o token antigo é apagado.
+    const tokenAntigo = localStorage.getItem('token');
+    try {
+      const { data } = await api.get('/auth/eu', tokenAntigo
+        ? { headers: { Authorization: `Bearer ${tokenAntigo}` } }
+        : undefined);
+      setUsuario(data.usuario);
+      return data.usuario;
+    } finally {
+      localStorage.removeItem('token');
+    }
   }, []);
 
   /* Ao abrir o app, verifica se já existe um crachá guardado no navegador. */
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setCarregando(false);
-      return;
-    }
-
     recarregarUsuario()
-      .catch(() => localStorage.removeItem('token'))
+      .catch(() => setUsuario(null))
       .finally(() => setCarregando(false));
   }, [recarregarUsuario]);
 
   /* Atualiza plano e permissões quando a pessoa volta ao app após uma alteração do admin. */
   useEffect(() => {
     const atualizarAoVoltar = () => {
-      if (document.visibilityState === 'visible' && localStorage.getItem('token')) {
+      if (document.visibilityState === 'visible' && usuario) {
         recarregarUsuario().catch(() => {});
       }
     };
@@ -45,18 +46,16 @@ export function AuthProvider({ children }) {
       window.removeEventListener('focus', atualizarAoVoltar);
       document.removeEventListener('visibilitychange', atualizarAoVoltar);
     };
-  }, [recarregarUsuario]);
+  }, [recarregarUsuario, usuario]);
 
   const entrar = useCallback(async (email, senha) => {
     const { data } = await api.post('/auth/login', { email, senha });
-    localStorage.setItem('token', data.token);
     setUsuario(data.usuario);
     return data.usuario;
   }, []);
 
   const cadastrar = useCallback(async (dados) => {
     const { data } = await api.post('/auth/cadastrar', dados);
-    localStorage.setItem('token', data.token);
     setUsuario(data.usuario);
     return data.usuario;
   }, []);
@@ -64,6 +63,7 @@ export function AuthProvider({ children }) {
   const sair = useCallback(() => {
     localStorage.removeItem('token');
     setUsuario(null);
+    api.post('/auth/logout').catch(() => {});
   }, []);
 
   /* Usado depois de editar o perfil da loja. */

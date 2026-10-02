@@ -1,9 +1,20 @@
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import SubscriptionPayment from '../models/SubscriptionPayment.js';
+import AdminAudit from '../models/AdminAudit.js';
 import { usuarioPublico } from '../utils/helpers.js';
 import { ehNivelValido } from '../config/planos.js';
 import { formatarCNPJ } from '../utils/documentos.js';
+
+const registrarAuditoria = (req, acao, alvoUsuario, antes, depois) => AdminAudit.create({
+  admin: req.user._id,
+  alvoUsuario,
+  acao,
+  antes,
+  depois,
+  ip: req.ip || '',
+  userAgent: String(req.get?.('user-agent') || '').slice(0, 300),
+});
 
 /** GET /api/admin/usuarios - lista todo mundo (somente admin). */
 export const listarUsuarios = async (req, res, next) => {
@@ -25,6 +36,7 @@ export const alterarPlano = async (req, res, next) => {
     const { tipo, nivel, diasExtras, pagoAte, fimTeste } = req.body;
     const usuario = await User.findById(req.params.id);
     if (!usuario) return res.status(404).json({ erro: 'Usuário não encontrado.' });
+    const antes = usuario.plano.toObject();
 
     const tiposPermitidos = ['gratuito', 'teste', 'ativo', 'vitalicio', 'expirado'];
     if (tipo !== undefined && !tiposPermitidos.includes(tipo)) {
@@ -86,6 +98,7 @@ export const alterarPlano = async (req, res, next) => {
     }
 
     await usuario.save();
+    await registrarAuditoria(req, 'plano_alterado', usuario._id, antes, usuario.plano.toObject());
     res.json({ usuario: usuarioPublico(usuario), mensagem: 'Plano atualizado!' });
   } catch (erro) {
     next(erro);
@@ -127,6 +140,10 @@ export const atualizarParceiro = async (req, res, next) => {
   try {
     const usuario = await User.findById(req.params.id);
     if (!usuario) return res.status(404).json({ erro: 'Usuário não encontrado.' });
+    const antes = {
+      status: usuario.parceiro.status,
+      aptoReceber: usuario.parceiro.aptoReceber,
+    };
 
     const { status, aptoReceber } = req.body;
     if (status && ['ativo', 'recusado', 'pendente', 'nenhum'].includes(status)) {
@@ -136,6 +153,10 @@ export const atualizarParceiro = async (req, res, next) => {
     if (typeof aptoReceber === 'boolean') usuario.parceiro.aptoReceber = aptoReceber;
 
     await usuario.save();
+    await registrarAuditoria(req, 'parceiro_alterado', usuario._id, antes, {
+      status: usuario.parceiro.status,
+      aptoReceber: usuario.parceiro.aptoReceber,
+    });
     res.json({ mensagem: 'Parceiro atualizado!' });
   } catch (erro) {
     next(erro);
@@ -190,6 +211,30 @@ export const listarPagamentos = async (req, res, next) => {
         usuario: p.usuario ? { nome: p.usuario.nome, email: p.usuario.email, loja: p.usuario.loja?.nome || '' } : null,
       })),
     });
+  } catch (erro) {
+    next(erro);
+  }
+};
+
+/** GET /api/admin/auditoria - alterações sensíveis realizadas no painel. */
+export const listarAuditoria = async (req, res, next) => {
+  try {
+    const registros = await AdminAudit.find()
+      .sort('-createdAt')
+      .limit(100)
+      .populate('admin', 'nome email')
+      .populate('alvoUsuario', 'nome email')
+      .lean();
+    res.json({ registros: registros.map((item) => ({
+      id: item._id,
+      acao: item.acao,
+      antes: item.antes,
+      depois: item.depois,
+      ip: item.ip,
+      criadoEm: item.createdAt,
+      admin: item.admin ? { nome: item.admin.nome, email: item.admin.email } : null,
+      alvo: item.alvoUsuario ? { nome: item.alvoUsuario.nome, email: item.alvoUsuario.email } : null,
+    })) });
   } catch (erro) {
     next(erro);
   }

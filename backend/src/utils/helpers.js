@@ -4,9 +4,33 @@ import { customAlphabet } from 'nanoid';
 const alfabeto = 'abcdefghijkmnopqrstuvwxyz23456789';
 export const gerarCodigo = customAlphabet(alfabeto, 8);
 
+export const COOKIE_SESSAO = 'stokais_session';
+const DURACAO_COOKIE = 30 * 24 * 60 * 60 * 1000;
+
+export const opcoesCookieSessao = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/',
+  maxAge: DURACAO_COOKIE,
+});
+
+export const definirCookieSessao = (res, token) =>
+  res.cookie(COOKIE_SESSAO, token, opcoesCookieSessao());
+
+export const limparCookieSessao = (res) =>
+  res.clearCookie(COOKIE_SESSAO, { ...opcoesCookieSessao(), maxAge: undefined });
+
 /** Cria o "cracha" digital que prova quem e a pessoa. */
-export const gerarToken = (id) =>
-  jwt.sign({ id }, process.env.JWT_SECRET, { algorithm: 'HS256', expiresIn: process.env.JWT_EXPIRES || '30d' });
+export const gerarToken = (usuario) => {
+  const id = usuario?._id || usuario;
+  const versaoSessao = Number(usuario?.versaoSessao || 0);
+  return jwt.sign(
+    { tipo: 'sessao', id, versaoSessao },
+    process.env.JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: process.env.JWT_EXPIRES || '30d' }
+  );
+};
 
 /** Transforma "Loja da Duda" em "loja-da-duda" para usar no link público. */
 export const criarSlug = (texto) =>
