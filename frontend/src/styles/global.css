@@ -171,6 +171,8 @@ input,
 textarea,
 select {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--cor-linha);
   border-radius: var(--raio-md);
@@ -209,6 +211,7 @@ select option {
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
+.linha-campos > * { min-width: 0; }
 
 /* ---------- CARTÕES ---------- */
 .cartao {

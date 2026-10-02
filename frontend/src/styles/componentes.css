@@ -2709,9 +2709,6 @@
 .venda-opcionais { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--cor-linha); border-radius: 12px; }
 .venda-opcionais summary, .venda-itens-historico summary { color: var(--cor-primaria); font-size: 13px; font-weight: 700; cursor: pointer; }
 .venda-opcionais[open] summary { margin-bottom: 14px; }
-.venda-opcionais .campo { min-width: 0; }
-.venda-opcionais input[type="datetime-local"],
-.venda-opcionais input[type="date"] { display: block; min-width: 0; max-width: 100%; }
 .venda-taxa-aviso { margin: 8px 0; color: var(--cor-texto-3); font-size: 12px; line-height: 1.4; }
 .venda-pagamentos-historico { display: grid; gap: 8px; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--cor-superficie-2); }
 .venda-pagamentos-historico > strong { font-size: 13px; }
