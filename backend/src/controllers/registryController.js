@@ -33,9 +33,8 @@ const garantirItem = (Model, dono, nome, extras = {}) => Model.updateOne(
 );
 
 const garantirPadroes = async (dono) => {
-  const [totalCategorias, totalCanais, totalPagamentos] = await Promise.all([
+  const [totalCategorias, totalPagamentos] = await Promise.all([
     Category.countDocuments({ dono }),
-    SalesChannel.countDocuments({ dono }),
     PaymentMethod.countDocuments({ dono }),
   ]);
   const categoriasExistentes = totalCategorias === 0 ? await Product.distinct('categoria', { dono }) : [];
@@ -44,8 +43,10 @@ const garantirPadroes = async (dono) => {
     .map((nome) => [normalizarNome(nome), textoSeguro(nome)])).values()];
   await Promise.all([
     ...categoriasUnicas.map((nome) => garantirItem(Category, dono, nome)),
-    ...(totalCanais === 0 ? CANAIS_VENDA : []).map((nome) => garantirItem(SalesChannel, dono, nome, {
-      tipo: ['WhatsApp', 'Instagram'].includes(nome) ? 'online' : nome === 'Outro' ? 'outro' : 'fisico',
+    // Novos canais padrão também chegam às contas antigas, sem reativar nem
+    // alterar itens que a pessoa já personalizou.
+    ...CANAIS_VENDA.map((nome) => garantirItem(SalesChannel, dono, nome, {
+      tipo: ['WhatsApp', 'Instagram', 'Facebook'].includes(nome) ? 'online' : nome === 'Outro' ? 'outro' : 'fisico',
     })),
     ...(totalPagamentos === 0 ? FORMAS_PAGAMENTO : []).map((nome) => garantirItem(PaymentMethod, dono, nome)),
   ]);

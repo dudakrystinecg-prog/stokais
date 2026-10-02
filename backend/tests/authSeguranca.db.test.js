@@ -15,13 +15,11 @@ let protegido;
 let gerarToken;
 let gerarCodigoTotp;
 const ambienteOriginal = {
-  CADASTRO_ABERTO: process.env.CADASTRO_ABERTO,
   ADMIN_EMAIL: process.env.ADMIN_EMAIL,
   JWT_SECRET: process.env.JWT_SECRET,
 };
 
 before(async () => {
-  process.env.CADASTRO_ABERTO = 'sim';
   process.env.ADMIN_EMAIL = 'admin@exemplo.com';
   process.env.JWT_SECRET = 'teste-seguranca-com-mais-de-trinta-e-dois-caracteres';
   repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });

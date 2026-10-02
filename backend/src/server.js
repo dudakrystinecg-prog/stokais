@@ -9,7 +9,6 @@ import { fileURLToPath } from 'url';
 import { conectarBanco } from './config/db.js';
 import { montarMetaTags, inserirMetaTags } from './utils/metaCatalogo.js';
 import { descricaoDoArmazenamento } from './utils/armazenamento.js';
-import { situacaoCadastro } from './config/cadastro.js';
 import rotas from './routes/index.js';
 import { tratarErros, naoEncontrado } from './middleware/errorHandler.js';
 import { bloquearEntradasPerigosas } from './middleware/segurancaEntrada.js';
@@ -154,22 +153,13 @@ app.use(naoEncontrado);
 app.use(tratarErros);
 
 const PORTA = process.env.PORT || 5000;
-const ROTULO_CADASTRO = {
-  aberto: 'ABERTO para qualquer pessoa',
-  convite: 'somente com código de convite',
-  fechado: 'FECHADO (CODIGO_CONVITE não configurado)',
-};
-
 conectarBanco().then(() => {
   app.listen(PORTA, () => {
     console.log('');
     console.log('==================================================');
     console.log(`🚀 Stokais API rodando em http://localhost:${PORTA}`);
     console.log(`   Fotos: ${descricaoDoArmazenamento()}`);
-    console.log(`   Cadastro: ${ROTULO_CADASTRO[situacaoCadastro()]}`);
-    if (situacaoCadastro() === 'convite' && (process.env.CODIGO_CONVITE || '').trim().length < 8) {
-      console.log('   ⚠️  CODIGO_CONVITE curto demais: use pelo menos 8 caracteres.');
-    }
+    console.log('   Cadastro: ABERTO para qualquer pessoa');
     console.log(`   Teste no navegador: http://localhost:${PORTA}/api/saude`);
     console.log('==================================================');
     console.log('');

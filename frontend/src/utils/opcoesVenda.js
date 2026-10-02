@@ -4,7 +4,7 @@
    Se mudar lá, mude aqui também.
    ========================================================== */
 
-export const CANAIS_VENDA = ['WhatsApp', 'Instagram', 'Pessoalmente', 'Feira', 'Indicação', 'Outro'];
+export const CANAIS_VENDA = ['WhatsApp', 'Instagram', 'Facebook', 'Pessoalmente', 'Feira', 'Indicação', 'Outro'];
 
 export const FORMAS_PAGAMENTO = [
   'Pix',

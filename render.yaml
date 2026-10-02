@@ -51,14 +51,6 @@ services:
         sync: false
       - key: ADMIN_EMAIL        # usado apenas pelo comando manual npm run promover-admin
         sync: false
-      - key: CODIGO_CONVITE     # código que as testadoras usam para criar conta (8+ caracteres)
-        sync: false
-
-      # ----- Cadastro -----
-      # "nao" = só com código de convite. Troque para "sim" quando abrir ao público.
-      - key: CADASTRO_ABERTO
-        value: "nao"
-
       # ----- Fotos -----
       # Pasta separada da de desenvolvimento, para não misturar fotos de teste com as reais.
       - key: IMAGEKIT_ID

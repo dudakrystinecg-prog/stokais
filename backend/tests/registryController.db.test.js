@@ -71,6 +71,15 @@ test('isolamento entre dois donos', async () => {
   assert.ok(!nomes.includes('Só da A'), 'categoria da A não pode aparecer para B');
 });
 
+test('adiciona novos canais padrão a contas existentes sem apagar personalizados', async () => {
+  const dono = new mongoose.Types.ObjectId();
+  await criar('canais', dono, { nome: 'Meu site', tipo: 'online' });
+  const lista = await listar(dono);
+  const nomes = lista.saida.canais.map((canal) => canal.nome);
+  assert.ok(nomes.includes('Facebook'));
+  assert.ok(nomes.includes('Meu site'));
+});
+
 test('criação e atualização de categoria', async () => {
   const dono = new mongoose.Types.ObjectId();
   const criado = await criar('categorias', dono, { nome: 'Perfumes' });

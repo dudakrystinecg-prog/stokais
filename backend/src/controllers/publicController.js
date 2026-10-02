@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import { situacaoCadastro } from '../config/cadastro.js';
 import Product from '../models/Product.js';
 import CatalogStat from '../models/CatalogStat.js';
 import CatalogStatDetail from '../models/CatalogStatDetail.js';
@@ -173,9 +172,8 @@ export const registrarPedido = async (req, res, next) => {
 
 /**
  * GET /api/publico/cadastro
- * Diz à tela de cadastro se precisa pedir o código de convite.
- * Nunca devolve o código em si.
+ * Mantido para compatibilidade com versões antigas do aplicativo.
  */
-export const situacaoDoCadastro = (req, res) => {
-  res.json({ situacao: situacaoCadastro() });
+export const situacaoDoCadastro = (_req, res) => {
+  res.json({ situacao: 'aberto' });
 };

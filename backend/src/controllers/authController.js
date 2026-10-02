@@ -14,7 +14,6 @@ import {
   criptografarSegredo2FA, descriptografarSegredo2FA,
 } from '../utils/doisFatores.js';
 import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
-import { situacaoCadastro, conviteValido } from '../config/cadastro.js';
 import { podeEnviarImagens, temRecurso } from '../config/planos.js';
 import { textoSeguro } from '../utils/normalizacao.js';
 import { urlHttpValida } from '../utils/links.js';
@@ -26,25 +25,13 @@ import { TERMOS_VERSAO, PRIVACIDADE_VERSAO } from '../config/legal.js';
  */
 export const cadastrar = async (req, res, next) => {
   try {
-    const { nome, email, senha, nomeLoja, whatsapp, codigoIndicacao, codigoConvite, aceiteLegal } = req.body;
-
-    // TRAVA DE CADASTRO: conferida antes de qualquer outra coisa (ver config/cadastro.js).
-    const situacao = situacaoCadastro();
-    if (situacao === 'fechado') {
-      return res.status(403).json({ erro: 'Os cadastros estão fechados no momento.', codigo: 'CADASTRO_FECHADO' });
-    }
-    if (situacao === 'convite' && !conviteValido(codigoConvite)) {
-      return res.status(403).json({
-        erro: 'Código de convite inválido. Confira com quem te convidou.',
-        codigo: 'CONVITE_INVALIDO',
-      });
-    }
+    const { nome, email, senha, nomeLoja, whatsapp, codigoIndicacao, aceiteLegal } = req.body;
 
     if (typeof nome !== 'string' || typeof email !== 'string' || typeof senha !== 'string'
       || !nome.trim() || !email.trim() || !senha) {
       return res.status(400).json({ erro: 'Preencha nome, e-mail e senha.' });
     }
-    if ([nomeLoja, whatsapp, codigoIndicacao, codigoConvite].some((valor) => valor !== undefined && typeof valor !== 'string')) {
+    if ([nomeLoja, whatsapp, codigoIndicacao].some((valor) => valor !== undefined && typeof valor !== 'string')) {
       return res.status(400).json({ erro: 'Os dados do cadastro estão em formato inválido.' });
     }
     if (senha.length < 8 || senha.length > 128) {
