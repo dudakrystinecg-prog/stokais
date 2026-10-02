@@ -24,8 +24,10 @@ export default function Entrar() {
   const [situacaoCadastro, setSituacaoCadastro] = useState(null);
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [desafio2FA, setDesafio2FA] = useState('');
+  const [codigo2FA, setCodigo2FA] = useState('');
 
-  const { entrar, cadastrar } = useAuth();
+  const { entrar, confirmar2FA, cadastrar } = useAuth();
   const navegar = useNavigate();
 
   useEffect(() => {
@@ -46,10 +48,17 @@ export default function Entrar() {
     setEnviando(true);
 
     try {
-      if (modoCadastro) {
+      if (desafio2FA) {
+        await confirmar2FA(desafio2FA, codigo2FA);
+      } else if (modoCadastro) {
         await cadastrar(form);
       } else {
-        await entrar(form.email, form.senha);
+        const resultado = await entrar(form.email, form.senha);
+        if (resultado.requer2FA) {
+          setDesafio2FA(resultado.desafio);
+          setCodigo2FA('');
+          return;
+        }
       }
       navegar('/painel', { replace: true });
     } catch (e2) {
@@ -64,9 +73,11 @@ export default function Entrar() {
       <div className="caixa-entrada">
         <div className="entrada-topo">
           <Logo />
-          <h1>{modoCadastro ? 'Crie sua conta' : 'Acesse sua conta'}</h1>
+          <h1>{desafio2FA ? 'Confirme sua identidade' : modoCadastro ? 'Crie sua conta' : 'Acesse sua conta'}</h1>
           <p>
-            {modoCadastro
+            {desafio2FA
+              ? 'Digite o código do aplicativo autenticador ou um código de recuperação.'
+              : modoCadastro
               ? 'Controle total do seu estoque, vendas e lucros.'
               : 'Seu estoque, suas vendas e seus lucros em um só lugar.'}
           </p>
@@ -91,6 +102,24 @@ export default function Entrar() {
           )}
 
           <form onSubmit={enviar}>
+            {desafio2FA && (
+              <div className="campo">
+                <label htmlFor="codigo2fa">Código de verificação</label>
+                <input
+                  id="codigo2fa"
+                  value={codigo2FA}
+                  onChange={(e) => setCodigo2FA(e.target.value.toUpperCase())}
+                  placeholder="000000 ou código de recuperação"
+                  autoComplete="one-time-code"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  autoFocus
+                  required
+                />
+              </div>
+            )}
+
+            {!desafio2FA && <>
             {pedeConvite && (
               <div className="campo">
                 <label htmlFor="convite">Código de convite</label>
@@ -167,24 +196,31 @@ export default function Entrar() {
                 )}
               </>
             )}
+            </>}
 
             <button type="submit" className="btn btn-primario btn-bloco" disabled={enviando || cadastroFechado}>
-              {enviando ? 'Aguarde...' : modoCadastro ? 'Criar conta' : 'Entrar'}
+              {enviando ? 'Aguarde...' : desafio2FA ? 'Verificar e entrar' : modoCadastro ? 'Criar conta' : 'Entrar'}
             </button>
+            {desafio2FA && (
+              <button type="button" className="btn btn-fantasma btn-bloco" onClick={() => { setDesafio2FA(''); setCodigo2FA(''); setErro(''); }}>
+                Voltar e usar outra conta
+              </button>
+            )}
           </form>
         </div>
 
-        <div className="alternar-entrada">
+        {!desafio2FA && <div className="alternar-entrada">
           {modoCadastro ? 'Já tem conta? ' : 'Ainda não tem conta? '}
           <button
             onClick={() => {
               setModoCadastro((v) => !v);
+              setDesafio2FA('');
               setErro('');
             }}
           >
             {modoCadastro ? 'Entrar' : 'Criar conta grátis'}
           </button>
-        </div>
+        </div>}
 
         <div className="selos-seguranca">
           <span>

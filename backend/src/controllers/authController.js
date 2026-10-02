@@ -1,9 +1,18 @@
 import User from '../models/User.js';
+import AdminAudit from '../models/AdminAudit.js';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import QRCode from 'qrcode';
 import { salvarImagem, apagarImagem } from '../utils/armazenamento.js';
 import {
   gerarToken, gerarCodigo, criarSlug, usuarioPublico,
-  definirCookieSessao, limparCookieSessao,
+  definirCookieSessao, limparCookieSessao, gerarDesafio2FA,
 } from '../utils/helpers.js';
+import {
+  gerarSegredo2FA, validarCodigoTotp, uriTotp,
+  gerarCodigosRecuperacao, normalizarCodigoRecuperacao,
+  criptografarSegredo2FA, descriptografarSegredo2FA,
+} from '../utils/doisFatores.js';
 import { aplicarMarcosIndicacao } from '../utils/recompensas.js';
 import { situacaoCadastro, conviteValido } from '../config/cadastro.js';
 import { podeEnviarImagens, temRecurso } from '../config/planos.js';
@@ -111,6 +120,10 @@ export const login = async (req, res, next) => {
       return res.status(401).json({ erro: 'E-mail ou senha incorretos.' });
     }
 
+    if (usuario.doisFatores?.ativo) {
+      return res.json({ requer2FA: true, desafio: gerarDesafio2FA(usuario) });
+    }
+
     definirCookieSessao(res, gerarToken(usuario));
     res.json({ usuario: usuarioPublico(usuario) });
   } catch (erro) {
@@ -127,6 +140,123 @@ export const meusDados = async (req, res) => {
 export const logout = (req, res) => {
   limparCookieSessao(res);
   res.json({ mensagem: 'Sessão encerrada.' });
+};
+
+const usuarioCom2FA = (id) => User.findById(id)
+  .select('+senha +versaoSessao +doisFatores.segredo +doisFatores.segredoPendente +doisFatores.codigosRecuperacao');
+
+const conferirCodigo2FA = async (usuario, codigo) => {
+  const segredo = descriptografarSegredo2FA(usuario.doisFatores.segredo);
+  if (validarCodigoTotp(segredo, codigo)) return { valido: true, recuperacao: false };
+  const normalizado = normalizarCodigoRecuperacao(codigo);
+  if (!normalizado) return { valido: false, recuperacao: false };
+  const hashes = usuario.doisFatores.codigosRecuperacao || [];
+  for (let indice = 0; indice < hashes.length; indice += 1) {
+    if (await bcrypt.compare(normalizado, hashes[indice])) return { valido: true, recuperacao: true, indice };
+  }
+  return { valido: false, recuperacao: false };
+};
+
+/** POST /api/auth/2fa/login - segunda etapa depois de e-mail e senha. */
+export const confirmarLogin2FA = async (req, res, next) => {
+  try {
+    let dados;
+    try {
+      dados = jwt.verify(String(req.body.desafio || ''), process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    } catch {
+      return res.status(401).json({ erro: 'A verificação expirou. Entre com sua senha novamente.' });
+    }
+    if (dados.tipo !== 'login_2fa') return res.status(401).json({ erro: 'Verificação inválida.' });
+    const usuario = await usuarioCom2FA(dados.id);
+    if (!usuario || !usuario.doisFatores.ativo
+      || Number(dados.versaoSessao || 0) !== Number(usuario.versaoSessao || 0)) {
+      return res.status(401).json({ erro: 'Verificação inválida ou expirada.' });
+    }
+    const resultado = await conferirCodigo2FA(usuario, req.body.codigo);
+    if (!resultado.valido) return res.status(401).json({ erro: 'Código inválido. Confira no aplicativo autenticador.' });
+    if (resultado.recuperacao) {
+      usuario.doisFatores.codigosRecuperacao.splice(resultado.indice, 1);
+      await usuario.save();
+      await AdminAudit.create({
+        admin: usuario._id, alvoUsuario: usuario._id, acao: 'codigo_recuperacao_usado',
+        ip: req.ip || '', userAgent: String(req.get('user-agent') || '').slice(0, 300),
+      });
+    }
+    definirCookieSessao(res, gerarToken(usuario));
+    res.json({ usuario: usuarioPublico(usuario) });
+  } catch (erro) { next(erro); }
+};
+
+/** POST /api/auth/2fa/preparar - gera segredo, mas só ativa depois de confirmar um código. */
+export const preparar2FA = async (req, res, next) => {
+  try {
+    const usuario = await usuarioCom2FA(req.user._id);
+    if (!usuario || !(await usuario.conferirSenha(String(req.body.senhaAtual || '')))) {
+      return res.status(401).json({ erro: 'Senha atual incorreta.' });
+    }
+    if (usuario.doisFatores.ativo) return res.status(409).json({ erro: 'A autenticação em duas etapas já está ativa.' });
+    const segredo = gerarSegredo2FA();
+    usuario.doisFatores.segredoPendente = criptografarSegredo2FA(segredo);
+    await usuario.save();
+    const uri = uriTotp({ segredo, email: usuario.email });
+    const qrCode = await QRCode.toDataURL(uri, { width: 260, margin: 1, errorCorrectionLevel: 'M' });
+    res.json({ segredo, qrCode });
+  } catch (erro) { next(erro); }
+};
+
+/** POST /api/auth/2fa/ativar - confirma o QR e entrega códigos de recuperação uma única vez. */
+export const ativar2FA = async (req, res, next) => {
+  try {
+    const usuario = await usuarioCom2FA(req.user._id);
+    const segredoProtegido = usuario?.doisFatores?.segredoPendente;
+    if (!segredoProtegido) return res.status(400).json({ erro: 'Inicie novamente a configuração em duas etapas.' });
+    const segredo = descriptografarSegredo2FA(segredoProtegido);
+    if (!validarCodigoTotp(segredo, req.body.codigo)) {
+      return res.status(401).json({ erro: 'Código inválido. Confira o horário do celular e tente novamente.' });
+    }
+    const codigos = gerarCodigosRecuperacao();
+    usuario.doisFatores.ativo = true;
+    usuario.doisFatores.segredo = segredoProtegido;
+    usuario.doisFatores.segredoPendente = '';
+    usuario.doisFatores.codigosRecuperacao = await Promise.all(
+      codigos.map((codigo) => bcrypt.hash(normalizarCodigoRecuperacao(codigo), 10))
+    );
+    usuario.doisFatores.ativadoEm = new Date();
+    usuario.versaoSessao = Number(usuario.versaoSessao || 0) + 1;
+    await usuario.save();
+    await AdminAudit.create({
+      admin: usuario._id, alvoUsuario: usuario._id, acao: '2fa_ativado',
+      ip: req.ip || '', userAgent: String(req.get('user-agent') || '').slice(0, 300),
+    });
+    definirCookieSessao(res, gerarToken(usuario));
+    res.json({ usuario: usuarioPublico(usuario), codigosRecuperacao: codigos });
+  } catch (erro) { next(erro); }
+};
+
+/** POST /api/auth/2fa/desativar - exige senha e código atual. */
+export const desativar2FA = async (req, res, next) => {
+  try {
+    const usuario = await usuarioCom2FA(req.user._id);
+    if (!usuario?.doisFatores?.ativo) return res.status(400).json({ erro: 'A autenticação em duas etapas não está ativa.' });
+    if (!(await usuario.conferirSenha(String(req.body.senhaAtual || '')))) {
+      return res.status(401).json({ erro: 'Senha atual incorreta.' });
+    }
+    const resultado = await conferirCodigo2FA(usuario, req.body.codigo);
+    if (!resultado.valido) return res.status(401).json({ erro: 'Código de verificação inválido.' });
+    usuario.doisFatores.ativo = false;
+    usuario.doisFatores.segredo = '';
+    usuario.doisFatores.segredoPendente = '';
+    usuario.doisFatores.codigosRecuperacao = [];
+    usuario.doisFatores.ativadoEm = undefined;
+    usuario.versaoSessao = Number(usuario.versaoSessao || 0) + 1;
+    await usuario.save();
+    await AdminAudit.create({
+      admin: usuario._id, alvoUsuario: usuario._id, acao: '2fa_desativado',
+      ip: req.ip || '', userAgent: String(req.get('user-agent') || '').slice(0, 300),
+    });
+    definirCookieSessao(res, gerarToken(usuario));
+    res.json({ usuario: usuarioPublico(usuario), mensagem: 'Autenticação em duas etapas desativada.' });
+  } catch (erro) { next(erro); }
 };
 
 /** PUT /api/auth/perfil - atualiza o perfil da loja (funcionalidade 6). */

@@ -50,6 +50,13 @@ export function AuthProvider({ children }) {
 
   const entrar = useCallback(async (email, senha) => {
     const { data } = await api.post('/auth/login', { email, senha });
+    if (data.requer2FA) return data;
+    setUsuario(data.usuario);
+    return { usuario: data.usuario };
+  }, []);
+
+  const confirmar2FA = useCallback(async (desafio, codigo) => {
+    const { data } = await api.post('/auth/2fa/login', { desafio, codigo });
     setUsuario(data.usuario);
     return data.usuario;
   }, []);
@@ -73,7 +80,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ usuario, carregando, entrar, cadastrar, sair, atualizarUsuario, recarregarUsuario }}
+      value={{ usuario, carregando, entrar, confirmar2FA, cadastrar, sair, atualizarUsuario, recarregarUsuario }}
     >
       {children}
     </AuthContext.Provider>

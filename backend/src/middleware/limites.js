@@ -43,6 +43,13 @@ export const limiteTrocaSenha = criarLimite({
   mensagem: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.',
 });
 
+/** Segundo fator: limita códigos errados e desafios automatizados. */
+export const limite2FA = criarLimite({
+  janelaMin: 15,
+  maximo: 10,
+  mensagem: 'Muitas tentativas de verificação. Aguarde 15 minutos e tente novamente.',
+});
+
 /** Checkout: evita criação automática de preferências e pagamentos pendentes em massa. */
 export const limiteCheckout = criarLimite({
   janelaMin: 10,

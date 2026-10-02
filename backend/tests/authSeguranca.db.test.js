@@ -7,8 +7,13 @@ let repl;
 let User;
 let cadastrar;
 let trocarSenha;
+let login;
+let preparar2FA;
+let ativar2FA;
+let confirmarLogin2FA;
 let protegido;
 let gerarToken;
+let gerarCodigoTotp;
 const ambienteOriginal = {
   CADASTRO_ABERTO: process.env.CADASTRO_ABERTO,
   ADMIN_EMAIL: process.env.ADMIN_EMAIL,
@@ -22,9 +27,10 @@ before(async () => {
   repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(repl.getUri('stokais-auth'));
   User = (await import('../src/models/User.js')).default;
-  ({ cadastrar, trocarSenha } = await import('../src/controllers/authController.js'));
+  ({ cadastrar, trocarSenha, login, preparar2FA, ativar2FA, confirmarLogin2FA } = await import('../src/controllers/authController.js'));
   ({ protegido } = await import('../src/middleware/auth.js'));
   ({ gerarToken } = await import('../src/utils/helpers.js'));
+  ({ gerarCodigoTotp } = await import('../src/utils/doisFatores.js'));
 });
 
 after(async () => {
@@ -90,4 +96,47 @@ test('trocar a senha invalida tokens emitidos anteriormente', async () => {
   await protegido(req, res, () => assert.fail('token antigo não deveria continuar válido'));
   assert.equal(resposta.status, 401);
   assert.match(resposta.body.erro, /Sessão/);
+});
+
+test('administrador ativa 2FA e o login passa a exigir o segundo fator', async () => {
+  const sufixo = `${Date.now()}-${Math.random()}`;
+  const admin = await User.create({
+    nome: 'Admin 2FA', email: `admin-${sufixo}@exemplo.com`, senha: 'senha-forte-2fa',
+    slug: `admin-${sufixo}`, codigoIndicacao: `A${sufixo}`, isAdmin: true,
+    plano: { tipo: 'vitalicio', nivel: 'plus' },
+  });
+  const requisicao = (body) => ({
+    body, user: admin, ip: '127.0.0.1',
+    get: (nome) => nome === 'user-agent' ? 'teste-2fa' : '',
+  });
+  const chamar = async (funcao, req) => {
+    let saida; let cookie; let erro;
+    const res = {
+      cookie: (nome, valor, opcoes) => { cookie = { nome, valor, opcoes }; },
+      status: (status) => ({ json: (body) => { saida = { status, ...body }; } }),
+      json: (body) => { saida = body; },
+    };
+    await funcao(req, res, (falha) => { erro = falha; });
+    if (erro) throw erro;
+    return { saida, cookie };
+  };
+
+  const preparada = await chamar(preparar2FA, requisicao({ senhaAtual: 'senha-forte-2fa' }));
+  assert.match(preparada.saida.qrCode, /^data:image\/png;base64,/);
+  const codigo = gerarCodigoTotp(preparada.saida.segredo);
+  const ativada = await chamar(ativar2FA, requisicao({ codigo }));
+  assert.equal(ativada.saida.usuario.doisFatoresAtivo, true);
+  assert.equal(ativada.saida.codigosRecuperacao.length, 8);
+  assert.equal(ativada.cookie.opcoes.httpOnly, true);
+
+  const primeiraEtapa = await chamar(login, { body: { email: admin.email, senha: 'senha-forte-2fa' } });
+  assert.equal(primeiraEtapa.saida.requer2FA, true);
+  assert.equal(primeiraEtapa.cookie, undefined);
+
+  const segundaEtapa = await chamar(confirmarLogin2FA, {
+    body: { desafio: primeiraEtapa.saida.desafio, codigo: gerarCodigoTotp(preparada.saida.segredo) },
+    ip: '127.0.0.1', get: () => 'teste-2fa',
+  });
+  assert.equal(segundaEtapa.saida.usuario.email, admin.email);
+  assert.equal(segundaEtapa.cookie.nome, 'stokais_session');
 });

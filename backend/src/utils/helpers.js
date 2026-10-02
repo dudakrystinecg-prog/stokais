@@ -32,6 +32,16 @@ export const gerarToken = (usuario) => {
   );
 };
 
+export const gerarDesafio2FA = (usuario) => jwt.sign(
+  {
+    tipo: 'login_2fa',
+    id: usuario._id,
+    versaoSessao: Number(usuario.versaoSessao || 0),
+  },
+  process.env.JWT_SECRET,
+  { algorithm: 'HS256', expiresIn: '5m' }
+);
+
 /** Transforma "Loja da Duda" em "loja-da-duda" para usar no link público. */
 export const criarSlug = (texto) =>
   (texto || '')
@@ -80,6 +90,7 @@ export const usuarioPublico = (u) => ({
   diasBonus: u.diasBonus,
   bonusUpgradeMeses: u.bonusUpgradeMeses || 0,
   parceiroStatus: u.parceiro?.status || 'nenhum',
+  doisFatoresAtivo: Boolean(u.doisFatores?.ativo),
   isAdmin: u.isAdmin,
   temAcesso: u.temAcesso(),
 });

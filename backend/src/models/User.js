@@ -94,6 +94,14 @@ const userSchema = new mongoose.Schema(
     // Incrementado ao trocar a senha para invalidar todos os tokens anteriores.
     versaoSessao: { type: Number, default: 0, min: 0, select: false },
 
+    doisFatores: {
+      ativo: { type: Boolean, default: false },
+      segredo: { type: String, default: '', select: false },
+      segredoPendente: { type: String, default: '', select: false },
+      codigosRecuperacao: { type: [String], default: [], select: false },
+      ativadoEm: { type: Date },
+    },
+
     // Preferência do financeiro: considerar lançamentos manuais marcados como
     // "impactaLucro" no resultado (lucro). Padrão desligado para não mudar números.
     incluirLancamentosManuaisNoLucro: { type: Boolean, default: false },

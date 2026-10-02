@@ -26,7 +26,9 @@ import * as tutoriais from '../controllers/tutorialController.js';
 import * as caixa from '../controllers/cashFlowController.js';
 import * as catalogos from '../controllers/catalogController.js';
 import * as servicos from '../controllers/serviceController.js';
-import { limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores, limiteCheckout } from '../middleware/limites.js';
+import {
+  limiteLogin, limiteCadastro, limiteTrocaSenha, limiteContadores, limiteCheckout, limite2FA,
+} from '../middleware/limites.js';
 
 const router = express.Router();
 
@@ -35,6 +37,7 @@ const router = express.Router();
    ============================================================ */
 router.post('/auth/cadastrar', limiteCadastro, auth.cadastrar);
 router.post('/auth/login', limiteLogin, auth.login);
+router.post('/auth/2fa/login', limite2FA, auth.confirmarLogin2FA);
 router.post('/auth/logout', auth.logout);
 router.post('/pagamentos/webhook', pagamentos.receberWebhook);
 router.get('/publico/cadastro', publico.situacaoDoCadastro);
@@ -54,6 +57,9 @@ router.put('/auth/perfil', protegido, auth.atualizarPerfil);
 router.post('/auth/perfil/capa', protegido, uploadCapaCatalogo.single('capa'), auth.atualizarCapaCatalogo);
 router.delete('/auth/perfil/capa', protegido, auth.removerCapaCatalogo);
 router.put('/auth/senha', protegido, limiteTrocaSenha, auth.trocarSenha);
+router.post('/auth/2fa/preparar', protegido, somenteAdmin, limite2FA, auth.preparar2FA);
+router.post('/auth/2fa/ativar', protegido, somenteAdmin, limite2FA, auth.ativar2FA);
+router.post('/auth/2fa/desativar', protegido, somenteAdmin, limite2FA, auth.desativar2FA);
 router.post('/pagamentos/checkout', protegido, limiteCheckout, pagamentos.criarCheckout);
 router.get('/pagamentos/meus', protegido, pagamentos.meusPagamentos);
 
