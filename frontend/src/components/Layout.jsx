@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { rotuloMes, mesAtual, diaDoMes } from '../utils/datas.js';
@@ -70,6 +70,9 @@ export default function Layout() {
   const { usuario, sair } = useAuth();
   const local = useLocation();
   const [maisAberto, setMaisAberto] = useState(false);
+  const [deslocamentoMais, setDeslocamentoMais] = useState(0);
+  const [arrastandoMais, setArrastandoMais] = useState(false);
+  const arrastoMais = useRef({ inicioY: null, deslocamento: 0 });
 
   const agora = mesAtual();
   const mesPorExtenso = rotuloMes(agora.ano, agora.mes);
@@ -99,6 +102,29 @@ export default function Layout() {
     document.addEventListener('keydown', fecharComEscape);
     return () => document.removeEventListener('keydown', fecharComEscape);
   }, [maisAberto]);
+
+  const iniciarArrastoMais = (evento) => {
+    if (!evento.isPrimary) return;
+    arrastoMais.current = { inicioY: evento.clientY, deslocamento: 0 };
+    setArrastandoMais(true);
+    evento.currentTarget.setPointerCapture?.(evento.pointerId);
+  };
+
+  const moverArrastoMais = (evento) => {
+    if (arrastoMais.current.inicioY === null) return;
+    const distancia = Math.max(0, evento.clientY - arrastoMais.current.inicioY);
+    const limitada = Math.min(distancia, 360);
+    arrastoMais.current.deslocamento = limitada;
+    setDeslocamentoMais(limitada);
+  };
+
+  const terminarArrastoMais = (deveConsiderarFechamento = true) => {
+    const deveFechar = deveConsiderarFechamento && arrastoMais.current.deslocamento >= 90;
+    arrastoMais.current = { inicioY: null, deslocamento: 0 };
+    setArrastandoMais(false);
+    setDeslocamentoMais(0);
+    if (deveFechar) setMaisAberto(false);
+  };
 
   return (
     <div className={`app ${local.pathname === '/painel' ? 'pagina-inicio' : ''}`}>
@@ -183,11 +209,26 @@ export default function Layout() {
       {/* Folha "Mais" - abre de baixo no celular */}
       {maisAberto && (
         <div className="mais-fundo" onClick={() => setMaisAberto(false)}>
-          <div className="mais-folha" role="dialog" aria-modal="true" aria-label="Mais opções" onClick={(e) => e.stopPropagation()}>
-            <div className="mais-alca" />
-            <div className="mais-cabecalho">
-              <div><strong>Mais opções</strong><small>Encontre todas as áreas do Stokais</small></div>
-              <button className="btn btn-fantasma btn-icone" onClick={() => setMaisAberto(false)} aria-label="Fechar menu"><Icone nome="fechar" /></button>
+          <div
+            className={`mais-folha ${arrastandoMais ? 'arrastando' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mais opções"
+            onClick={(e) => e.stopPropagation()}
+            style={{ transform: `translateY(${deslocamentoMais}px)` }}
+          >
+            <div
+              className="mais-arraste"
+              onPointerDown={iniciarArrastoMais}
+              onPointerMove={moverArrastoMais}
+              onPointerUp={() => terminarArrastoMais(true)}
+              onPointerCancel={() => terminarArrastoMais(false)}
+            >
+              <div className="mais-alca" />
+              <div className="mais-cabecalho">
+                <div><strong>Mais opções</strong><small>Encontre todas as áreas do Stokais</small></div>
+                <button className="btn btn-fantasma btn-icone" onClick={() => setMaisAberto(false)} aria-label="Fechar menu"><Icone nome="fechar" /></button>
+              </div>
             </div>
             <div className="mais-lista">
               {grupos.map((grupo) => (

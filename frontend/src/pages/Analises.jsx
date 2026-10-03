@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
-import { hojePorExtenso, inicioDoMes, fimDoMes, mesAtual, moverMes, ehFuturo, rotuloMes } from '../utils/datas.js';
+import { inicioDoMes, fimDoMes, mesAtual, moverMes, ehFuturo, rotuloMes } from '../utils/datas.js';
 import { plural } from '../utils/texto.js';
 import { MARCOS_INDICACAO } from '../utils/marcos.js';
 
@@ -154,11 +154,7 @@ export default function Analises() {
   return (
     <>
       <header className="dash-cabecalho">
-        <div>
-          <p className="data-hoje"><Icone nome="calendario" /> {hojePorExtenso()}</p>
-          <h1>Análises</h1>
-          <p>Entenda os resultados e a evolução do seu negócio.</p>
-        </div>
+        <h1>Análises</h1>
         <div className="dash-cabecalho-acoes">
           <button
             className={`btn btn-secundario dash-privacidade ${valoresOcultos ? 'ativo' : ''}`}
@@ -171,8 +167,6 @@ export default function Analises() {
           <Link to="/vendas?nova=1" className="btn btn-primario"><Icone nome="mais" /> Nova venda</Link>
         </div>
       </header>
-
-      <p className="dica" style={{ marginBottom: 16 }}>Os valores são estimativas calculadas a partir dos dados cadastrados e não substituem a orientação de um contador.</p>
 
       {usuario?.plano?.tipo === 'teste' && diasRestantes !== null && diasRestantes <= 7 && (
         <Aviso tipo="alerta">

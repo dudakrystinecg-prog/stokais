@@ -427,7 +427,10 @@
   border-top: 1px solid var(--cor-linha);
   padding: 10px 12px calc(16px + env(safe-area-inset-bottom));
   animation: subir 0.18s ease-out;
+  transition: transform .2s ease-out;
+  will-change: transform;
 }
+.mais-folha.arrastando { transition: none; }
 @keyframes subir {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
@@ -439,6 +442,12 @@
   background: var(--cor-superficie-3);
   margin: 2px auto 12px;
 }
+.mais-arraste {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.mais-arraste:active { cursor: grabbing; }
 .mais-lista {
   display: flex;
   flex-direction: column;
