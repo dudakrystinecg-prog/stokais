@@ -1125,50 +1125,56 @@
 .catalogo-topo {
   position: relative;
   overflow: hidden;
+  min-height: clamp(170px, 24vw, 280px);
   background: var(--cat-destaque);
-  color: var(--cat-sobre-destaque);
-  padding: 40px 20px 32px;
 }
 .catalogo-topo::before, .catalogo-topo::after { content: ''; position: absolute; pointer-events: none; }
 .catalogo-topo::before { width: 280px; height: 280px; top: -150px; right: -70px; border: 34px solid color-mix(in srgb, var(--cat-sobre-destaque) 14%, transparent); border-radius: 50%; }
 .catalogo-topo::after { width: 240px; height: 85px; right: 8%; bottom: -55px; border-radius: 50%; background: color-mix(in srgb, var(--cat-sobre-destaque) 8%, transparent); transform: rotate(-12deg); }
-.catalogo-topo-interno { position: relative; z-index: 1; }
 .catalogo-capa-ofertas { background: linear-gradient(120deg, var(--cat-destaque), color-mix(in srgb, var(--cat-destaque) 56%, #ff8040)); }
 .catalogo-capa-ofertas::before { border-radius: 28px; transform: rotate(26deg); border-width: 42px; }
 .catalogo-capa-novidades { background: linear-gradient(135deg, color-mix(in srgb, var(--cat-destaque) 82%, #172136), var(--cat-destaque)); }
 .catalogo-capa-novidades::before { border-style: dashed; }
 .catalogo-capa-imagem { background-position: center; background-size: cover; }
-.catalogo-capa-imagem::before { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; background: linear-gradient(90deg, color-mix(in srgb, #07111f 84%, transparent), color-mix(in srgb, #07111f 35%, transparent)); }
+.catalogo-capa-imagem::before { display: none; }
 .catalogo-capa-imagem::after { display: none; }
-.catalogo-capa-selo { display: inline-flex; margin-bottom: 12px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--cat-sobre-destaque) 50%, transparent); border-radius: var(--raio-pilula); background: color-mix(in srgb, var(--cat-sobre-destaque) 10%, transparent); font-size: 10px; font-weight: 800; letter-spacing: .09em; }
-.catalogo-topo-interno {
+.catalogo-identidade-faixa {
+  border-bottom: 1px solid var(--cor-linha);
+  background: var(--cat-fundo);
+}
+.catalogo-identidade-interna {
   max-width: 1120px;
   margin: 0 auto;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
 }
-.catalogo-topo h1 {
-  font-size: 34px;
+.catalogo-identidade-texto { min-width: 0; flex: 1; }
+.catalogo-capa-selo { display: inline-flex; margin-bottom: 7px; padding: 5px 9px; border: 1px solid color-mix(in srgb, var(--cat-destaque) 35%, var(--cor-linha)); border-radius: var(--raio-pilula); background: var(--cat-destaque-suave); color: var(--cat-preco); font-size: 9px; font-weight: 800; letter-spacing: .09em; }
+.catalogo-identidade-texto h1 {
+  color: var(--cor-texto);
+  font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
 .catalogo-frase {
-  opacity: 0.9;
-  margin-top: 8px;
-  font-size: 15.5px;
+  margin-top: 6px;
+  color: var(--cor-texto-2);
+  font-size: 14px;
   max-width: 620px;
 }
-.catalogo-mensagem-destaque { display: inline-flex; margin-top: 16px; padding: 9px 13px; border-radius: 10px; background: color-mix(in srgb, var(--cat-sobre-destaque) 15%, transparent); font-size: 13px; font-weight: 700; }
-.catalogo-contatos-faixa {
-  border-bottom: 1px solid var(--cor-linha);
-  background: var(--cat-fundo);
-}
+.catalogo-mensagem-destaque { display: inline-flex; margin-top: 10px; padding: 7px 10px; border-radius: 9px; background: var(--cat-destaque-suave); color: var(--cat-preco); font-size: 12px; font-weight: 700; }
 .catalogo-contatos {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 12px 20px;
+  max-width: 540px;
+  margin: 0;
+  padding: 0;
 }
 .catalogo-contatos a {
   display: inline-flex;
@@ -1372,10 +1378,16 @@
 /* ----- Celular: 2 produtos por linha, tudo mais compacto ----- */
 @media (max-width: 600px) {
   .catalogo-topo {
-    padding: 26px 16px 20px;
+    min-height: 128px;
   }
-  .catalogo-topo h1 {
-    font-size: 26px;
+  .catalogo-identidade-interna {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 12px 12px;
+  }
+  .catalogo-identidade-texto h1 {
+    font-size: 23px;
   }
   .catalogo-frase {
     font-size: 14px;
@@ -1387,9 +1399,10 @@
   }
   .catalogo-contatos {
     flex-wrap: nowrap;
+    justify-content: flex-start;
     overflow-x: auto;
     margin: 0;
-    padding: 10px 12px;
+    padding: 0 0 2px;
     scrollbar-width: none;
   }
   .catalogo-contatos::-webkit-scrollbar {

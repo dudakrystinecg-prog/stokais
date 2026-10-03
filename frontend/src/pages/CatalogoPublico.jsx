@@ -201,18 +201,22 @@ export default function CatalogoPublico() {
         '--cat-destaque-suave': tema.destaqueSuave,
       }}
     >
-      <header className={`catalogo-topo catalogo-capa-${loja.estiloCapa || 'essencial'}${loja.capaUrl ? ' catalogo-capa-imagem' : ''}`} style={loja.capaUrl ? { backgroundImage: `url("${urlImagem(loja.capaUrl)}")` } : undefined}>
-        <div className="catalogo-topo-interno">
-          <div className="catalogo-capa-selo">{loja.estiloCapa === 'ofertas' ? 'OFERTAS DA SEMANA' : loja.estiloCapa === 'novidades' ? 'CHEGARAM NOVIDADES' : 'CATÁLOGO ONLINE'}</div>
-          <h1>{loja.nome}</h1>
-          {loja.descricao && <p className="catalogo-frase">{loja.descricao}</p>}
-          {loja.mensagemDestaque && <p className="catalogo-mensagem-destaque">{loja.mensagemDestaque}</p>}
+      <div
+        className={`catalogo-topo catalogo-capa-${loja.estiloCapa || 'essencial'}${loja.capaUrl ? ' catalogo-capa-imagem' : ''}`}
+        style={loja.capaUrl ? { backgroundImage: `url("${urlImagem(loja.capaUrl)}")` } : undefined}
+        role="img"
+        aria-label={`Capa da loja ${loja.nome}`}
+      />
 
-        </div>
-      </header>
-
-      {(loja.whatsapp || loja.telefone || instagramPublico) && (
-        <aside className="catalogo-contatos-faixa" aria-label="Contatos da loja">
+      <section className="catalogo-identidade-faixa" aria-label="Informações e contatos da loja">
+        <div className="catalogo-identidade-interna">
+          <div className="catalogo-identidade-texto">
+            <div className="catalogo-capa-selo">{loja.estiloCapa === 'ofertas' ? 'OFERTAS DA SEMANA' : loja.estiloCapa === 'novidades' ? 'CHEGARAM NOVIDADES' : 'CATÁLOGO ONLINE'}</div>
+            <h1>{loja.nome}</h1>
+            {loja.descricao && <p className="catalogo-frase">{loja.descricao}</p>}
+            {loja.mensagemDestaque && <p className="catalogo-mensagem-destaque">{loja.mensagemDestaque}</p>}
+          </div>
+          {(loja.whatsapp || loja.telefone || instagramPublico) && (
           <div className="catalogo-contatos">
             {loja.whatsapp && (
               <a href={`https://wa.me/${whatsComDdi}`} target="_blank" rel="noreferrer">
@@ -235,8 +239,9 @@ export default function CatalogoPublico() {
               </a>
             )}
           </div>
-        </aside>
-      )}
+          )}
+        </div>
+      </section>
 
       {/* Busca e categorias ficam presas no topo ao rolar */}
       <div className="catalogo-barra">
