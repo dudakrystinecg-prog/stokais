@@ -77,6 +77,21 @@ test('link público legado continua funcionando antes da migração', async () =
   assert.equal(pagina.saida.catalogo.id, null);
 });
 
+test('link público só sinaliza Instagram quando a loja autoriza a exibição', async () => {
+  const u = await usuario('essencial');
+  u.loja.instagram = '@lojateste';
+  await u.save();
+  const paginaOculta = await chamar(publico.catalogoPublico, { params: { slug: u.slug } });
+  assert.equal(paginaOculta.saida.loja.instagram, '');
+  assert.equal(paginaOculta.saida.loja.exibirInstagramCatalogo, false);
+
+  u.loja.exibirInstagramCatalogo = true;
+  await u.save();
+  const paginaPublica = await chamar(publico.catalogoPublico, { params: { slug: u.slug } });
+  assert.equal(paginaPublica.saida.loja.exibirInstagramCatalogo, true);
+  assert.equal(paginaPublica.saida.loja.instagram, '@lojateste');
+});
+
 test('pedido público aceita apenas produtos do catálogo e registra sua origem', async () => {
   const u = await usuario('profissional');
   const permitido = await Product.create({ dono: u._id, nome: 'Permitido', precoCusto: 2, precoVenda: 8, quantidadeEstoque: 3, visivelNoCatalogo: true });

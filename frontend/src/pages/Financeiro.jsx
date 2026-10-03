@@ -130,20 +130,19 @@ export default function Financeiro() {
 
   return (
     <>
-      <div className="cabecalho-pagina">
+      <div className="cabecalho-pagina financeiro-cabecalho">
         <div>
           <h1>Financeiro</h1>
           <p>Quanto entrou e saiu do caixa, e o que ainda falta receber.</p>
+        </div>
+        <div className="financeiro-acoes-topo">
+          <button className="btn btn-primario" onClick={() => abrirLancamento()}><Icone nome="mais" /> Novo lançamento</button>
+          <button className="btn btn-secundario" onClick={exportarExtrato}><Icone nome="baixar" /> Exportar extrato</button>
         </div>
       </div>
 
       <Aviso tipo="erro">{erro}</Aviso>
       <Aviso tipo="sucesso">{sucesso}</Aviso>
-
-      <div className="financeiro-acoes-topo">
-        <button className="btn btn-primario" onClick={() => abrirLancamento()}><Icone nome="mais" /> Novo lançamento</button>
-        <button className="btn btn-secundario" onClick={exportarExtrato}><Icone nome="baixar" /> Exportar extrato</button>
-      </div>
 
       {/* FLUXO DE CAIXA DO MÊS */}
       <section className="cartao balanco">

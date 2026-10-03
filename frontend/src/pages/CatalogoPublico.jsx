@@ -144,6 +144,7 @@ export default function CatalogoPublico() {
 
   const numeroWhats = String(loja.whatsapp || '').replace(/\D/g, '');
   const whatsComDdi = numeroWhats.length >= 12 ? numeroWhats : `55${numeroWhats}`;
+  const instagramPublico = Boolean(loja.exibirInstagramCatalogo && loja.instagram);
   const abrirWhatsapp = (texto) => {
     const url = numeroWhats
       ? `https://wa.me/${whatsComDdi}?text=${encodeURIComponent(texto)}`
@@ -207,29 +208,35 @@ export default function CatalogoPublico() {
           {loja.descricao && <p className="catalogo-frase">{loja.descricao}</p>}
           {loja.mensagemDestaque && <p className="catalogo-mensagem-destaque">{loja.mensagemDestaque}</p>}
 
+        </div>
+      </header>
+
+      {(loja.whatsapp || loja.telefone || instagramPublico) && (
+        <aside className="catalogo-contatos-faixa" aria-label="Contatos da loja">
           <div className="catalogo-contatos">
             {loja.whatsapp && (
               <a href={`https://wa.me/${whatsComDdi}`} target="_blank" rel="noreferrer">
-                <Icone nome="mensagem" /> {loja.whatsapp}
+                <Icone nome="mensagem" /><span><small>WhatsApp</small>{loja.whatsapp}</span>
               </a>
             )}
             {loja.telefone && (
               <a href={`tel:${String(loja.telefone).replace(/[^\d+]/g, '')}`}>
-                <Icone nome="telefone" /> {loja.telefone}
+                <Icone nome="telefone" /><span><small>Telefone</small>{loja.telefone}</span>
               </a>
             )}
-            {loja.instagram && (
+            {instagramPublico && (
               <a
                 href={`https://instagram.com/${String(loja.instagram).replace('@', '')}`}
                 target="_blank"
                 rel="noreferrer"
+                className="catalogo-instagram"
               >
-                <Icone nome="instagram" /> {String(loja.instagram).startsWith('@') ? loja.instagram : `@${loja.instagram}`}
+                <Icone nome="instagram" /><span><small>Siga no Instagram</small>{String(loja.instagram).startsWith('@') ? loja.instagram : `@${loja.instagram}`}</span>
               </a>
             )}
           </div>
-        </div>
-      </header>
+        </aside>
+      )}
 
       {/* Busca e categorias ficam presas no topo ao rolar */}
       <div className="catalogo-barra">

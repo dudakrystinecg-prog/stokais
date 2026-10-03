@@ -2,13 +2,18 @@ import Catalog from '../models/Catalog.js';
 import User from '../models/User.js';
 import { temRecurso } from '../config/planos.js';
 
-const lojaLegada = (dono) => ({
-  nome: dono.loja?.nome || dono.nome,
-  whatsapp: dono.loja?.whatsapp || '', telefone: dono.loja?.telefone || '', instagram: dono.loja?.instagram || '',
-  descricao: dono.loja?.descricao || '', mensagemDestaque: dono.loja?.mensagemDestaque || '',
-  estiloCapa: dono.loja?.estiloCapa || 'essencial', capaUrl: dono.loja?.capaUrl || '',
-  corTema: dono.loja?.corTema || '#00D4FF', logoUrl: dono.loja?.logoUrl || '',
-});
+const lojaLegada = (dono) => {
+  const exibirInstagramCatalogo = Boolean(dono.loja?.exibirInstagramCatalogo);
+  return {
+    nome: dono.loja?.nome || dono.nome,
+    whatsapp: dono.loja?.whatsapp || '', telefone: dono.loja?.telefone || '',
+    instagram: exibirInstagramCatalogo ? dono.loja?.instagram || '' : '',
+    exibirInstagramCatalogo,
+    descricao: dono.loja?.descricao || '', mensagemDestaque: dono.loja?.mensagemDestaque || '',
+    estiloCapa: dono.loja?.estiloCapa || 'essencial', capaUrl: dono.loja?.capaUrl || '',
+    corTema: dono.loja?.corTema || '#00D4FF', logoUrl: dono.loja?.logoUrl || '',
+  };
+};
 
 export const resolverCatalogoPublico = async (slug) => {
   let catalogo = await Catalog.findOne({ slug, ativo: true }).lean();

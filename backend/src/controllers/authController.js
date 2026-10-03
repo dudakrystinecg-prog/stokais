@@ -298,6 +298,9 @@ export const atualizarPerfil = async (req, res, next) => {
       return res.status(400).json({ erro: 'Dados da loja em formato inválido.' });
     }
     if (loja) {
+      if (loja.exibirInstagramCatalogo !== undefined && typeof loja.exibirInstagramCatalogo !== 'boolean') {
+        return res.status(400).json({ erro: 'Preferência de exibição do Instagram inválida.' });
+      }
       // A cor vai parar no estilo da página pública: so aceita #RRGGBB, nada mais.
       if (loja.corTema !== undefined) {
         let cor = String(loja.corTema).trim();
@@ -321,6 +324,9 @@ export const atualizarPerfil = async (req, res, next) => {
       permitidos.forEach((campo) => {
         if (loja[campo] !== undefined) usuario.loja[campo] = textoSeguro(loja[campo], limites[campo]);
       });
+      if (typeof loja.exibirInstagramCatalogo === 'boolean') {
+        usuario.loja.exibirInstagramCatalogo = loja.exibirInstagramCatalogo;
+      }
       if (usuario.loja.logoUrl && !urlHttpValida(usuario.loja.logoUrl)) {
         return res.status(400).json({ erro: 'O endereço do logo precisa começar com https:// ou http://.' });
       }

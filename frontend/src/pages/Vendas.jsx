@@ -356,26 +356,27 @@ export default function Vendas() {
       <Aviso tipo="erro">{erro}</Aviso>
       <Aviso tipo="sucesso">{sucesso}</Aviso>
 
-      <div className="vendas-periodo cartao">
-        <button className="seta-mes" onClick={() => setPeriodo(moverMes(periodo, -1))} aria-label="Mês anterior">
-          <Icone nome="esquerda" />
-        </button>
-        <div>
-          <small>Período</small>
-          <strong>{rotuloMes(periodo.ano, periodo.mes)}</strong>
-        </div>
-        <button className="seta-mes" onClick={() => setPeriodo(moverMes(periodo, 1))}
-          disabled={ehFuturo(moverMes(periodo, 1))} aria-label="Próximo mês">
-          <Icone nome="direita" />
-        </button>
-      </div>
-
-      <section className="vendas-filtros-area" aria-label="Filtros do histórico">
-        <div className="vendas-filtros-barra">
-          <button className={`btn btn-secundario ${filtrosAtivos.length ? 'tem-filtros' : ''}`} onClick={() => setFiltrosAbertos((aberto) => !aberto)} aria-expanded={filtrosAbertos}>
-            <Icone nome="busca" /> Filtrar histórico {filtrosAtivos.length > 0 && <b>{filtrosAtivos.length}</b>}
-          </button>
-          {filtrosAtivos.length > 0 && <button className="botao-link" onClick={limparFiltros}>Limpar filtros</button>}
+      <section className="cartao vendas-ferramentas" aria-label="Período e filtros do histórico">
+        <div className="vendas-ferramentas-linha">
+          <div className="vendas-periodo">
+            <button className="seta-mes" onClick={() => setPeriodo(moverMes(periodo, -1))} aria-label="Mês anterior">
+              <Icone nome="esquerda" />
+            </button>
+            <div>
+              <small>Período</small>
+              <strong>{rotuloMes(periodo.ano, periodo.mes)}</strong>
+            </div>
+            <button className="seta-mes" onClick={() => setPeriodo(moverMes(periodo, 1))}
+              disabled={ehFuturo(moverMes(periodo, 1))} aria-label="Próximo mês">
+              <Icone nome="direita" />
+            </button>
+          </div>
+          <div className="vendas-filtros-barra">
+            <button className={`btn btn-secundario ${filtrosAtivos.length ? 'tem-filtros' : ''}`} onClick={() => setFiltrosAbertos((aberto) => !aberto)} aria-expanded={filtrosAbertos}>
+              <Icone nome="busca" /> Filtrar histórico {filtrosAtivos.length > 0 && <b>{filtrosAtivos.length}</b>}
+            </button>
+            {filtrosAtivos.length > 0 && <button className="botao-link" onClick={limparFiltros}>Limpar filtros</button>}
+          </div>
         </div>
 
         {filtrosAbertos && <form className="cartao vendas-filtros-painel" onSubmit={aplicarFiltros}>

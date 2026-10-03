@@ -25,6 +25,7 @@ const userSchema = new mongoose.Schema(
       whatsapp: { type: String, default: '', maxlength: 30 },
       telefone: { type: String, default: '', maxlength: 30 },
       instagram: { type: String, default: '', maxlength: 80 },
+      exibirInstagramCatalogo: { type: Boolean, default: false },
       descricao: { type: String, default: '', maxlength: 1000 },
       mensagemDestaque: { type: String, default: '', maxlength: 120 },
       estiloCapa: {

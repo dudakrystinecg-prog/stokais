@@ -116,6 +116,7 @@ export default function Perfil() {
     whatsapp: usuario?.loja?.whatsapp || '',
     telefone: usuario?.loja?.telefone || '',
     instagram: usuario?.loja?.instagram || '',
+    exibirInstagramCatalogo: Boolean(usuario?.loja?.exibirInstagramCatalogo),
     descricao: usuario?.loja?.descricao || '',
     mensagemDestaque: usuario?.loja?.mensagemDestaque || '',
     estiloCapa: usuario?.loja?.estiloCapa || 'essencial',
@@ -164,6 +165,7 @@ export default function Perfil() {
           whatsapp: form.whatsapp,
           telefone: form.telefone,
           instagram: form.instagram,
+          exibirInstagramCatalogo: form.exibirInstagramCatalogo,
           descricao: form.descricao,
           mensagemDestaque: form.mensagemDestaque,
           estiloCapa: form.estiloCapa,
@@ -361,6 +363,15 @@ export default function Perfil() {
           <div className="campo">
             <label>Instagram</label>
             <input value={form.instagram} onChange={mudar('instagram')} placeholder="@sualoja" />
+            <label className="caixa-marcar contato-publico-opcao">
+              <input
+                type="checkbox"
+                checked={form.exibirInstagramCatalogo}
+                onChange={mudar('exibirInstagramCatalogo')}
+                disabled={!form.instagram.trim()}
+              />
+              <span><strong>Mostrar Instagram no catálogo</strong><small>Exibe um botão clicável para o cliente visitar e seguir seu perfil.</small></span>
+            </label>
           </div>
 
           <div className="campo">
