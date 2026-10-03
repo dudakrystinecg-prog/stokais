@@ -9,7 +9,7 @@ import ServiceOrder from '../models/ServiceOrder.js';
 import { plural, regexDeBusca } from '../utils/helpers.js';
 import { valorEmCentavos, precoEmCentavos, reaisDeCentavos, repartirCentavos } from '../utils/valoresVenda.js';
 import { lerPeriodo } from '../utils/periodo.js';
-import { acumularVendas, construirEficiencia, totaisDoPeriodo, variacao, chaveDiaBRT, arred2 } from '../utils/relatorioFinanceiro.js';
+import { acumularVendas, comporLucroVenda, construirEficiencia, totaisDoPeriodo, variacao, chaveDiaBRT, arred2 } from '../utils/relatorioFinanceiro.js';
 import { resumirLancamentos, aplicarAjuste } from '../utils/fluxoFinanceiro.js';
 
 /** Um valor de filtro "vale"? (não vazio e diferente de "todos"). */
@@ -106,6 +106,15 @@ export const balancoMensal = async (req, res, next) => {
 
     const atual = somar(vendas);
     const anterior = somar(vendasAnteriores);
+    const composicaoPeriodo = vendas.reduce((acc, venda) => {
+      const composicao = comporLucroVenda(venda);
+      for (const campo of Object.keys(acc)) acc[campo] += composicao[campo] || 0;
+      return acc;
+    }, {
+      subtotalProdutos: 0, custoProdutos: 0, margemProdutos: 0, desconto: 0,
+      freteCobrado: 0, custoFrete: 0, outrosCustos: 0, taxaPagamento: 0,
+      faturamento: 0, lucroFinal: 0, divergencia: 0,
+    });
 
     /* --- Variação em relacao ao mês passado --- */
     const variacao = (agora, antes) => {
@@ -172,6 +181,9 @@ export const balancoMensal = async (req, res, next) => {
         numeroVendas: atual.numeroVendas,
         ticketMedio: atual.numeroVendas ? arred(atual.faturamento / atual.numeroVendas) : 0,
         lucroMedio: atual.numeroVendas ? arred(atual.lucro / atual.numeroVendas) : 0,
+        composicaoLucro: Object.fromEntries(
+          Object.entries(composicaoPeriodo).map(([campo, valor]) => [campo, arred(valor)])
+        ),
       },
       mesAnterior: {
         lucro: arred(anterior.lucro),
@@ -183,7 +195,10 @@ export const balancoMensal = async (req, res, next) => {
       porDia,
       melhorDia: melhorDia && melhorDia.lucro > 0 ? melhorDia : null,
       topProdutos,
-      vendas: vendas.slice(0, 100),
+      vendas: vendas.slice(0, 100).map((venda) => ({
+        ...venda.toObject(),
+        composicaoLucro: comporLucroVenda(venda),
+      })),
       filtrosAplicados: aplicados,
     });
   } catch (erro) {
@@ -220,8 +235,6 @@ export const relatorioMensal = async (req, res, next) => {
     const resumoAjustesAnterior = resumirLancamentos(ajustesAnteriores);
 
     const faturamento = vendas.reduce((s, v) => s + v.faturamento, 0);
-    const custo = vendas.reduce((s, v) => s + v.custoTotal, 0);
-    const lucroBruto = vendas.reduce((s, v) => s + v.lucro, 0);
     const totalGastos = gastos.reduce((s, g) => s + g.valor, 0);
 
     // Agrupa lucro e faturamento por um campo (canal ou forma de pagamento).
@@ -472,12 +485,12 @@ export const relatorioMensal = async (req, res, next) => {
       periodo: { inicio, fim },
       resumo: {
         faturamento: arred(faturamento),
-        custo: arred(custo),
-        lucroBruto: arred(lucroBruto),
+        custo: eficiencia.cmv.valor,
+        lucroBruto: eficiencia.lucroBruto.valor,
         gastos: arred(totalGastos),
-        lucroLiquidoAntesDosAjustes: arred(lucroBruto - totalGastos),
+        lucroLiquidoAntesDosAjustes: arred(lucroAntesAjustes),
         ajustesManuais: { ...resumoAjustes, considerado: considerarAjustes },
-        lucroLiquido: aplicarAjuste(lucroBruto - totalGastos, resumoAjustes, considerarAjustes),
+        lucroLiquido: eficiencia.lucroLiquido.valor,
         numeroVendas: vendas.length,
       },
       porCanal: agrupar('canalVenda'),

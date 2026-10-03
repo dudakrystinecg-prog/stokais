@@ -150,6 +150,8 @@ export default function Analises() {
   const topProdutos = maisLucrativos.filter((produto) => produto.lucro > 0);
   const proximoPeriodo = moverMes(periodo, 1);
   const valorFinanceiro = (valor) => (valoresOcultos ? 'R$ ••••••' : dinheiro(valor));
+  const margemProdutos = balanco.resumo?.composicaoLucro?.margemProdutos ?? metricas.lucroBruto ?? 0;
+  const diferencaCustosVenda = margemProdutos - (balanco.resumo?.lucro || 0);
 
   return (
     <>
@@ -189,6 +191,7 @@ export default function Analises() {
             <small>Lucro líquido em {rotuloMes(periodo.ano, periodo.mes)}</small>
             <strong className={metricas.lucroLiquido < 0 ? 'negativo' : ''}>{valorFinanceiro(metricas.lucroLiquido)}</strong>
             <p>{plural(metricas.numeroVendas, 'venda registrada', 'vendas registradas')} neste mês</p>
+            {Math.abs(diferencaCustosVenda) >= 0.01 && <p className="dash-hero-reconciliacao">Lucro dos produtos: {valorFinanceiro(margemProdutos)}. Diferença de taxas, descontos, frete e outros custos: {valorFinanceiro(diferencaCustosVenda)}.</p>}
             <Variacao valor={balanco.mesAnterior?.variacaoLucro} />
           </div>
           </div>
@@ -266,6 +269,10 @@ export default function Analises() {
               <div><i className="entrada"><Icone nome="dinheiro" /></i><span>Entrou em vendas</span><strong>{valorFinanceiro(metricas.faturamento)}</strong></div>
               <b>−</b>
               <div><i className="custo"><Icone nome="caixa" /></i><span>Custo dos produtos</span><strong>{valorFinanceiro(metricas.custo)}</strong></div>
+              <b>−</b>
+              <div><i className="custo"><Icone nome="dinheiro" /></i><span>Taxas de pagamento</span><strong>{valorFinanceiro(relatorio.eficiencia?.taxasPagamento?.valor || 0)}</strong></div>
+              <b>−</b>
+              <div><i className="custo"><Icone nome="gasto" /></i><span>Frete e outros custos da venda</span><strong>{valorFinanceiro(relatorio.eficiencia?.custosDaVenda?.valor || 0)}</strong></div>
               <b>−</b>
               <div><i className="gastos"><Icone nome="gasto" /></i><span>Gastos do negócio</span><strong>{valorFinanceiro(metricas.gastos)}</strong></div>
               <b>=</b>

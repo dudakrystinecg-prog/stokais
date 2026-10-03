@@ -370,6 +370,7 @@
 }
 .dash-hero-topo strong.negativo { color: var(--cor-negativo); }
 .dash-hero-topo p { color: var(--cor-texto-3); font-size: 13px; }
+.dash-hero-topo .dash-hero-reconciliacao { max-width: 520px; margin-top: 9px; padding: 9px 11px; border-radius: 10px; background: color-mix(in srgb, var(--cor-superficie) 55%, transparent); color: var(--cor-texto-2); line-height: 1.45; }
 .dash-variacao { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 5px 8px; border-radius: 8px; font-size: 10px; font-weight: 700; }
 .dash-variacao .icone-svg { width: 13px; height: 13px; }
 .dash-variacao.positiva { color: var(--cor-lucro); background: var(--cor-lucro-suave); }
@@ -2694,6 +2695,7 @@
 .venda-lucro-box strong {
   color: var(--cor-lucro);
 }
+.venda-lucro-box > span { color: var(--cor-texto-3); font-size: 11px; }
 .venda-cartao-meta {
   display: flex;
   align-items: center;
@@ -2737,6 +2739,7 @@
   color: var(--cor-primaria);
   font-size: 20px;
 }
+.venda-previa-total > div { text-align: right; }
 .venda-previa-total small { display: block; margin-top: 3px; color: var(--cor-texto-3); font-size: 11px; }
 .venda-multiplos-itens { margin-top: 4px; }
 .venda-multiplos-itens small { display: block; margin-top: 7px; color: var(--cor-texto-3); font-size: 12px; line-height: 1.4; text-align: center; }
@@ -2753,7 +2756,7 @@
 .venda-carrinho-controles span { min-width: 18px; text-align: center; font-size: 13px; font-weight: 700; }
 .venda-carrinho-controles .icone-svg { width: 15px; height: 15px; }
 .venda-opcionais { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--cor-linha); border-radius: 12px; }
-.venda-opcionais summary, .venda-itens-historico summary { color: var(--cor-primaria); font-size: 13px; font-weight: 700; cursor: pointer; }
+.venda-opcionais summary, .venda-itens-historico summary, .venda-composicao-lucro summary { color: var(--cor-primaria); font-size: 13px; font-weight: 700; cursor: pointer; }
 .venda-opcionais[open] summary { margin-bottom: 14px; }
 .venda-taxa-aviso { margin: 8px 0; color: var(--cor-texto-3); font-size: 12px; line-height: 1.4; }
 .venda-pagamentos-historico { display: grid; gap: 8px; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--cor-superficie-2); }
@@ -2770,6 +2773,14 @@
 .venda-itens-historico > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; color: var(--cor-texto-2); font-size: 12px; border-bottom: 1px solid var(--cor-linha); }
 .venda-itens-historico > div span { overflow-wrap: anywhere; }
 .venda-itens-historico > div strong { white-space: nowrap; }
+.venda-itens-historico > div strong small { color: var(--cor-texto-3); font-size: 10px; font-weight: 500; }
+.venda-composicao-lucro { margin-top: 12px; padding: 11px 12px; border: 1px solid var(--cor-linha); border-radius: 11px; background: color-mix(in srgb, var(--cor-superficie-2) 75%, transparent); }
+.venda-composicao-lucro[open] summary { margin-bottom: 8px; }
+.venda-composicao-lucro > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; color: var(--cor-texto-2); font-size: 12px; }
+.venda-composicao-lucro > div strong { color: var(--cor-texto); white-space: nowrap; }
+.venda-composicao-lucro .venda-composicao-total { margin-top: 5px; padding-top: 9px; border-top: 1px solid var(--cor-linha); font-weight: 800; }
+.venda-composicao-lucro .venda-composicao-total strong { color: var(--cor-lucro); }
+.venda-divergencia { margin-top: 8px; color: var(--cor-negativo); font-size: 11px; line-height: 1.4; }
 .vendas-vazio .btn {
   margin-top: 16px;
 }

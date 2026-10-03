@@ -131,6 +131,7 @@ export default function Vendas() {
       chave, produtoId, varianteId: varianteId || null, quantidade: qtd,
       nome: produtoSelecionado.nome, nomeVariante: varianteSelecionada?.nome || '',
       precoVenda: varianteSelecionada?.precoVenda ?? produtoSelecionado.precoVenda,
+      precoCusto: varianteSelecionada?.precoCusto ?? produtoSelecionado.precoCusto,
       estoque: estoqueDisponivel,
     } };
   };
@@ -149,6 +150,9 @@ export default function Vendas() {
   const subtotalCarrinho = itensParaPrevia.reduce((total, item) => total + item.quantidade * item.precoVenda, 0);
   const totalPrevisto = subtotalCarrinho - (Number(String(desconto).replace(',', '.')) || 0)
     + (Number(String(freteCobrado).replace(',', '.')) || 0);
+  const custoProdutosPrevisto = itensParaPrevia.reduce(
+    (total, item) => total + item.quantidade * (item.precoCusto || 0), 0
+  );
   const centavosPrimeiraParte = Math.round((Number(String(valorPrimeiraParte).replace(',', '.')) || 0) * 100);
   const centavosTotalPrevisto = Math.round(totalPrevisto * 100);
   const restanteDividido = Math.max(0, (centavosTotalPrevisto - centavosPrimeiraParte) / 100);
@@ -156,6 +160,11 @@ export default function Vendas() {
   const taxaPrevista = metodoPrincipal && modoPagamento !== 'dividido'
     ? Math.round(centavosTotalPrevisto * (metodoPrincipal.taxaPercentual || 0) / 100) / 100 + (metodoPrincipal.taxaFixa || 0)
     : null;
+  const lucroProdutosPrevisto = subtotalCarrinho - custoProdutosPrevisto;
+  const lucroFinalPrevisto = totalPrevisto - custoProdutosPrevisto
+    - (Number(String(custoFrete).replace(',', '.')) || 0)
+    - (Number(String(outrosCustos).replace(',', '.')) || 0)
+    - (taxaPrevista || 0);
 
   const adicionarItem = () => {
     const resultado = prepararItemSelecionado();
@@ -210,7 +219,9 @@ export default function Vendas() {
         produtoId: item.produtoId, varianteId: item.varianteId || null,
         quantidade: Math.min(item.quantidade, estoque),
         nome: produto.nome, nomeVariante: variante?.nome || '',
-        precoVenda: variante?.precoVenda ?? produto.precoVenda, estoque,
+        precoVenda: variante?.precoVenda ?? produto.precoVenda,
+        precoCusto: variante?.precoCusto ?? produto.precoCusto,
+        estoque,
       });
     }
     setItens(carrinho);
@@ -400,8 +411,11 @@ export default function Vendas() {
               <strong>{dinheiro(resumo.faturamento || 0)}</strong>
             </div>
             <div className="cartao vendas-resumo-item lucro">
-              <small>Lucro bruto</small>
-              <strong>{dinheiro(resumo.lucro || 0)}</strong>
+              <small>Lucro dos produtos</small>
+              <strong>{dinheiro(resumo.composicaoLucro?.margemProdutos ?? resumo.lucro ?? 0)}</strong>
+              {Math.abs((resumo.composicaoLucro?.margemProdutos || 0) - (resumo.lucro || 0)) >= 0.01 && (
+                <span>Após custos da venda: {dinheiro(resumo.lucro || 0)}</span>
+              )}
             </div>
             <div className="cartao vendas-resumo-item">
               <small>Vendas</small>
@@ -447,8 +461,9 @@ export default function Vendas() {
                         <strong>{dinheiro(venda.faturamento)}</strong>
                       </div>
                       <div className="venda-lucro-box">
-                        <small>Lucro bruto</small>
-                        <strong>{dinheiro(venda.lucro)}</strong>
+                        <small>Lucro dos produtos</small>
+                        <strong>{dinheiro(venda.composicaoLucro?.margemProdutos ?? venda.lucro)}</strong>
+                        {Math.abs((venda.composicaoLucro?.margemProdutos ?? venda.lucro) - venda.lucro) >= 0.01 && <span>Após custos: {dinheiro(venda.lucro)}</span>}
                       </div>
                     </div>
                     {venda.pagamentos?.length > 0 && <div className="venda-pagamentos-historico">
@@ -463,8 +478,20 @@ export default function Vendas() {
                       <summary>Ver {plural(venda.itens.length, 'item', 'itens')} da venda</summary>
                       {venda.itens.map((item, indice) => <div key={`${item.produto}-${indice}`}>
                         <span>{item.quantidade}× {item.nomeProduto}{item.nomeVariante ? ` · ${item.nomeVariante}` : ''}</span>
-                        <strong>{dinheiro(item.faturamento)}</strong>
+                        <strong>{dinheiro(item.lucro)} <small>de lucro</small></strong>
                       </div>)}
+                    </details>}
+                    {venda.composicaoLucro && <details className="venda-composicao-lucro">
+                      <summary>Como o lucro foi calculado</summary>
+                      <div><span>Venda dos produtos</span><strong>{dinheiro(venda.composicaoLucro.subtotalProdutos)}</strong></div>
+                      <div><span>Custo dos produtos</span><strong>− {dinheiro(venda.composicaoLucro.custoProdutos)}</strong></div>
+                      {venda.composicaoLucro.desconto > 0 && <div><span>Desconto dado</span><strong>− {dinheiro(venda.composicaoLucro.desconto)}</strong></div>}
+                      {venda.composicaoLucro.freteCobrado > 0 && <div><span>Frete cobrado</span><strong>+ {dinheiro(venda.composicaoLucro.freteCobrado)}</strong></div>}
+                      {venda.composicaoLucro.custoFrete > 0 && <div><span>Custo do frete</span><strong>− {dinheiro(venda.composicaoLucro.custoFrete)}</strong></div>}
+                      {venda.composicaoLucro.taxaPagamento > 0 && <div><span>Taxa de pagamento</span><strong>− {dinheiro(venda.composicaoLucro.taxaPagamento)}</strong></div>}
+                      {venda.composicaoLucro.outrosCustos > 0 && <div><span>Outros custos</span><strong>− {dinheiro(venda.composicaoLucro.outrosCustos)}</strong></div>}
+                      <div className="venda-composicao-total"><span>Lucro final</span><strong>{dinheiro(venda.composicaoLucro.lucroFinal)}</strong></div>
+                      {Math.abs(venda.composicaoLucro.divergencia) >= 0.01 && <p className="venda-divergencia">Encontramos uma divergência neste registro. Fale com o suporte para corrigirmos sem alterar o estoque.</p>}
                     </details>}
 
                     <div className="venda-cartao-meta">
@@ -577,8 +604,8 @@ export default function Vendas() {
         </details>
         {itensParaPrevia.length > 0 && (
           <div className="venda-previa-total">
-            <span>Total previsto<small>Conferido ao confirmar</small></span>
-            <strong>{dinheiro(totalPrevisto)}</strong>
+            <span>Total da venda<small>Margem dos produtos: {dinheiro(lucroProdutosPrevisto)}</small></span>
+            <div><strong>{dinheiro(totalPrevisto)}</strong><small>Lucro após custos: {dinheiro(lucroFinalPrevisto)}</small></div>
           </div>
         )}
         <div className="acoes-formulario">

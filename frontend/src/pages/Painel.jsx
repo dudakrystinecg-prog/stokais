@@ -184,7 +184,7 @@ export default function Painel() {
       <section className="inicio-hoje">
         <div className="inicio-secao-titulo"><div><small>Agora</small><h2>Resumo de hoje</h2></div><Link to="/analises">Ver análises <Icone nome="direita" /></Link></div>
         <div className="inicio-resumo-grade">
-          <Link className="inicio-resumo-card" to="/analises" aria-label="Abrir análises de lucro"><span><Icone nome="subiu" /></span><small>Lucro bruto</small><strong>{dinheiro(resumoHoje.lucro)}</strong></Link>
+          <Link className="inicio-resumo-card" to="/analises" aria-label="Abrir análises de lucro"><span><Icone nome="subiu" /></span><small>Lucro após custos</small><strong>{dinheiro(resumoHoje.lucro)}</strong></Link>
           <Link className="inicio-resumo-card" to="/vendas" aria-label="Abrir histórico de vendas"><span><Icone nome="carrinho" /></span><small>Vendas</small><strong>{resumoHoje.numeroVendas}</strong></Link>
           <Link className="inicio-resumo-card" to="/vendas" aria-label="Abrir itens vendidos"><span><Icone nome="caixa" /></span><small>Itens vendidos</small><strong>{resumoHoje.unidades}</strong></Link>
         </div>

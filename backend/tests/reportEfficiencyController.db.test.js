@@ -89,8 +89,10 @@ test('venda com itens: CMV puro e sem dupla contagem (reconcilia com lucro)', as
   assert.equal(e.lucroAposTaxas.valor, 18); // 22 - 4
   assert.equal(e.lucroOperacional.valor, 13); // 40-18-4-5
   assert.equal(e.lucroLiquido.valor, 13);
-  // reconciliação: lucro operacional == soma do lucro das vendas (resumo.lucroBruto)
-  assert.equal(e.lucroOperacional.valor, r.saida.resumo.lucroBruto);
+  // O resumo agora preserva os nomes contábeis: bruto antes das despesas da venda,
+  // líquido depois de taxas, frete e outros custos.
+  assert.equal(r.saida.resumo.lucroBruto, 22);
+  assert.equal(r.saida.resumo.lucroLiquido, 13);
 });
 
 test('desconto e despesas operacionais', async () => {

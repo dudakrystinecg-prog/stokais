@@ -47,6 +47,39 @@ export const acumularVendas = (vendas = []) => {
   return acc;
 };
 
+/** Explica, em valores reconciliaveis, como o lucro final da venda foi formado. */
+export const comporLucroVenda = (venda = {}) => {
+  const itens = venda.itens?.length ? venda.itens : [venda];
+  const cmvCent = itens.reduce(
+    (total, item) => total + precoEmCentavos(item.precoCustoUnitario || 0) * (item.quantidade || 0),
+    0
+  );
+  const receitaCent = precoEmCentavos(venda.faturamento || 0);
+  const descontoCent = precoEmCentavos(venda.desconto || 0);
+  const freteCobradoCent = precoEmCentavos(venda.freteCobrado || 0);
+  const custoFreteCent = precoEmCentavos(venda.custoFrete || 0);
+  const outrosCustosCent = precoEmCentavos(venda.outrosCustos || 0);
+  const taxaPagamentoCent = precoEmCentavos(venda.taxaPagamento || 0);
+  const subtotalInformadoCent = precoEmCentavos(venda.subtotalProdutos || 0);
+  const subtotalCent = subtotalInformadoCent || (receitaCent + descontoCent - freteCobradoCent);
+  const lucroCalculadoCent = receitaCent - cmvCent - custoFreteCent - outrosCustosCent - taxaPagamentoCent;
+  const lucroRegistradoCent = precoEmCentavos(venda.lucro || 0);
+
+  return {
+    subtotalProdutos: reaisDeCentavos(subtotalCent),
+    custoProdutos: reaisDeCentavos(cmvCent),
+    margemProdutos: reaisDeCentavos(subtotalCent - cmvCent),
+    desconto: reaisDeCentavos(descontoCent),
+    freteCobrado: reaisDeCentavos(freteCobradoCent),
+    custoFrete: reaisDeCentavos(custoFreteCent),
+    outrosCustos: reaisDeCentavos(outrosCustosCent),
+    taxaPagamento: reaisDeCentavos(taxaPagamentoCent),
+    faturamento: reaisDeCentavos(receitaCent),
+    lucroFinal: reaisDeCentavos(lucroCalculadoCent),
+    divergencia: reaisDeCentavos(lucroRegistradoCent - lucroCalculadoCent),
+  };
+};
+
 /**
  * Monta o bloco `eficiencia` (em reais) a partir das métricas acumuladas e das
  * despesas operacionais (em centavos). Nunca gera NaN/Infinity.
