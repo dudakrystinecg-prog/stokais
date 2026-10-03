@@ -38,6 +38,7 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [categorias, setCategorias] = useState([]);
+  const [categoriaNova, setCategoriaNova] = useState(false);
   const [fornecedores, setFornecedores] = useState([]);
   const [usarVariantes, setUsarVariantes] = useState(false);
   const [leitorAberto, setLeitorAberto] = useState(false);
@@ -74,11 +75,13 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
         variantes: (produto.variantes || []).map((item) => ({ ...item, quantidadeEstoque: String(item.quantidadeEstoque) })),
       });
       setUsarVariantes(Boolean(produto.variantes?.length));
+      setCategoriaNova(false);
       setPrevia(produto.fotoUrl ? urlImagem(produto.fotoUrl) : '');
     } else {
       setForm(VAZIO);
       setPrevia('');
       setUsarVariantes(false);
+      setCategoriaNova(false);
     }
     setFoto(null);
     setResumoFoto('');
@@ -299,15 +302,35 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
         </div>
         <div className="campo">
           <label>Categoria</label>
-          <input
-            value={form.categoria}
-            onChange={mudar('categoria')}
-            placeholder="Ex: Maquiagem"
-            list="categorias-produto"
-          />
-          <datalist id="categorias-produto">
-            {categorias.map((categoria) => <option key={categoria} value={categoria} />)}
-          </datalist>
+          <select
+            value={categoriaNova ? '__nova__' : form.categoria}
+            onChange={(e) => {
+              if (e.target.value === '__nova__') {
+                setCategoriaNova(true);
+                setForm((atual) => ({ ...atual, categoria: '' }));
+              } else {
+                setCategoriaNova(false);
+                setForm((atual) => ({ ...atual, categoria: e.target.value }));
+              }
+            }}
+          >
+            <option value="">Escolha uma categoria</option>
+            {form.categoria && !categorias.includes(form.categoria) && !categoriaNova && <option value={form.categoria}>{form.categoria}</option>}
+            {categorias.map((categoria) => <option key={categoria} value={categoria}>{categoria}</option>)}
+            <option value="__nova__">+ Escrever nova categoria</option>
+          </select>
+          {categoriaNova && (
+            <input
+              value={form.categoria}
+              onChange={mudar('categoria')}
+              placeholder="Nome da nova categoria"
+              maxLength="80"
+              autoFocus
+              required
+              style={{ marginTop: 8 }}
+            />
+          )}
+          {categorias.length === 0 && !categoriaNova && <p className="dica">Ainda não há categorias. Escolha “Escrever nova categoria”.</p>}
         </div>
       </div>
 
