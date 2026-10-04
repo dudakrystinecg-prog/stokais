@@ -38,7 +38,7 @@ export default function Vendas() {
   const [quantidade, setQuantidade] = useState('1');
   const [buscaProduto, setBuscaProduto] = useState('');
   const [itens, setItens] = useState([]);
-  const [desconto, setDesconto] = useState('');
+  const [valorCombinado, setValorCombinado] = useState('');
   const [freteCobrado, setFreteCobrado] = useState('');
   const [custoFrete, setCustoFrete] = useState('');
   const [outrosCustos, setOutrosCustos] = useState('');
@@ -148,8 +148,14 @@ export default function Vendas() {
   const itemAtualParaPrevia = prepararItemSelecionado().item;
   const itensParaPrevia = itemAtualParaPrevia ? combinarItem(itens, itemAtualParaPrevia) : itens;
   const subtotalCarrinho = itensParaPrevia.reduce((total, item) => total + item.quantidade * item.precoVenda, 0);
-  const totalPrevisto = subtotalCarrinho - (Number(String(desconto).replace(',', '.')) || 0)
-    + (Number(String(freteCobrado).replace(',', '.')) || 0);
+  const valorCombinadoNumero = valorCombinado.trim() === ''
+    ? subtotalCarrinho
+    : Number(valorCombinado.replace(',', '.'));
+  const valorCombinadoValido = Number.isFinite(valorCombinadoNumero)
+    && valorCombinadoNumero >= 0 && valorCombinadoNumero <= subtotalCarrinho;
+  const valorProdutosPrevisto = valorCombinadoValido ? valorCombinadoNumero : subtotalCarrinho;
+  const descontoCalculado = Math.max(0, subtotalCarrinho - valorProdutosPrevisto);
+  const totalPrevisto = valorProdutosPrevisto + (Number(String(freteCobrado).replace(',', '.')) || 0);
   const custoProdutosPrevisto = itensParaPrevia.reduce(
     (total, item) => total + item.quantidade * (item.precoCusto || 0), 0
   );
@@ -160,7 +166,7 @@ export default function Vendas() {
   const taxaPrevista = metodoPrincipal && modoPagamento !== 'dividido'
     ? Math.round(centavosTotalPrevisto * (metodoPrincipal.taxaPercentual || 0) / 100) / 100 + (metodoPrincipal.taxaFixa || 0)
     : null;
-  const lucroProdutosPrevisto = subtotalCarrinho - custoProdutosPrevisto;
+  const lucroProdutosPrevisto = valorProdutosPrevisto - custoProdutosPrevisto;
   const lucroFinalPrevisto = totalPrevisto - custoProdutosPrevisto
     - (Number(String(custoFrete).replace(',', '.')) || 0)
     - (Number(String(outrosCustos).replace(',', '.')) || 0)
@@ -183,7 +189,7 @@ export default function Vendas() {
     setQuantidade('1');
     setBuscaProduto('');
     setItens([]);
-    setDesconto(''); setFreteCobrado(''); setCustoFrete(''); setOutrosCustos('');
+    setValorCombinado(''); setFreteCobrado(''); setCustoFrete(''); setOutrosCustos('');
     setDataVenda(''); setObservacao('');
     setCanal(canais[0] || CANAIS_VENDA[0]);
     setPagamento(pagamentos[0] || FORMAS_PAGAMENTO[0]);
@@ -242,6 +248,7 @@ export default function Vendas() {
       itensDaVenda = combinarItem(itens, resultado.item);
     }
     if (!itensDaVenda.length) return setErro('Escolha pelo menos um produto para a venda.');
+    if (!valorCombinadoValido) return setErro(`Informe um valor entre R$ 0,00 e ${dinheiro(subtotalCarrinho)} para os produtos.`);
     const pagamentoDetalhado = modoPagamento === 'dividido'
       ? { modo: 'dividido', partes: [
         { formaPagamento: pagamento, valor: valorPrimeiraParte },
@@ -258,7 +265,7 @@ export default function Vendas() {
         canalVenda: canal,
         formaPagamento: pagamento,
         clienteId: clienteId || undefined,
-        desconto: desconto || '0', freteCobrado: freteCobrado || '0',
+        desconto: descontoCalculado.toFixed(2), freteCobrado: freteCobrado || '0',
         custoFrete: custoFrete || '0', outrosCustos: outrosCustos || '0',
         data: dataVenda ? new Date(dataVenda).toISOString() : undefined, observacao,
         pagamentoDetalhado,
@@ -412,8 +419,8 @@ export default function Vendas() {
             </div>
             <div className="cartao vendas-resumo-item lucro">
               <small>Lucro dos produtos</small>
-              <strong>{dinheiro(resumo.composicaoLucro?.margemProdutos ?? resumo.lucro ?? 0)}</strong>
-              {Math.abs((resumo.composicaoLucro?.margemProdutos || 0) - (resumo.lucro || 0)) >= 0.01 && (
+              <strong>{dinheiro(resumo.composicaoLucro?.lucroProdutos ?? resumo.lucro ?? 0)}</strong>
+              {Math.abs((resumo.composicaoLucro?.lucroProdutos || 0) - (resumo.lucro || 0)) >= 0.01 && (
                 <span>Após custos da venda: {dinheiro(resumo.lucro || 0)}</span>
               )}
             </div>
@@ -462,8 +469,8 @@ export default function Vendas() {
                       </div>
                       <div className="venda-lucro-box">
                         <small>Lucro dos produtos</small>
-                        <strong>{dinheiro(venda.composicaoLucro?.margemProdutos ?? venda.lucro)}</strong>
-                        {Math.abs((venda.composicaoLucro?.margemProdutos ?? venda.lucro) - venda.lucro) >= 0.01 && <span>Após custos: {dinheiro(venda.lucro)}</span>}
+                        <strong>{dinheiro(venda.composicaoLucro?.lucroProdutos ?? venda.lucro)}</strong>
+                        {Math.abs((venda.composicaoLucro?.lucroProdutos ?? venda.lucro) - venda.lucro) >= 0.01 && <span>Após custos: {dinheiro(venda.lucro)}</span>}
                       </div>
                     </div>
                     {venda.pagamentos?.length > 0 && <div className="venda-pagamentos-historico">
@@ -570,13 +577,19 @@ export default function Vendas() {
             </select>
           </div>
         )}
-        <details className="venda-opcionais"><summary>Desconto, frete e mais opções</summary>
+        <details className="venda-opcionais"><summary>Preço final, frete e mais opções</summary>
           <div className="linha-campos">
-            <div className="campo"><label>Desconto (R$)</label><input inputMode="decimal" value={desconto} onChange={(e) => setDesconto(e.target.value)} placeholder="0,00" /></div>
-            <div className="campo"><label>Frete cobrado (R$)</label><input inputMode="decimal" value={freteCobrado} onChange={(e) => setFreteCobrado(e.target.value)} placeholder="0,00" /></div>
+            <div className="campo venda-valor-combinado">
+              <label>Por quanto você vendeu os produtos?</label>
+              <input inputMode="decimal" value={valorCombinado} onChange={(e) => setValorCombinado(e.target.value)} placeholder={subtotalCarrinho ? subtotalCarrinho.toFixed(2).replace('.', ',') : '0,00'} />
+              <small>Preço normal: {dinheiro(subtotalCarrinho)}. Digite o valor final combinado, não o valor do desconto.</small>
+              {descontoCalculado > 0 && <strong>Desconto calculado automaticamente: {dinheiro(descontoCalculado)}</strong>}
+              {descontoCalculado >= subtotalCarrinho * .5 && subtotalCarrinho > 0 && <span className="venda-desconto-alerta">Confira o valor: o desconto está em {Math.round((descontoCalculado / subtotalCarrinho) * 100)}%.</span>}
+            </div>
+            <div className="campo"><label>Frete pago pelo cliente (R$)</label><input inputMode="decimal" value={freteCobrado} onChange={(e) => setFreteCobrado(e.target.value)} placeholder="0,00" /></div>
           </div>
           <div className="linha-campos">
-            <div className="campo"><label>Custo do frete (R$)</label><input inputMode="decimal" value={custoFrete} onChange={(e) => setCustoFrete(e.target.value)} placeholder="0,00" /></div>
+            <div className="campo"><label>Quanto você pagou pelo frete (R$)</label><input inputMode="decimal" value={custoFrete} onChange={(e) => setCustoFrete(e.target.value)} placeholder="0,00" /></div>
             <div className="campo"><label>Outros custos (R$)</label><input inputMode="decimal" value={outrosCustos} onChange={(e) => setOutrosCustos(e.target.value)} placeholder="0,00" /></div>
           </div>
           <div className="campo"><label>Data da venda</label><input type="datetime-local" value={dataVenda} onChange={(e) => setDataVenda(e.target.value)} /></div>
@@ -604,7 +617,7 @@ export default function Vendas() {
         </details>
         {itensParaPrevia.length > 0 && (
           <div className="venda-previa-total">
-            <span>Total da venda<small>Margem dos produtos: {dinheiro(lucroProdutosPrevisto)}</small></span>
+            <span>Total da venda<small>Lucro dos produtos após desconto: {dinheiro(lucroProdutosPrevisto)}</small></span>
             <div><strong>{dinheiro(totalPrevisto)}</strong><small>Lucro após custos: {dinheiro(lucroFinalPrevisto)}</small></div>
           </div>
         )}

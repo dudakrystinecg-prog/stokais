@@ -69,6 +69,7 @@ export const comporLucroVenda = (venda = {}) => {
     subtotalProdutos: reaisDeCentavos(subtotalCent),
     custoProdutos: reaisDeCentavos(cmvCent),
     margemProdutos: reaisDeCentavos(subtotalCent - cmvCent),
+    lucroProdutos: reaisDeCentavos(subtotalCent - descontoCent - cmvCent),
     desconto: reaisDeCentavos(descontoCent),
     freteCobrado: reaisDeCentavos(freteCobradoCent),
     custoFrete: reaisDeCentavos(custoFreteCent),

@@ -22,6 +22,7 @@ test('composicao do lucro separa margem dos produtos e custos da venda', () => {
     subtotalProdutos: 310,
     custoProdutos: 150,
     margemProdutos: 160,
+    lucroProdutos: 140,
     desconto: 20,
     freteCobrado: 10,
     custoFrete: 8,

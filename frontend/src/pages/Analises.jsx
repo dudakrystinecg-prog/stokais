@@ -150,8 +150,10 @@ export default function Analises() {
   const topProdutos = maisLucrativos.filter((produto) => produto.lucro > 0);
   const proximoPeriodo = moverMes(periodo, 1);
   const valorFinanceiro = (valor) => (valoresOcultos ? 'R$ ••••••' : dinheiro(valor));
-  const margemProdutos = balanco.resumo?.composicaoLucro?.margemProdutos ?? metricas.lucroBruto ?? 0;
-  const diferencaCustosVenda = margemProdutos - (balanco.resumo?.lucro || 0);
+  const composicaoLucro = balanco.resumo?.composicaoLucro || {};
+  const margemProdutos = composicaoLucro.margemProdutos ?? metricas.lucroBruto ?? 0;
+  const lucroProdutos = composicaoLucro.lucroProdutos ?? margemProdutos;
+  const custosAdicionaisVenda = lucroProdutos - (balanco.resumo?.lucro || 0);
 
   return (
     <>
@@ -191,7 +193,11 @@ export default function Analises() {
             <small>Lucro líquido em {rotuloMes(periodo.ano, periodo.mes)}</small>
             <strong className={metricas.lucroLiquido < 0 ? 'negativo' : ''}>{valorFinanceiro(metricas.lucroLiquido)}</strong>
             <p>{plural(metricas.numeroVendas, 'venda registrada', 'vendas registradas')} neste mês</p>
-            {Math.abs(diferencaCustosVenda) >= 0.01 && <p className="dash-hero-reconciliacao">Lucro dos produtos: {valorFinanceiro(margemProdutos)}. Diferença de taxas, descontos, frete e outros custos: {valorFinanceiro(diferencaCustosVenda)}.</p>}
+            {(composicaoLucro.desconto > 0 || Math.abs(custosAdicionaisVenda) >= 0.01) && <p className="dash-hero-reconciliacao">
+              Margem antes dos descontos: {valorFinanceiro(margemProdutos)}.
+              {composicaoLucro.desconto > 0 && <> Descontos concedidos: {valorFinanceiro(composicaoLucro.desconto)}.</>}
+              {Math.abs(custosAdicionaisVenda) >= 0.01 && <> Taxas, frete e outros custos: {valorFinanceiro(custosAdicionaisVenda)}.</>}
+            </p>}
             <Variacao valor={balanco.mesAnterior?.variacaoLucro} />
           </div>
           </div>

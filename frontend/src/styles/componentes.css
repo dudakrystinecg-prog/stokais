@@ -2758,6 +2758,9 @@
 .venda-opcionais { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--cor-linha); border-radius: 12px; }
 .venda-opcionais summary, .venda-itens-historico summary, .venda-composicao-lucro summary { color: var(--cor-primaria); font-size: 13px; font-weight: 700; cursor: pointer; }
 .venda-opcionais[open] summary { margin-bottom: 14px; }
+.venda-valor-combinado > small { color: var(--cor-texto-3); line-height: 1.4; }
+.venda-valor-combinado > strong { color: var(--cor-lucro); font-size: 12px; }
+.venda-valor-combinado .venda-desconto-alerta { padding: 8px 10px; border-radius: 9px; background: rgba(245, 166, 35, .12); color: #f5a623; font-size: 12px; font-weight: 700; line-height: 1.35; }
 .venda-taxa-aviso { margin: 8px 0; color: var(--cor-texto-3); font-size: 12px; line-height: 1.4; }
 .venda-pagamentos-historico { display: grid; gap: 8px; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--cor-superficie-2); }
 .venda-pagamentos-historico > strong { font-size: 13px; }

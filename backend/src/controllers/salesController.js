@@ -111,7 +111,7 @@ export const balancoMensal = async (req, res, next) => {
       for (const campo of Object.keys(acc)) acc[campo] += composicao[campo] || 0;
       return acc;
     }, {
-      subtotalProdutos: 0, custoProdutos: 0, margemProdutos: 0, desconto: 0,
+      subtotalProdutos: 0, custoProdutos: 0, margemProdutos: 0, lucroProdutos: 0, desconto: 0,
       freteCobrado: 0, custoFrete: 0, outrosCustos: 0, taxaPagamento: 0,
       faturamento: 0, lucroFinal: 0, divergencia: 0,
     });
