@@ -52,6 +52,7 @@ export const registrarVendaCarrinho = async (req, res, next) => {
       produtoId: req.params.id, varianteId: req.body.varianteId, quantidade: req.body.quantidade,
     }] : req.body.itens);
     const desconto = valorEmCentavos(req.body.desconto, 'Desconto');
+    const acrescimo = valorEmCentavos(req.body.acrescimo, 'Acréscimo');
     const freteCobrado = valorEmCentavos(req.body.freteCobrado, 'Frete cobrado');
     const custoFrete = valorEmCentavos(req.body.custoFrete, 'Custo do frete');
     const outrosCustos = valorEmCentavos(req.body.outrosCustos, 'Outros custos');
@@ -124,10 +125,10 @@ export const registrarVendaCarrinho = async (req, res, next) => {
 
       const subtotalProdutos = linhas.reduce((soma, item) => soma + item.subtotal, 0);
       if (desconto > subtotalProdutos) throw erroDeEntrada('O desconto não pode ser maior que o valor dos produtos.');
-      if (![subtotalProdutos, desconto + freteCobrado, custoFrete + outrosCustos].every(Number.isSafeInteger)) {
+      if (![subtotalProdutos, desconto + acrescimo + freteCobrado, custoFrete + outrosCustos].every(Number.isSafeInteger)) {
         throw erroDeEntrada('O valor da venda é grande demais.');
       }
-      const faturamento = subtotalProdutos - desconto + freteCobrado;
+      const faturamento = subtotalProdutos - desconto + acrescimo + freteCobrado;
       const plano = montarPlanoPagamento(req.body.pagamentoDetalhado, faturamento, formaPagamento, data);
       const metodos = await PaymentMethod.find({ dono: req.user._id }).session(sessao).lean();
       const porNome = new Map(metodos.map((metodo) => [normalizarNome(metodo.nome), metodo]));
@@ -156,16 +157,18 @@ export const registrarVendaCarrinho = async (req, res, next) => {
       if (!Number.isSafeInteger(taxaPagamento)) throw erroDeEntrada('A taxa de pagamento é grande demais.');
       const pesos = linhas.map((item) => item.subtotal);
       const descontos = repartirCentavos(desconto, pesos);
+      const acrescimos = repartirCentavos(acrescimo, pesos);
       const fretesCobrados = repartirCentavos(freteCobrado, pesos);
       const custosFrete = repartirCentavos(custoFrete, pesos);
       const custosExtras = repartirCentavos(outrosCustos, pesos);
       const taxasPagamento = repartirCentavos(taxaPagamento, pesos);
       const itens = linhas.map((item, indice) => {
-        const faturamento = item.subtotal - descontos[indice] + fretesCobrados[indice];
+        const faturamento = item.subtotal - descontos[indice] + acrescimos[indice] + fretesCobrados[indice];
         const custoTotal = item.custoProdutos + custosFrete[indice] + custosExtras[indice] + taxasPagamento[indice];
         return {
           ...item, subtotal: reaisDeCentavos(item.subtotal),
           desconto: reaisDeCentavos(descontos[indice]),
+          acrescimo: reaisDeCentavos(acrescimos[indice]),
           freteCobrado: reaisDeCentavos(fretesCobrados[indice]),
           custoFrete: reaisDeCentavos(custosFrete[indice]),
           outrosCustos: reaisDeCentavos(custosExtras[indice]),
@@ -195,7 +198,8 @@ export const registrarVendaCarrinho = async (req, res, next) => {
         precoCustoUnitario: itens.length === 1 ? primeiro.precoCustoUnitario : 0,
         precoVendaUnitario: itens.length === 1 ? primeiro.precoVendaUnitario : 0,
         subtotalProdutos: reaisDeCentavos(subtotalProdutos),
-        desconto: reaisDeCentavos(desconto), freteCobrado: reaisDeCentavos(freteCobrado),
+        desconto: reaisDeCentavos(desconto), acrescimo: reaisDeCentavos(acrescimo),
+        freteCobrado: reaisDeCentavos(freteCobrado),
         custoFrete: reaisDeCentavos(custoFrete), outrosCustos: reaisDeCentavos(outrosCustos),
         modoPagamento: plano.modo,
         pagamentos: plano.partes.map((parte) => ({

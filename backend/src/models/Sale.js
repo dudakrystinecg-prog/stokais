@@ -14,6 +14,7 @@ const itemVendaSchema = new mongoose.Schema({
   precoVendaUnitario: { type: Number, required: true, min: 0 },
   subtotal: { type: Number, required: true, min: 0 },
   desconto: { type: Number, default: 0, min: 0 },
+  acrescimo: { type: Number, default: 0, min: 0 },
   freteCobrado: { type: Number, default: 0, min: 0 },
   custoFrete: { type: Number, default: 0, min: 0 },
   outrosCustos: { type: Number, default: 0, min: 0 },
@@ -90,6 +91,7 @@ const saleSchema = new mongoose.Schema(
     lucro: { type: Number, required: true },       // faturamento - custoTotal
     subtotalProdutos: { type: Number, default: 0, min: 0 },
     desconto: { type: Number, default: 0, min: 0 },
+    acrescimo: { type: Number, default: 0, min: 0 },
     freteCobrado: { type: Number, default: 0, min: 0 },
     custoFrete: { type: Number, default: 0, min: 0 },
     outrosCustos: { type: Number, default: 0, min: 0 },

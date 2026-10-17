@@ -193,9 +193,10 @@ export default function Analises() {
             <small>Lucro líquido em {rotuloMes(periodo.ano, periodo.mes)}</small>
             <strong className={metricas.lucroLiquido < 0 ? 'negativo' : ''}>{valorFinanceiro(metricas.lucroLiquido)}</strong>
             <p>{plural(metricas.numeroVendas, 'venda registrada', 'vendas registradas')} neste mês</p>
-            {(composicaoLucro.desconto > 0 || Math.abs(custosAdicionaisVenda) >= 0.01) && <p className="dash-hero-reconciliacao">
-              Margem antes dos descontos: {valorFinanceiro(margemProdutos)}.
+            {(composicaoLucro.desconto > 0 || composicaoLucro.acrescimo > 0 || Math.abs(custosAdicionaisVenda) >= 0.01) && <p className="dash-hero-reconciliacao">
+              Margem pelo preço cadastrado: {valorFinanceiro(margemProdutos)}.
               {composicaoLucro.desconto > 0 && <> Descontos concedidos: {valorFinanceiro(composicaoLucro.desconto)}.</>}
+              {composicaoLucro.acrescimo > 0 && <> Acréscimos nas vendas: {valorFinanceiro(composicaoLucro.acrescimo)}.</>}
               {Math.abs(custosAdicionaisVenda) >= 0.01 && <> Taxas, frete e outros custos: {valorFinanceiro(custosAdicionaisVenda)}.</>}
             </p>}
             <Variacao valor={balanco.mesAnterior?.variacaoLucro} />

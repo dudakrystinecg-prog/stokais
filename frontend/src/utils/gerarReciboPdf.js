@@ -39,6 +39,7 @@ export async function compartilharReciboPdf(venda, nomeLoja) {
   pdf.line(margem, y, 192, y);
   y += 8;
   if (venda.desconto > 0) linha(`Desconto: -${dinheiro(venda.desconto)}`, 10);
+  if (venda.acrescimo > 0) linha(`Acréscimo: +${dinheiro(venda.acrescimo)}`, 10);
   if (venda.freteCobrado > 0) linha(`Frete: ${dinheiro(venda.freteCobrado)}`, 10);
   linha(`Total da venda: ${dinheiro(venda.faturamento)}`, 13, true);
   y += 3;

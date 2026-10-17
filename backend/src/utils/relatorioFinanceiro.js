@@ -22,7 +22,7 @@ export const chaveDiaBRT = (data) => new Date(new Date(data).getTime() - 3 * 360
 export const acumularVendas = (vendas = []) => {
   const acc = {
     receitaCent: 0, cmvCent: 0, taxasCent: 0, custoFreteCent: 0, outrosCustosCent: 0,
-    descontosCent: 0, subtotalCent: 0, lucroCent: 0, unidades: 0, numeroVendas: 0,
+    descontosCent: 0, acrescimosCent: 0, subtotalCent: 0, lucroCent: 0, unidades: 0, numeroVendas: 0,
   };
   for (const v of vendas) {
     acc.receitaCent += precoEmCentavos(v.faturamento || 0);
@@ -31,7 +31,8 @@ export const acumularVendas = (vendas = []) => {
     acc.custoFreteCent += precoEmCentavos(v.custoFrete || 0);
     acc.outrosCustosCent += precoEmCentavos(v.outrosCustos || 0);
     acc.descontosCent += precoEmCentavos(v.desconto || 0);
-    const subtotal = v.subtotalProdutos || ((v.faturamento || 0) + (v.desconto || 0) - (v.freteCobrado || 0));
+    acc.acrescimosCent += precoEmCentavos(v.acrescimo || 0);
+    const subtotal = v.subtotalProdutos || ((v.faturamento || 0) + (v.desconto || 0) - (v.acrescimo || 0) - (v.freteCobrado || 0));
     acc.subtotalCent += precoEmCentavos(subtotal);
     acc.numeroVendas += 1;
     if (v.itens?.length) {
@@ -56,12 +57,13 @@ export const comporLucroVenda = (venda = {}) => {
   );
   const receitaCent = precoEmCentavos(venda.faturamento || 0);
   const descontoCent = precoEmCentavos(venda.desconto || 0);
+  const acrescimoCent = precoEmCentavos(venda.acrescimo || 0);
   const freteCobradoCent = precoEmCentavos(venda.freteCobrado || 0);
   const custoFreteCent = precoEmCentavos(venda.custoFrete || 0);
   const outrosCustosCent = precoEmCentavos(venda.outrosCustos || 0);
   const taxaPagamentoCent = precoEmCentavos(venda.taxaPagamento || 0);
   const subtotalInformadoCent = precoEmCentavos(venda.subtotalProdutos || 0);
-  const subtotalCent = subtotalInformadoCent || (receitaCent + descontoCent - freteCobradoCent);
+  const subtotalCent = subtotalInformadoCent || (receitaCent + descontoCent - acrescimoCent - freteCobradoCent);
   const lucroCalculadoCent = receitaCent - cmvCent - custoFreteCent - outrosCustosCent - taxaPagamentoCent;
   const lucroRegistradoCent = precoEmCentavos(venda.lucro || 0);
 
@@ -69,8 +71,9 @@ export const comporLucroVenda = (venda = {}) => {
     subtotalProdutos: reaisDeCentavos(subtotalCent),
     custoProdutos: reaisDeCentavos(cmvCent),
     margemProdutos: reaisDeCentavos(subtotalCent - cmvCent),
-    lucroProdutos: reaisDeCentavos(subtotalCent - descontoCent - cmvCent),
+    lucroProdutos: reaisDeCentavos(subtotalCent - descontoCent + acrescimoCent - cmvCent),
     desconto: reaisDeCentavos(descontoCent),
+    acrescimo: reaisDeCentavos(acrescimoCent),
     freteCobrado: reaisDeCentavos(freteCobradoCent),
     custoFrete: reaisDeCentavos(custoFreteCent),
     outrosCustos: reaisDeCentavos(outrosCustosCent),

@@ -24,6 +24,7 @@ test('composicao do lucro separa margem dos produtos e custos da venda', () => {
     margemProdutos: 160,
     lucroProdutos: 140,
     desconto: 20,
+    acrescimo: 0,
     freteCobrado: 10,
     custoFrete: 8,
     outrosCustos: 5,
@@ -32,6 +33,23 @@ test('composicao do lucro separa margem dos produtos e custos da venda', () => {
     lucroFinal: 130,
     divergencia: 0,
   });
+});
+
+test('composicao considera venda acima do preco cadastrado como acrescimo', () => {
+  const composicao = comporLucroVenda({
+    subtotalProdutos: 50,
+    faturamento: 70,
+    acrescimo: 20,
+    lucro: 40,
+    precoCustoUnitario: 30,
+    quantidade: 1,
+  });
+
+  assert.equal(composicao.margemProdutos, 20);
+  assert.equal(composicao.lucroProdutos, 40);
+  assert.equal(composicao.acrescimo, 20);
+  assert.equal(composicao.lucroFinal, 40);
+  assert.equal(composicao.divergencia, 0);
 });
 
 test('composicao sinaliza registro historico inconsistente sem alterar dados', () => {
