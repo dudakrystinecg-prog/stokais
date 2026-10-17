@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import Icone from './Icone.jsx';
 
@@ -38,6 +38,10 @@ export default function CompartilharCatalogo({ compacto = false, aoBaixarPdf, ge
   const { usuario } = useAuth();
   const nomeLoja = usuario?.loja?.nome || usuario?.nome;
   const link = `${window.location.origin}/catalogo/${usuario?.slug}`;
+  // A versão na URL faz o WhatsApp buscar novamente a prévia quando a capa muda,
+  // em vez de reutilizar indefinidamente uma imagem antiga do cache.
+  const versaoPreview = useMemo(() => Date.now().toString(36), [usuario?.slug, usuario?.loja?.capaUrl]);
+  const linkCompartilhamento = `${link}?preview=${versaoPreview}`;
 
   const [mensagem, setMensagem] = useState(() => {
     try {
@@ -57,11 +61,11 @@ export default function CompartilharCatalogo({ compacto = false, aoBaixarPdf, ge
     }
   }, [mensagem]);
 
-  const textoFinal = `${mensagem.trim()}\n\n${link}`;
+  const textoFinal = `${mensagem.trim()}\n\n${linkCompartilhamento}`;
   const linkWhatsapp = `https://wa.me/?text=${encodeURIComponent(textoFinal)}`;
 
   const copiar = async () => {
-    if (await copiarTexto(link)) {
+    if (await copiarTexto(linkCompartilhamento)) {
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2200);
     }

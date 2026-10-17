@@ -19,7 +19,7 @@ import { useAuth } from '../context/AuthContext.jsx';
  * observação opcional. Não há pagamento nem entrega na tela — isso a
  * loja combina na conversa.
  *
- * O carrinho fica no navegador do cliente (localStorage), por loja.
+ * O carrinho é temporário e um novo acesso ao link começa sempre vazio.
  */
 export default function CatalogoPublico() {
   const { slug } = useParams();
@@ -39,8 +39,6 @@ export default function CatalogoPublico() {
   const [aceitouTermos, setAceitouTermos] = useState(false);
   const [enviandoPedido, setEnviandoPedido] = useState(false);
   const [erroPedido, setErroPedido] = useState('');
-
-  const chaveCarrinho = `stokais:carrinho:${slug}`;
 
   useEffect(() => {
     api
@@ -66,23 +64,16 @@ export default function CatalogoPublico() {
     api.post(`/publico/catalogo/${slug}/visita`).catch(() => {});
   }, [slug, usuario?.slug, carregandoSessao]);
 
-  /* Recupera o carrinho salvo neste navegador. */
+  /* Descarta carrinhos persistidos por versões antigas. Cada novo acesso ao
+     catálogo começa limpo, sem reaproveitar escolhas feitas anteriormente. */
   useEffect(() => {
     try {
-      const salvo = JSON.parse(localStorage.getItem(chaveCarrinho) || '[]');
-      if (Array.isArray(salvo)) setCarrinho(salvo);
+      localStorage.removeItem(`stokais:carrinho:${slug}`);
     } catch {
-      /* sem carrinho salvo */
+      /* navegador sem armazenamento: não há nada para limpar */
     }
-  }, [chaveCarrinho]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(chaveCarrinho, JSON.stringify(carrinho));
-    } catch {
-      /* navegador sem armazenamento: segue sem salvar */
-    }
-  }, [carrinho, chaveCarrinho]);
+    setCarrinho([]);
+  }, [slug]);
 
   const categorias = useMemo(() => {
     const lista = [...new Set((dados?.produtos || []).map((p) => p.categoria).filter((c) => c && c !== 'Geral'))];

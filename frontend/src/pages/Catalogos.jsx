@@ -64,7 +64,7 @@ export default function Catalogos() {
     } catch (e) { setErro(lerErro(e)); } finally { setSalvando(false); }
   };
   const compartilhar = async (catalogo) => {
-    const url = `${window.location.origin}/catalogo/${catalogo.slug}`;
+    const url = `${window.location.origin}/catalogo/${catalogo.slug}?preview=${Date.now().toString(36)}`;
     try { if (navigator.share) await navigator.share({ title: catalogo.nome, text: `Confira o catálogo ${catalogo.nome}`, url }); else { await navigator.clipboard.writeText(url); setSucesso('Link copiado!'); } } catch { /* cancelamento do compartilhamento */ }
   };
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 
-let repl; let User; let Product; let Catalog; let CatalogStatDetail; let Order; let ctrl; let publico; let pedidos; let migrarCatalogos;
+let repl; let User; let Product; let Catalog; let CatalogStatDetail; let Order; let ctrl; let publico; let pedidos; let metaCatalogo; let migrarCatalogos;
 before(async () => {
   repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(repl.getUri('stokais-catalogos'));
@@ -15,12 +15,28 @@ before(async () => {
   ctrl = await import('../src/controllers/catalogController.js');
   publico = await import('../src/controllers/publicController.js');
   pedidos = await import('../src/controllers/orderController.js');
+  metaCatalogo = await import('../src/utils/metaCatalogo.js');
   ({ migrarCatalogos } = await import('../scripts/migrarCatalogos.js'));
 });
 after(async () => { await mongoose.disconnect(); await repl?.stop(); });
 
 const chamar = async (fn, req) => { let saida; let erro; const res = { json: (x) => { saida = x; }, status: (c) => ({ json: (x) => { saida = { _status: c, ...x }; } }) }; await fn(req, res, (e) => { erro = e; }); return { saida, erro }; };
 const usuario = async (nivel = 'profissional') => { const s = Math.random().toString(36).slice(2, 8); return User.create({ nome: 'Loja', email: `cat-${s}@x.com`, senha: 'segredo123', slug: `loja-${s}`, codigoIndicacao: `C${s}`, loja: { nome: 'Minha loja' }, plano: { tipo: 'ativo', nivel, pagoAte: new Date(Date.now() + 86400000) } }); };
+
+test('preview compartilhada prioriza a capa escolhida em vez da foto de produto', async () => {
+  const u = await usuario('essencial');
+  u.loja.capaUrl = 'https://ik.imagekit.io/stokais/capas/capa-da-loja.jpg';
+  await u.save();
+  await Product.create({
+    dono: u._id, nome: 'Produto mais vendido', precoCusto: 2, precoVenda: 4,
+    quantidadeEstoque: 1, quantidadeVendida: 99, visivelNoCatalogo: true,
+    fotoUrl: 'https://ik.imagekit.io/stokais/produtos/produto.jpg',
+  });
+
+  const dados = await metaCatalogo.dadosDoCatalogo(u.slug);
+  assert.equal(dados.capa.fotoUrl, u.loja.capaUrl);
+  assert.equal(dados.capa.origem, 'loja');
+});
 
 test('lista cria o catálogo principal compatível com o slug antigo', async () => {
   const u = await usuario();

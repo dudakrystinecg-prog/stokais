@@ -47,13 +47,23 @@ export const dadosDoCatalogo = async (slug) => {
   const contexto = await resolverCatalogoPublico(slug);
   if (!contexto) return null;
   const { dono, catalogo, loja, filtroProdutos: filtro } = contexto;
-  const [total, capa] = await Promise.all([
+  const [total, produtoCapa] = await Promise.all([
     Product.countDocuments(filtro),
     Product.findOne({ ...filtro, fotoUrl: { $ne: '' } })
       .sort({ quantidadeVendida: -1, updatedAt: -1 })
       .select('nome fotoUrl updatedAt')
       .lean(),
   ]);
+
+  // A capa escolhida pela loja sempre tem prioridade. A foto de um produto
+  // serve apenas como fallback quando nenhuma capa personalizada foi enviada.
+  const capa = loja.capaUrl ? {
+    _id: catalogo?._id || dono._id,
+    nome: loja.nome || 'Catálogo',
+    fotoUrl: loja.capaUrl,
+    updatedAt: catalogo?.updatedAt || dono.updatedAt,
+    origem: 'loja',
+  } : produtoCapa;
 
   return { dono, catalogo, loja, total, capa };
 };
@@ -142,7 +152,7 @@ export const imagemDoCatalogo = async (slug) => {
   if (!dados) return null;
 
   const { loja, capa } = dados;
-  const chave = `${slug}|${capa?._id}|${capa?.updatedAt}|${loja.corTema}`;
+  const chave = `${slug}|${capa?._id}|${capa?.updatedAt}|${capa?.fotoUrl}|${loja.corTema}`;
   if (cache.has(chave)) return cache.get(chave);
 
   let pipeline = null;

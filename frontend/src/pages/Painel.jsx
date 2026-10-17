@@ -88,7 +88,6 @@ export default function Painel() {
   const pendencias = estoqueBaixo + produtosParados + semFoto + pedidosNovos + totalOrcamentosAprovados + (receberAtrasado > 0 ? 1 : 0) + (pagarAtrasado > 0 ? 1 : 0);
   const linkCatalogo = `${window.location.origin}/catalogo/${usuario?.slug}`;
   const nomeLoja = usuario?.loja?.nome || usuario?.nome || 'minha loja';
-  const mensagemCatalogo = `Confira os produtos da ${nomeLoja}:\n${linkCatalogo}`;
   const etapasInicio = [
     { pronta: primeirosPassos?.produto?.concluido ?? produtos.length > 0, icone: 'caixa', titulo: 'Cadastre um produto', texto: 'Inclua foto, preço e quantidade para começar.', para: '/produtos?novo=1', acao: 'Cadastrar' },
     { pronta: primeirosPassos?.venda?.concluido ?? vendasRecentes.length > 0, icone: 'carrinho', titulo: 'Registre a primeira venda', texto: 'O Stokais atualiza estoque e lucro automaticamente.', para: '/vendas?nova=1', acao: 'Registrar' },
@@ -98,15 +97,17 @@ export default function Painel() {
   const inicioConcluido = etapasConcluidas === etapasInicio.length;
 
   const compartilharCatalogo = async () => {
+    const linkAtualizado = `${linkCatalogo}?preview=${Date.now().toString(36)}`;
+    const mensagemAtualizada = `Confira os produtos da ${nomeLoja}:\n${linkAtualizado}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: `Catálogo da ${nomeLoja}`, text: mensagemCatalogo, url: linkCatalogo });
+        await navigator.share({ title: `Catálogo da ${nomeLoja}`, text: mensagemAtualizada, url: linkAtualizado });
         return;
       }
     } catch (e) {
       if (e?.name === 'AbortError') return;
     }
-    if (await copiarTexto(linkCatalogo)) {
+    if (await copiarTexto(linkAtualizado)) {
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2200);
     }
