@@ -8,6 +8,7 @@ import { estoqueInvestidoTotal, enriquecerSemGiro, gerarSugestoes, margemLiquida
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
+import AjudaInfo from '../components/AjudaInfo.jsx';
 
 /** Lista com barras horizontais proporcionais ao maior valor. */
 function Barras({ itens, campo = 'lucro', cor = 'var(--cor-primaria)' }) {
@@ -172,7 +173,6 @@ export default function Relatorios() {
       <div className="cabecalho-pagina">
         <div>
           <h1>Relatórios</h1>
-          <p>De onde vem o seu lucro, e quanto sobra depois dos gastos.</p>
         </div>
         <div className="cabecalho-acoes">
           <button className="btn btn-secundario" onClick={exportarCsv} disabled={carregando || vazio} aria-label="Exportar relatório do mês em CSV">
@@ -239,7 +239,7 @@ export default function Relatorios() {
           <>
             {/* Lucro líquido em destaque */}
             <div className="numero-destaque" style={{ marginTop: 16 }}>
-              <small>Lucro líquido do mês (lucro das vendas − gastos)</small>
+              <small className="titulo-com-ajuda">Lucro líquido do mês <AjudaInfo titulo="Como o lucro líquido é calculado">Lucro das vendas menos os gastos operacionais cadastrados no período.</AjudaInfo></small>
               <strong className={r.lucroLiquido < 0 ? 'negativo' : ''}>{dinheiro(r.lucroLiquido)}</strong>
             </div>
 
@@ -262,14 +262,14 @@ export default function Relatorios() {
               </div>
             </div>
 
-            <p className="dica" style={{ marginTop: 10 }}>
-              Margem da venda: <strong>{margem.percentual.toLocaleString('pt-BR')}%</strong> ({dinheiro(margem.valor)}) — já
-              considerando descontos e taxas de pagamento. Os gastos operacionais entram só no lucro líquido do mês, não na margem.
-            </p>
+            <div className="linha-resumo-com-ajuda">
+              <span>Margem das vendas: <strong>{margem.percentual.toLocaleString('pt-BR')}%</strong></span>
+              <AjudaInfo titulo="Margem das vendas">Equivale a {dinheiro(margem.valor)} após descontos e taxas de pagamento. Os gastos operacionais aparecem apenas no lucro líquido do mês.</AjudaInfo>
+            </div>
 
             {comparacao && (
               <div className="balanco-secao relatorio-comparacao">
-                <div className="relatorio-secao-titulo"><div><h3>Comparação com o período anterior</h3><p>Mesmo número de dias, para uma leitura justa</p></div></div>
+                <div className="relatorio-secao-titulo"><div className="titulo-com-ajuda"><h3>Comparação com o período anterior</h3><AjudaInfo titulo="Sobre a comparação">Comparamos a mesma quantidade de dias dos dois períodos para evitar uma leitura distorcida.</AjudaInfo></div></div>
                 <div className="relatorio-comparacao-grade">
                   <article><small>Faturamento</small><strong>{dinheiro(comparacao.atual.faturamento)}</strong><VariacaoBadge valor={comparacao.variacoes.faturamento} /></article>
                   <article><small>Lucro líquido</small><strong>{dinheiro(comparacao.atual.lucroLiquido)}</strong><VariacaoBadge valor={comparacao.variacoes.lucroLiquido} /></article>
@@ -326,15 +326,14 @@ export default function Relatorios() {
 
       {eficiencia && (
         <section className="cartao balanco relatorio-saude" style={{ marginTop: 20 }}>
-          <div className="relatorio-secao-titulo"><div><h2>Saúde financeira</h2><p>Como cada R$ 100 de receita é consumido</p></div><span><Icone nome="grafico" /> Eficiência</span></div>
+          <div className="relatorio-secao-titulo"><div className="titulo-com-ajuda"><h2>Saúde financeira</h2><AjudaInfo titulo="Saúde financeira">Mostra quanto de cada R$ 100 vendido é consumido por produtos, taxas e gastos.</AjudaInfo></div><span><Icone nome="grafico" /> Eficiência</span></div>
           <div className="relatorio-saude-grade">
-            <article><small>CMV</small><strong>{eficiencia.cmv.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.cmv.valor)}</span><p>Custo dos produtos vendidos</p></article>
-            <article><small>Taxas</small><strong>{eficiencia.taxasPagamento.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.taxasPagamento.valor)}</span><p>Meios de pagamento</p></article>
-            <article><small>Custos da venda</small><strong>{eficiencia.custosDaVenda.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.custosDaVenda.valor)}</span><p>Frete pago e outros custos</p></article>
-            <article><small>Gastos operacionais</small><strong>{eficiencia.despesasOperacionais.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.despesasOperacionais.valor)}</span><p>Despesas cadastradas no mês</p></article>
+            <article><small>Custo dos produtos</small><strong>{eficiencia.cmv.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.cmv.valor)}</span></article>
+            <article><small>Taxas</small><strong>{eficiencia.taxasPagamento.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.taxasPagamento.valor)}</span></article>
+            <article><small>Custos da venda</small><strong>{eficiencia.custosDaVenda.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.custosDaVenda.valor)}</span></article>
+            <article><small>Gastos operacionais</small><strong>{eficiencia.despesasOperacionais.percentual.toLocaleString('pt-BR')}%</strong><span>{dinheiro(eficiencia.despesasOperacionais.valor)}</span></article>
           </div>
-          <div className="relatorio-resultado-linha"><span>Margem operacional</span><strong className={eficiencia.lucroOperacional.valor < 0 ? 'negativo' : ''}>{eficiencia.lucroOperacional.percentual.toLocaleString('pt-BR')}% · {dinheiro(eficiencia.lucroOperacional.valor)}</strong></div>
-          <p className="dica">O resultado considera somente os custos cadastrados. Impostos e juros ainda não informados não entram neste valor.</p>
+          <div className="relatorio-resultado-linha"><span className="titulo-com-ajuda">Margem operacional <AjudaInfo titulo="O que entra neste resultado">São considerados apenas os custos cadastrados no Stokais. Impostos e juros não informados não entram no cálculo.</AjudaInfo></span><strong className={eficiencia.lucroOperacional.valor < 0 ? 'negativo' : ''}>{eficiencia.lucroOperacional.percentual.toLocaleString('pt-BR')}% · {dinheiro(eficiencia.lucroOperacional.valor)}</strong></div>
         </section>
       )}
 
@@ -343,19 +342,19 @@ export default function Relatorios() {
           {dados.giro && <article className="cartao">
             <span className="relatorio-operacao-icone"><Icone nome="caixa" /></span>
             <div><small>Ritmo do estoque</small><h2>{dados.giro.coberturaEstoqueDias == null ? 'Sem ritmo calculado' : `${dados.giro.coberturaEstoqueDias.toLocaleString('pt-BR')} dias de cobertura`}</h2><p>{dados.giro.mediaVendidaPorDia.toLocaleString('pt-BR')} un./dia · {plural(dados.giro.produtosSemGiro, 'produto sem giro', 'produtos sem giro')}</p></div>
-            <details><summary>Como é calculado?</summary><p>{dados.giro.metodologia}</p></details>
+            <AjudaInfo titulo="Como é calculado?" className="inicio">{dados.giro.metodologia}</AjudaInfo>
           </article>}
           {dados.recebimentos && <article className="cartao">
             <span className="relatorio-operacao-icone"><Icone nome="dinheiro" /></span>
             <div><small>Prazo de recebimento</small><h2>{dados.recebimentos.prazoMedioDias == null ? 'Sem prazo calculado' : `${dados.recebimentos.prazoMedioDias.toLocaleString('pt-BR')} dias em média`}</h2><p>{dinheiro(dados.recebimentos.valorPendente)} pendente · {plural(dados.recebimentos.vendasComPendencia, 'venda pendente', 'vendas pendentes')}</p></div>
-            <details><summary>Como é calculado?</summary><p>{dados.recebimentos.metodologia}</p></details>
+            <AjudaInfo titulo="Como é calculado?" className="inicio">{dados.recebimentos.metodologia}</AjudaInfo>
           </article>}
         </section>
       )}
 
       {dados?.porDia?.length > 0 && (
         <section className="cartao balanco" style={{ marginTop: 20 }}>
-          <div className="relatorio-secao-titulo"><div><h2>Ritmo diário</h2><p>Lucro líquido em cada dia do período</p></div></div>
+          <div className="relatorio-secao-titulo"><div><h2>Ritmo diário</h2></div></div>
           <EvolucaoDiaria dias={dados.porDia} />
         </section>
       )}
@@ -365,11 +364,10 @@ export default function Relatorios() {
         <section className="cartao balanco" style={{ marginTop: 20 }}>
           <div className="balanco-titulo" style={{ textAlign: 'left', marginBottom: 12 }}>
             <h2>Estoque e oportunidades</h2>
-            <small>Quanto está parado em estoque e o que não gira.</small>
           </div>
 
           <div className="numero-destaque" style={{ background: 'var(--cor-superficie-2)' }}>
-            <small>Investido em estoque (custo dos produtos parados)</small>
+            <small className="titulo-com-ajuda">Investido em estoque <AjudaInfo titulo="Investido em estoque">Soma do custo das unidades que ainda estão paradas no estoque.</AjudaInfo></small>
             <strong>{dinheiro(investido)}</strong>
           </div>
 
@@ -399,7 +397,6 @@ export default function Relatorios() {
         <section className="cartao balanco" style={{ marginTop: 20 }}>
           <div className="balanco-titulo" style={{ textAlign: 'left', marginBottom: 12 }}>
             <h2>Evolução dos últimos meses</h2>
-            <small>Lucro líquido por mês — veja se o negócio está crescendo.</small>
           </div>
           <Barras itens={barrasEvolucao} campo="lucroLiquido" cor="var(--cor-primaria)" />
         </section>

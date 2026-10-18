@@ -115,7 +115,6 @@ export default function Gastos() {
       <div className="cabecalho-pagina">
         <div>
           <h1>Gastos</h1>
-          <p>Despesas do negócio: mercadoria, embalagem, anúncios e mais.</p>
         </div>
         <button className="btn btn-primario" onClick={abrirNovo}>
           <Icone nome="mais" /> Novo gasto

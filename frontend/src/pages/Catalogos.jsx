@@ -70,7 +70,7 @@ export default function Catalogos() {
 
   if (carregando) return <Carregando texto="Preparando seus catálogos..." />;
   return <>
-    <div className="cabecalho-pagina"><div><h1>Catálogos</h1><p>Crie vitrines diferentes para cada público, campanha ou canal de venda.</p></div><button className="btn btn-primario" disabled={catalogos.length >= limite} onClick={() => abrir()}><Icone nome="mais" /> Novo catálogo</button></div>
+    <div className="cabecalho-pagina"><div><h1>Catálogos</h1></div><button className="btn btn-primario" disabled={catalogos.length >= limite} onClick={() => abrir()}><Icone nome="mais" /> Novo catálogo</button></div>
     <Aviso tipo="erro">{erro}</Aviso><Aviso tipo="sucesso">{sucesso}</Aviso>
     <div className="catalogos-limite"><span><strong>{catalogos.length} de {limite}</strong> catálogos usados</span><div><i style={{ width: `${Math.min(100, (catalogos.length / limite) * 100)}%` }} /></div>{catalogos.length >= limite && <small>Você atingiu o limite do seu plano.</small>}</div>
     <div className="catalogos-grade">{catalogos.map((catalogo) => { const m = metricas.find((x) => String(x.id) === String(catalogo._id)) || {}; return <article className="cartao catalogo-gestao" key={catalogo._id}>

@@ -148,7 +148,7 @@ export default function Servicos() {
 
   if (carregando && !dados.servicos.length && !dados.orcamentos.length && !dados.ordens.length) return <Carregando texto="Preparando serviços..." />;
   return <>
-    <div className="cabecalho-pagina"><div><h1>Serviços</h1><p>Crie orçamentos profissionais e acompanhe cada trabalho até a conclusão.</p></div><button className="btn btn-primario" onClick={() => aba === 'servicos' ? abrirServico() : abrirOrcamento()}><Icone nome="mais" /> {aba === 'servicos' ? 'Novo serviço' : 'Novo orçamento'}</button></div>
+    <div className="cabecalho-pagina"><div><h1>Serviços</h1></div><button className="btn btn-primario" onClick={() => aba === 'servicos' ? abrirServico() : abrirOrcamento()}><Icone nome="mais" /> {aba === 'servicos' ? 'Novo serviço' : 'Novo orçamento'}</button></div>
     <Aviso tipo="erro">{erro}</Aviso><Aviso tipo="sucesso">{sucesso}</Aviso>
     <div className="servicos-resumo">
       <button type="button" onClick={() => trocarVisao('orcamentos', 'negociacao')}><small>Em negociação</small><strong>{dados.orcamentos.filter((x) => ['rascunho', 'enviado'].includes(x.status)).length}</strong><span>Ver orçamentos</span></button>

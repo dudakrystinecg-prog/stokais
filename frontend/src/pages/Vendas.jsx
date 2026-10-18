@@ -10,6 +10,7 @@ import Icone from '../components/Icone.jsx';
 import Modal from '../components/Modal.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { compartilharReciboPdf } from '../utils/gerarReciboPdf.js';
+import AjudaInfo from '../components/AjudaInfo.jsx';
 
 export default function Vendas() {
   const { usuario } = useAuth();
@@ -366,7 +367,6 @@ export default function Vendas() {
       <div className="cabecalho-pagina vendas-cabecalho">
         <div>
           <h1>Vendas</h1>
-          <p>Histórico detalhado das suas vendas e do lucro obtido.</p>
         </div>
         <button className="btn btn-primario" onClick={abrirNovaVenda}>
           <Icone nome="mais" /> Nova venda
@@ -585,7 +585,7 @@ export default function Vendas() {
             <div className="campo venda-valor-combinado">
               <label>Por quanto você vendeu os produtos?</label>
               <input inputMode="decimal" value={valorCombinado} onChange={(e) => setValorCombinado(e.target.value)} placeholder={subtotalCarrinho ? subtotalCarrinho.toFixed(2).replace('.', ',') : '0,00'} />
-              <small>Preço normal: {dinheiro(subtotalCarrinho)}. Digite o valor final combinado, não o valor do desconto.</small>
+              <div className="linha-resumo-com-ajuda"><span>Preço cadastrado: {dinheiro(subtotalCarrinho)}</span><AjudaInfo titulo="Preço final da venda">Digite o total combinado com o cliente, não o valor do desconto. Se for menor, calculamos o desconto; se for maior, calculamos o acréscimo.</AjudaInfo></div>
               {descontoCalculado > 0 && <strong>Desconto calculado automaticamente: {dinheiro(descontoCalculado)}</strong>}
               {acrescimoCalculado > 0 && <strong>Acréscimo calculado automaticamente: {dinheiro(acrescimoCalculado)}</strong>}
               {descontoCalculado >= subtotalCarrinho * .5 && subtotalCarrinho > 0 && <span className="venda-desconto-alerta">Confira o valor: o desconto está em {Math.round((descontoCalculado / subtotalCarrinho) * 100)}%.</span>}

@@ -14,6 +14,7 @@ import Aviso from '../components/Aviso.jsx';
 import Modal from '../components/Modal.jsx';
 import Icone from '../components/Icone.jsx';
 import ComprasEstoque from '../components/ComprasEstoque.jsx';
+import AjudaInfo from '../components/AjudaInfo.jsx';
 import { baixarCsv, serializarCsv, dinheiroCsv, dataCsv } from '../utils/gerarCsv.js';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
@@ -133,7 +134,6 @@ export default function Financeiro() {
       <div className="cabecalho-pagina financeiro-cabecalho">
         <div>
           <h1>Financeiro</h1>
-          <p>Quanto entrou e saiu do caixa, e o que ainda falta receber.</p>
         </div>
         <div className="financeiro-acoes-topo">
           <button className="btn btn-primario" onClick={() => abrirLancamento()}><Icone nome="mais" /> Novo lançamento</button>
@@ -213,20 +213,20 @@ export default function Financeiro() {
               </div>
             )}
 
-            <p className="dica" style={{ marginTop: 14 }}>
-              Este é o dinheiro que realmente circulou no caixa — diferente do lucro. Uma venda fiado
-              só aparece aqui como entrada no dia em que você registra o recebimento.
-            </p>
-            <label className="financeiro-preferencia">
-              <input type="checkbox" checked={Boolean(dados.preferencias?.incluirLancamentosManuaisNoLucro)} onChange={alternarAjustes} />
-              <span><strong>Considerar ajustes manuais no resultado</strong><small>Somente lançamentos marcados como impacto no lucro. Compras de estoque nunca são descontadas duas vezes.</small></span>
-            </label>
+            <div className="linha-resumo-com-ajuda"><span>Fluxo de caixa</span><AjudaInfo titulo="Caixa não é lucro">Aqui aparece o dinheiro que realmente entrou ou saiu. Uma venda fiado só entra quando o recebimento é registrado.</AjudaInfo></div>
+            <div className="financeiro-preferencia-linha">
+              <label className="financeiro-preferencia">
+                <input type="checkbox" checked={Boolean(dados.preferencias?.incluirLancamentosManuaisNoLucro)} onChange={alternarAjustes} />
+                <span><strong>Considerar ajustes manuais no resultado</strong></span>
+              </label>
+              <AjudaInfo titulo="Ajustes manuais">Somente lançamentos marcados como impacto no lucro são considerados. Compras de estoque não são descontadas duas vezes.</AjudaInfo>
+            </div>
           </>
         )}
       </section>
 
       <section className="cartao financeiro-extrato">
-        <div className="financeiro-extrato-topo"><div><h2>Extrato do período</h2><p className="texto-suave">Vendas recebidas, gastos, compras pagas e ajustes manuais.</p></div><strong>{dinheiro(extrato.resumo?.saldo || 0)}</strong></div>
+        <div className="financeiro-extrato-topo"><div className="titulo-com-ajuda"><h2>Extrato do período</h2><AjudaInfo titulo="O que aparece no extrato">Vendas recebidas, gastos, compras pagas e ajustes manuais.</AjudaInfo></div><strong>{dinheiro(extrato.resumo?.saldo || 0)}</strong></div>
         <div className="financeiro-filtros">
           <input type="search" placeholder="Buscar movimento" value={filtros.busca} onChange={(e) => setFiltros((f) => ({ ...f, busca: e.target.value }))} />
           <select value={filtros.tipo} onChange={(e) => setFiltros((f) => ({ ...f, tipo: e.target.value }))}><option value="todos">Entradas e saídas</option><option value="entrada">Entradas</option><option value="saida">Saídas</option></select>
@@ -241,7 +241,6 @@ export default function Financeiro() {
         <section className="cartao" style={{ marginTop: 20 }}>
           <div className="balanco-titulo" style={{ textAlign: 'left', marginBottom: 12 }}>
             <h2>Contas a receber</h2>
-            <small>Fiado e parcelas ainda em aberto — de qualquer data.</small>
           </div>
 
           {receber.quantidade === 0 ? (
@@ -302,7 +301,7 @@ export default function Financeiro() {
       )}
 
       {!carregando && pagar && <section className="cartao" style={{ marginTop: 20 }}>
-        <div className="balanco-titulo" style={{ textAlign: 'left', marginBottom: 12 }}><h2>Contas a pagar</h2><small>Compras de estoque ainda não quitadas.</small></div>
+        <div className="balanco-titulo" style={{ textAlign: 'left', marginBottom: 12 }}><h2>Contas a pagar</h2></div>
         {pagar.quantidade === 0 ? <p className="texto-suave">Nenhuma compra pendente.</p> : <><div className="financeiro-cartoes"><div className="fin-cartao"><span className="fin-rotulo">Total a pagar</span><strong>{dinheiro(pagar.total)}</strong></div><div className="fin-cartao"><span className="fin-rotulo">Atrasado</span><strong style={{ color: pagar.atrasado > 0 ? 'var(--cor-negativo)' : 'var(--cor-texto)' }}>{dinheiro(pagar.atrasado)}</strong></div></div><div className="lista-vendas" style={{ marginTop: 16 }}>{pagar.itens.map((item) => { const s = STATUS[item.status] || STATUS.aberto; return <div className="item-venda" key={item.compraId}><div className="venda-info"><strong>{item.fornecedor || item.descricao}</strong><small>{item.vencimento ? `Vence ${diaEMes(item.vencimento)}` : 'Sem vencimento'}{item.pago > 0 ? ` · já pago ${dinheiro(item.pago)}` : ''}</small><span className={`etiqueta ${s.classe}`} style={{ marginTop: 6 }}>{s.texto}</span></div><span className="gasto-valor" style={{ color: 'var(--cor-texto)' }}>{dinheiro(item.pendente)}</span></div>; })}</div></>}
       </section>}
 

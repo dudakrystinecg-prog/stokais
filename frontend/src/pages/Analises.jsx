@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import Carregando from '../components/Carregando.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icone from '../components/Icone.jsx';
+import AjudaInfo from '../components/AjudaInfo.jsx';
 import { inicioDoMes, fimDoMes, mesAtual, moverMes, ehFuturo, rotuloMes } from '../utils/datas.js';
 import { plural } from '../utils/texto.js';
 import { MARCOS_INDICACAO } from '../utils/marcos.js';
@@ -33,10 +34,9 @@ function IndicadorEficiencia({ rotulo, indicador, explicacao, oculto, tom = '' }
   const percentual = Number(indicador?.percentual || 0);
   return (
     <article className={`dash-eficiencia-item ${tom}`}>
-      <small>{rotulo}</small>
+      <small className="titulo-com-ajuda">{rotulo} <AjudaInfo titulo={rotulo}>{explicacao}</AjudaInfo></small>
       <strong>{oculto ? '•••%' : `${percentual.toLocaleString('pt-BR')}%`}</strong>
       <span>{oculto ? 'R$ ••••••' : dinheiro(indicador?.valor || 0)}</span>
-      <details><summary>O que significa?</summary><p>{explicacao}</p></details>
     </article>
   );
 }
@@ -193,12 +193,12 @@ export default function Analises() {
             <small>Lucro líquido em {rotuloMes(periodo.ano, periodo.mes)}</small>
             <strong className={metricas.lucroLiquido < 0 ? 'negativo' : ''}>{valorFinanceiro(metricas.lucroLiquido)}</strong>
             <p>{plural(metricas.numeroVendas, 'venda registrada', 'vendas registradas')} neste mês</p>
-            {(composicaoLucro.desconto > 0 || composicaoLucro.acrescimo > 0 || Math.abs(custosAdicionaisVenda) >= 0.01) && <p className="dash-hero-reconciliacao">
+            {(composicaoLucro.desconto > 0 || composicaoLucro.acrescimo > 0 || Math.abs(custosAdicionaisVenda) >= 0.01) && <AjudaInfo titulo="Como este lucro foi formado" className="inicio">
               Margem pelo preço cadastrado: {valorFinanceiro(margemProdutos)}.
-              {composicaoLucro.desconto > 0 && <> Descontos concedidos: {valorFinanceiro(composicaoLucro.desconto)}.</>}
-              {composicaoLucro.acrescimo > 0 && <> Acréscimos nas vendas: {valorFinanceiro(composicaoLucro.acrescimo)}.</>}
+              {composicaoLucro.desconto > 0 && <> Descontos: {valorFinanceiro(composicaoLucro.desconto)}.</>}
+              {composicaoLucro.acrescimo > 0 && <> Acréscimos: {valorFinanceiro(composicaoLucro.acrescimo)}.</>}
               {Math.abs(custosAdicionaisVenda) >= 0.01 && <> Taxas, frete e outros custos: {valorFinanceiro(custosAdicionaisVenda)}.</>}
-            </p>}
+            </AjudaInfo>}
             <Variacao valor={balanco.mesAnterior?.variacaoLucro} />
           </div>
           </div>
@@ -234,7 +234,7 @@ export default function Analises() {
       {relatorio.eficiencia && (
         <section className="cartao dash-eficiencia">
           <div className="dash-secao-titulo">
-            <div><h2>Saúde do negócio</h2><p>Quanto da receita permanece em cada etapa</p></div>
+            <div className="titulo-com-ajuda"><h2>Saúde do negócio</h2><AjudaInfo titulo="Saúde do negócio">Mostra quanto da receita permanece depois de cada grupo de custos.</AjudaInfo></div>
             <span className="dash-eficiencia-selo"><Icone nome="grafico" /> Eficiência</span>
           </div>
           <div className="dash-eficiencia-grade">
@@ -248,7 +248,7 @@ export default function Analises() {
             <span><i /> Custos da venda <strong>{valoresOcultos ? '•••%' : `${relatorio.eficiencia.custosDaVenda.percentual.toLocaleString('pt-BR')}%`}</strong></span>
             <span><i /> Gastos operacionais <strong>{valoresOcultos ? '•••%' : `${relatorio.eficiencia.despesasOperacionais.percentual.toLocaleString('pt-BR')}%`}</strong></span>
           </div>
-          <p className="dash-eficiencia-nota">O lucro líquido considera apenas custos cadastrados no Stokais; impostos e juros não informados não entram no cálculo.</p>
+          <div className="linha-resumo-com-ajuda"><span>Valores baseados nos dados cadastrados</span><AjudaInfo titulo="Limites do cálculo">Impostos e juros que não foram cadastrados não entram no lucro líquido exibido.</AjudaInfo></div>
         </section>
       )}
 

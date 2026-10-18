@@ -3,6 +3,7 @@ import { api, lerErro, dinheiro, urlImagem } from '../api/client.js';
 import Aviso from './Aviso.jsx';
 import Icone from './Icone.jsx';
 import LeitorCodigoBarras, { suportaLeitorCodigo } from './LeitorCodigoBarras.jsx';
+import AjudaInfo from './AjudaInfo.jsx';
 import { formatarTamanhoImagem, otimizarImagemParaUpload } from '../utils/otimizarImagem.js';
 
 const VAZIO = {
@@ -208,7 +209,6 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
           onChange={mudar('legenda')}
           placeholder="Texto que aparece no catálogo para o cliente. Ex: Longa duração, não resseca os lábios!"
         />
-        <p className="dica">Este texto aparece no catálogo público e no PDF.</p>
       </div>
 
       {!usarVariantes && <div className="linha-campos">
@@ -248,7 +248,7 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
 
       <div className="linha-campos">
         {!usarVariantes && <div className="campo">
-          <label>Quantidade em estoque</label>
+          <div className="campo-rotulo"><label>Quantidade em estoque</label>{produto && <AjudaInfo titulo="Alteração de estoque">A diferença ficará registrada no histórico como um ajuste de estoque.</AjudaInfo>}</div>
           <input
             type="number"
             min="0"
@@ -257,7 +257,6 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
             onChange={mudar('quantidadeEstoque')}
             placeholder="0"
           />
-          {produto && <p className="dica">Ao salvar, a diferença será registrada no histórico como ajuste de estoque.</p>}
         </div>}
         <div className="campo">
           <label>Unidade</label>
@@ -276,7 +275,7 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
             <><p className="dica">Use para cores, tamanhos ou modelos com preço e estoque separados.</p><button type="button" className="btn btn-secundario btn-pequeno" onClick={ativarVariantes}>Adicionar variações</button></>
           ) : (
             <>
-              {produto && !produto.variantes?.length && <p className="dica">Distribua as {produto.quantidadeEstoque} unidades atuais entre as opções. Vendas antigas estornadas voltarão para a primeira opção.</p>}
+              {produto && !produto.variantes?.length && <div className="linha-resumo-com-ajuda"><span>Distribua {produto.quantidadeEstoque} unidades</span><AjudaInfo titulo="Estoque das variações">Divida o estoque atual entre as opções. Vendas antigas estornadas voltarão para a primeira opção.</AjudaInfo></div>}
               {form.variantes.map((item, indice) => (
                 <div className="variante-editor" key={item._id || indice}>
                   <div className="variante-editor-topo"><strong>Opção {indice + 1}</strong><button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => setForm((atual) => ({ ...atual, variantes: atual.variantes.filter((_, i) => i !== indice) }))} disabled={form.variantes.length === 1 || Boolean(item._id && (Number(item.quantidadeEstoque) > 0 || item.quantidadeVendida > 0))}>Remover</button></div>
@@ -298,7 +297,6 @@ export default function FormularioProduto({ produto, aoSalvar, aoCancelar }) {
         <div className="campo">
           <label>Estoque mínimo</label>
           <input type="number" min="0" value={form.estoqueMinimo} onChange={mudar('estoqueMinimo')} placeholder="5" />
-          <p className="dica">Você será avisado quando chegar nesse limite.</p>
         </div>
         <div className="campo">
           <label>Categoria</label>
